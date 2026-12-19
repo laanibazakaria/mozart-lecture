@@ -65,6 +65,11 @@ Sonner et les vérifications ont été validées.
   avec la désactivation de cacheComponents.
 - Correction du débordement de navigation à 360 px.
 - Correction du style du lien d'évitement au clavier.
+- Après le commit, `npm test` échouait sous Windows (0 test réussi) : avec
+  `core.autocrlf=true`, Git extrayait `globals.css` en CRLF, et le test cherchait un
+  marqueur écrit avec `\n`. Correction : le test normalise les fins de ligne, et un
+  `.gitattributes` impose LF dans le dépôt (et pour les scripts `.sh` des conteneurs).
+  Les 6 tests réussissent de nouveau.
 
 ### Vérifications effectuées
 

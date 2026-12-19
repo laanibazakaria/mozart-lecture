@@ -4,7 +4,12 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+// Fins de ligne normalisées : sous Windows, Git peut extraire le fichier en CRLF
+// (core.autocrlf), et les marqueurs cherchés plus bas contiennent des « \n ».
+const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8").replace(
+  /\r\n/g,
+  "\n",
+);
 
 // Extrait les variables d'un bloc « :root { ... } » (sans bloc imbriqué).
 function variables(bloc) {
