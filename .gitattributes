@@ -1,0 +1,24 @@
+# Fins de ligne du dépôt MOZART Lecture : LF partout, quel que soit le poste.
+# Les fichiers texte sont stockés en LF et extraits en LF, même avec core.autocrlf=true.
+* text=auto eol=lf
+
+# Scripts shell exécutés dans les conteneurs (infra/postgres/01-bases.sh) : jamais de CRLF.
+*.sh text eol=lf
+
+# Binaires : ni conversion des fins de ligne, ni différence textuelle.
+*.ico binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.avif binary
+*.pdf binary
+*.wav binary
+*.mp3 binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.zip binary
+*.gz binary
