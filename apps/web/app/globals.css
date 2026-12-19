@@ -1,0 +1,158 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Le thème sombre suit la préférence du système (pas de bouton de bascule en F0). */
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  /* Couleurs propres à MOZART */
+  --color-mise-en-avant: var(--mise-en-avant);
+  --color-mise-en-avant-foreground: var(--mise-en-avant-foreground);
+  --color-bandeau: var(--bandeau);
+  --color-bandeau-foreground: var(--bandeau-foreground);
+  --color-bandeau-ring: var(--bandeau-ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+ * Thème MOZART, clair. Les couleurs imposées sont :
+ * --primary pétrole #0E3B43, --ring sarcelle #1F7A8C,
+ * --accent sarcelle très clair #EAF2F2, --mise-en-avant orange #E8743B.
+ * Chaque couple fond/texte atteint au moins 4,5:1 (WCAG 2.2 AA) :
+ * voir tests/theme.test.mjs.
+ */
+:root {
+  --background: oklch(0.984 0.004 106.5); /* #FAFAF7, papier */
+  --foreground: oklch(0.255 0.027 216.5); /* #13262B, encre */
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.255 0.027 216.5);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.255 0.027 216.5);
+  --primary: oklch(0.326 0.049 211.9); /* #0E3B43 */
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.96 0.005 197.1); /* #EEF3F3 */
+  --secondary-foreground: oklch(0.326 0.049 211.9);
+  --muted: oklch(0.962 0.003 197.1); /* #F0F3F3 */
+  --muted-foreground: oklch(0.478 0.026 214.6); /* #4D6166 */
+  --accent: oklch(0.955 0.009 197); /* #EAF2F2 */
+  --accent-foreground: oklch(0.326 0.049 211.9);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.913 0.009 205.9); /* #DCE4E5 */
+  --input: oklch(0.913 0.009 205.9);
+  --ring: oklch(0.536 0.085 214.3); /* #1F7A8C */
+  --mise-en-avant: oklch(0.685 0.16 44.7); /* #E8743B */
+  --mise-en-avant-foreground: oklch(0.215 0.045 46.7); /* #2A1206 */
+  --bandeau: oklch(0.326 0.049 211.9); /* en-tête pétrole */
+  --bandeau-foreground: oklch(0.972 0.005 197.1); /* #F2F7F7 */
+  --bandeau-ring: oklch(0.802 0.067 208); /* #8ACBD5, focus sur l'en-tête */
+  --chart-1: oklch(0.326 0.049 211.9);
+  --chart-2: oklch(0.536 0.085 214.3);
+  --chart-3: oklch(0.685 0.16 44.7);
+  --chart-4: oklch(0.802 0.067 208);
+  --chart-5: oklch(0.478 0.026 214.6);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.984 0.004 106.5);
+  --sidebar-foreground: oklch(0.255 0.027 216.5);
+  --sidebar-primary: oklch(0.326 0.049 211.9);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.955 0.009 197);
+  --sidebar-accent-foreground: oklch(0.326 0.049 211.9);
+  --sidebar-border: oklch(0.913 0.009 205.9);
+  --sidebar-ring: oklch(0.536 0.085 214.3);
+}
+
+/* Thème MOZART, sombre : mêmes teintes, éclaircies sur un fond pétrole profond. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --background: oklch(0.225 0.027 212.3); /* #0B1F23 */
+    --foreground: oklch(0.946 0.01 204.9); /* #E6EFF0 */
+    --card: oklch(0.263 0.032 212.3); /* #10292E */
+    --card-foreground: oklch(0.946 0.01 204.9);
+    --popover: oklch(0.263 0.032 212.3);
+    --popover-foreground: oklch(0.946 0.01 204.9);
+    --primary: oklch(0.802 0.067 208); /* #8ACBD5 */
+    --primary-foreground: oklch(0.225 0.027 212.3);
+    --secondary: oklch(0.32 0.041 215.8); /* #173840 */
+    --secondary-foreground: oklch(0.946 0.01 204.9);
+    --muted: oklch(0.297 0.037 212.4); /* #143238 */
+    --muted-foreground: oklch(0.76 0.026 209.3); /* #9FB6BA */
+    --accent: oklch(0.348 0.044 213.8); /* #1B4048 */
+    --accent-foreground: oklch(0.946 0.01 204.9);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(0.371 0.041 212.5); /* #24464D */
+    --input: oklch(0.371 0.041 212.5);
+    --ring: oklch(0.714 0.095 210.3); /* #4FB3C4 */
+    --mise-en-avant: oklch(0.733 0.142 47); /* #F08A55 */
+    --mise-en-avant-foreground: oklch(0.215 0.045 46.7);
+    --bandeau: oklch(0.326 0.049 211.9);
+    --bandeau-foreground: oklch(0.972 0.005 197.1);
+    --bandeau-ring: oklch(0.802 0.067 208);
+    --chart-1: oklch(0.802 0.067 208);
+    --chart-2: oklch(0.714 0.095 210.3);
+    --chart-3: oklch(0.733 0.142 47);
+    --chart-4: oklch(0.536 0.085 214.3);
+    --chart-5: oklch(0.76 0.026 209.3);
+    --sidebar: oklch(0.263 0.032 212.3);
+    --sidebar-foreground: oklch(0.946 0.01 204.9);
+    --sidebar-primary: oklch(0.802 0.067 208);
+    --sidebar-primary-foreground: oklch(0.225 0.027 212.3);
+    --sidebar-accent: oklch(0.348 0.044 213.8);
+    --sidebar-accent-foreground: oklch(0.946 0.01 204.9);
+    --sidebar-border: oklch(0.371 0.041 212.5);
+    --sidebar-ring: oklch(0.714 0.095 210.3);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
