@@ -4,12 +4,10 @@ Une entrée par jalon, écrite au fil du travail, pas après coup. Ce journal fa
 l'évaluation : il montre comment vous avez piloté l'agent.
 
 ## Équipe
-
-- Responsable produit :
-- Responsable services :
-- Responsable qualité :
-- Agent de code utilisé, et sa version :
-
+- Responsable produit : Zakaria Laaniba
+- Responsable services : Abdesamd
+- Responsables qualité : Zakaria Laaniba et Abdesamd
+- Agent de code utilisé, et sa version : Claude Code 2.1.353
 ## Modèle d'entrée
 
 ### Jalon F1 · L'accès à l'API et le catalogue (exemple)
