@@ -82,8 +82,8 @@ Jetons dans `app/globals.css`, en OKLCH ; contrastes vérifiés par `tests/theme
   **Sous 640 px, la navigation passe sur une seconde ligne**, alignée sur la marge du
   contenu, plutôt que d'être comprimée. Cibles tactiles de 44 px de haut en mobile.
 - Pied de page : un colophon, avec le double filet inversé.
-- Icône (`app/icon.svg`) : page pétrole, double filet, signet orange, liseré clair pour les
-  onglets sombres (lisibilité à 16 px : section 11).
+- Icône (`app/icon.svg`) : page pétrole, marque-page orange large depuis le bord haut, sans
+  filet (qui la faisait lire comme un « T » à 16 px), liseré clair pour les onglets sombres.
 
 ## 6. Couvertures générées
 
@@ -106,8 +106,9 @@ son titre et de son auteur (`lib/couverture.ts`, `components/couverture-livre.ts
 
   Dorure : `oklch(0.9 0.045 85)`. Deux toiles sombres voisines ont **0,08 d'écart de
   valeur au moins** (testé). Toute nouvelle toile passe par les tests de contraste.
-- **Compositions** : filets, cadre, bandeau, lettrine. Trois tailles de titre, selon sa
-  longueur et celle de son mot le plus long (« Middlemarch » n'est jamais coupé).
+- **Compositions** : filets, cadre, bandeau, lettrine, pondérées 3, 3, 2 et 3 : le bandeau,
+  la plus chargée, dominait un catalogue de 33 livres à poids égaux. Trois tailles de titre,
+  selon sa longueur et celle de son mot le plus long (« Middlemarch » n'est jamais coupé).
 - **Contenu** : le titre et l'auteur, en pleine couleur, sans opacité (testé). Ni année
   ni langue (illisibles à cette taille) : la carte les affiche. Aucune donnée inventée.
 - **Accessibilité** : la couverture est `aria-hidden` ; le titre lisible est dans la carte.
@@ -116,7 +117,8 @@ son titre et de son auteur (`lib/couverture.ts`, `components/couverture-livre.ts
 ## 7. Composants et états
 
 - Composants shadcn de `components/ui` : personnalisés par les jetons et composés, jamais
-  réécrits. Le focus suit la règle commune de la section 3.
+  réécrits. Règle commune de focus (`globals.css`, `[data-slot]:focus-visible`) : le contour
+  plein de la section 3 remplace leur anneau atténué `ring-ring/50`.
 - Chaque page a ses quatre états : chargement (squelette de la forme finale), vide, erreur,
   données. Un état vide dit pourquoi il est vide et propose une suite ; une erreur dit ce qui
   se passe, sans pile d'appels, avec une référence (`x-request-id`) et un moyen de réessayer.
@@ -142,8 +144,7 @@ son titre et de son auteur (`lib/couverture.ts`, `components/couverture-livre.ts
 - [ ] Textes de l'interface passés par `typographier()`.
 - [ ] Aucun orange qui porterait seul une information en clair.
 
-## 11. Points ouverts (renvoyés au lot 3 de F1)
+## 11. Points ouverts
 
-- Pondérer les compositions des couvertures si le « bandeau » domine sur un vrai catalogue.
-- Icône à 16 px : elle se lit aujourd'hui comme un « T » ; la simplifier.
-- Règle commune de focus pour les composants shadcn (`ring-ring/50` atténue le sarcelle).
+- Toiles : sur un petit catalogue, le hasard de l'empreinte peut grouper une toile (7 sarcelles
+  sur 12 en page 2 du catalogue d'essai). À surveiller sur le vrai catalogue (B3).
