@@ -1,0 +1,254 @@
+# MOZART Lecture : infrastructure et services.
+#   docker compose up -d                          infrastructure seule (développement local)
+#   docker compose --profile app up -d --build    tout MOZART dans Docker
+#   docker compose --profile outils up -d         ajoute l'interface Kafka, port 8081
+name: mozart
+
+services:
+  # ------------------------------------------------------------------ infrastructure
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?définissez POSTGRES_PASSWORD dans .env}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?définissez AUTH_DB_PASSWORD dans .env}
+      CATALOGUE_DB_PASSWORD: ${CATALOGUE_DB_PASSWORD:?définissez CATALOGUE_DB_PASSWORD}
+      REQUETES_DB_PASSWORD: ${REQUETES_DB_PASSWORD:?définissez REQUETES_DB_PASSWORD}
+    volumes:
+      - donnees-postgres:/var/lib/postgresql
+      - ./infra/postgres/01-bases.sh:/docker-entrypoint-initdb.d/01-bases.sh:ro
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  mongo:
+    image: mongo:9.0
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?définissez MONGO_ROOT_PASSWORD dans .env}
+      CONTENU_DB_PASSWORD: ${CONTENU_DB_PASSWORD:?définissez CONTENU_DB_PASSWORD dans .env}
+    volumes:
+      - donnees-mongo:/data/db
+      - ./infra/mongo/01-contenu.js:/docker-entrypoint-initdb.d/01-contenu.js:ro
+    ports:
+      - "127.0.0.1:27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  kafka:
+    image: apache/kafka:4.4.0
+    restart: unless-stopped
+    hostname: kafka
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: INTERNE://:9092,CONTROLLER://:9093,EXTERNE://:9094
+      KAFKA_ADVERTISED_LISTENERS: INTERNE://kafka:9092,EXTERNE://localhost:9094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNE:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNE:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNE
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /tmp/kraft-combined-logs
+    ports:
+      - "127.0.0.1:9094:9094"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+
+  kafka-init:
+    image: apache/kafka:4.4.0
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -e
+        for t in mozart.contenu.importe:3 mozart.requetes.soumises:6 mozart.requetes.statuts:3; do
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists \
+            --topic "$${t%%:*}" --partitions "$${t##*:}" --replication-factor 1
+        done
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list
+    restart: "no"
+
+  kafka-ui:
+    image: kafbat/kafka-ui:v1.5.0
+    profiles: ["outils"]
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_CLUSTERS_0_NAME: mozart
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+    ports:
+      - "127.0.0.1:8081:8080"
+
+  # ------------------------------------------------------------- services (profil app)
+  auth:
+    build: ./apps/auth
+    profiles: ["app"]
+    restart: unless-stopped
+    environment:
+      PORT: 3101
+      PGHOST: postgres
+      PGDATABASE: auth
+      PGUSER: auth
+      PGPASSWORD: ${AUTH_DB_PASSWORD}
+      JWT_EMETTEUR: mozart-auth
+      JWT_AUDIENCE: mozart
+      JWT_DUREE_S: 3600
+      ENSEIGNANT_EMAIL: ${ENSEIGNANT_EMAIL:?définissez ENSEIGNANT_EMAIL dans .env}
+      ENSEIGNANT_MOT_DE_PASSE: ${ENSEIGNANT_MOT_DE_PASSE:?définissez ENSEIGNANT_MOT_DE_PASSE}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck: &sante
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://localhost:' + process.env.PORT + '/sante/pret')
+          .then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  catalogue:
+    build: ./apps/catalogue
+    profiles: ["app"]
+    restart: unless-stopped
+    environment:
+      PORT: 3102
+      PGHOST: postgres
+      PGDATABASE: catalogue
+      PGUSER: catalogue
+      PGPASSWORD: ${CATALOGUE_DB_PASSWORD}
+      KAFKA_BROKERS: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    healthcheck: *sante
+
+  contenu:
+    build: ./apps/contenu
+    profiles: ["app"]
+    restart: unless-stopped
+    environment:
+      PORT: 3103
+      MONGO_URL: mongodb://contenu:${CONTENU_DB_PASSWORD}@mongo:27017/contenu?authSource=contenu
+      KAFKA_BROKERS: kafka:9092
+      TAILLE_MAX_FICHIER_MO: 2
+    depends_on:
+      mongo:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    healthcheck: *sante
+
+  requetes:
+    build: ./apps/requetes
+    profiles: ["app"]
+    restart: unless-stopped
+    environment:
+      PORT: 3104
+      PGHOST: postgres
+      PGDATABASE: requetes
+      PGUSER: requetes
+      PGPASSWORD: ${REQUETES_DB_PASSWORD}
+      KAFKA_BROKERS: kafka:9092
+      OUTBOX_INTERVALLE_MS: 1000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    healthcheck: *sante
+
+  traitement:
+    build: ./apps/traitement
+    profiles: ["app"]
+    restart: unless-stopped
+    environment:
+      PORT: 3105
+      KAFKA_BROKERS: kafka:9092
+      CONTENU_URL: http://contenu:3103
+      DELAI_TRAITEMENT_MS: 2000
+      AUDIO_MAX_CARACTERES: 1500
+      VOIX_AUDIO: fr
+      TENTATIVES_MAX: 3
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      contenu:
+        condition: service_healthy
+    healthcheck: *sante
+
+  gateway:
+    build: ./apps/gateway
+    profiles: ["app"]
+    restart: unless-stopped
+    environment:
+      PORT: 8080
+      AUTH_URL: http://auth:3101
+      CATALOGUE_URL: http://catalogue:3102
+      CONTENU_URL: http://contenu:3103
+      REQUETES_URL: http://requetes:3104
+      JWKS_URL: http://auth:3101/.well-known/jwks.json
+      JWT_EMETTEUR: mozart-auth
+      JWT_AUDIENCE: mozart
+      LIMITE_REQUETES_PAR_MINUTE: 300
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      auth:
+        condition: service_healthy
+      catalogue:
+        condition: service_healthy
+      contenu:
+        condition: service_healthy
+      requetes:
+        condition: service_healthy
+    healthcheck: *sante
+
+  web:
+    build: ./apps/web
+    profiles: ["app"]
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      GATEWAY_URL: http://gateway:8080
+      COOKIE_SECURISE: "false"
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      gateway:
+        condition: service_healthy
+
+volumes:
+  donnees-postgres:
+  donnees-mongo:
