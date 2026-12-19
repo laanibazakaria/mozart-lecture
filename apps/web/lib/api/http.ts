@@ -1,7 +1,7 @@
 // Transport vers la passerelle : un appel GET qui renvoie du JSON, avec délai, x-request-id
 // et journal. Module pur (sans « server-only »), testé par node --test contre un serveur
 // local ; les pages n'y touchent pas : elles passent par lib/api/client.ts.
-import { erreurDepuisEchec, erreurDepuisReponse } from "./erreur-api.ts";
+import { ErreurApi, erreurDepuisEchec, erreurDepuisReponse } from "./erreur-api.ts";
 
 /** Délai maximal d'un appel, réponse lue comprise. */
 export const DELAI_APPEL_MS = 5000;
@@ -23,7 +23,7 @@ export interface EntreeJournal {
   genre?: string;
 }
 
-export interface OptionsAppel {
+export interface OptionsAppel<T> {
   /** Adresse de la passerelle, par exemple http://localhost:8080. */
   base: string;
   /** Chemin de la route, par exemple /api/v1/livres. */
@@ -34,11 +34,13 @@ export interface OptionsAppel {
   /** Jeton de session, lu dans le cookie par l'appelant (à partir de F3). */
   jeton?: string;
   delaiMs?: number;
+  /** Vérifie que le corps a la forme du contrat ; sinon, ErreurApi « reponse-invalide ». */
+  valider: (donnees: unknown) => donnees is T;
   journal?: (entree: EntreeJournal) => void;
 }
 
-export interface ReponseJson {
-  donnees: unknown;
+export interface ReponseJson<T> {
+  donnees: T;
   statut: number;
   requestId: string;
 }
@@ -46,9 +48,9 @@ export interface ReponseJson {
 /**
  * Appelle la passerelle et renvoie le corps JSON d'une réponse 2xx.
  * Lève une ErreurApi pour toute autre issue : statut d'erreur, délai dépassé, passerelle
- * injoignable ou corps illisible.
+ * injoignable, corps illisible ou hors contrat. Une seule ligne de journal par appel.
  */
-export async function appelerJson(options: OptionsAppel): Promise<ReponseJson> {
+export async function appelerJson<T>(options: OptionsAppel<T>): Promise<ReponseJson<T>> {
   const requestId = estIdentifiantRequete(options.requestId)
     ? options.requestId
     : crypto.randomUUID();
@@ -85,6 +87,14 @@ export async function appelerJson(options: OptionsAppel): Promise<ReponseJson> {
     if (estIdentifiantRequete(renvoye)) idReponse = renvoye;
     if (!reponse.ok) throw await erreurDepuisReponse(reponse, idReponse);
     const donnees: unknown = await reponse.json();
+    if (!options.valider(donnees)) {
+      throw new ErreurApi({
+        genre: "reponse-invalide",
+        statut,
+        detail: "réponse hors contrat",
+        requestId: idReponse,
+      });
+    }
     journaliser("info");
     return { donnees, statut, requestId: idReponse };
   } catch (cause) {

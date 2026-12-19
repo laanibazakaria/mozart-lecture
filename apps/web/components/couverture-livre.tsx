@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { couvertureDe } from "@/lib/couverture";
-import { apostrophes, typographier } from "@/lib/typographie";
+import { composerSelonLangue } from "@/lib/typographie";
 import { cn } from "@/lib/utils";
 
 type CouvertureLivreProps = {
@@ -17,9 +17,7 @@ type CouvertureLivreProps = {
 export function CouvertureLivre({ titre, auteur, langue, className }: CouvertureLivreProps) {
   const c = couvertureDe({ titre, auteur });
   const style = { "--toile": `var(--toile-${c.toile})` } as CSSProperties;
-  // Un texte français est composé à la française ; les autres ne reçoivent que
-  // l'apostrophe typographique.
-  const composer = langue === "fr" ? typographier : apostrophes;
+  const composer = (texte: string) => composerSelonLangue(texte, langue);
 
   const titreEl = (
     <p className="couverture-titre" data-taille={c.tailleTitre}>

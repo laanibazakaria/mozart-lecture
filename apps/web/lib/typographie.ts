@@ -33,3 +33,9 @@ export function typographier(texte: string): string {
       .replace(new RegExp(`${ESPACES}*»`, "gu"), `${ESPACE_INSECABLE}»`)
   );
 }
+
+// Compose un texte selon sa langue : à la française pour « fr », apostrophes seulement
+// pour les autres langues (l'anglais n'a pas d'espace avant « ? »).
+export function composerSelonLangue(texte: string, langue: string): string {
+  return langue === "fr" ? typographier(texte) : apostrophes(texte);
+}

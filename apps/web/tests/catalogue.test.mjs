@@ -10,7 +10,6 @@ import {
 } from "../lib/catalogue/parametres.ts";
 import {
   TAILLE_PAGE,
-  bornesPage,
   nombrePages,
   pagesAffichees,
 } from "../lib/catalogue/pagination.ts";
@@ -111,12 +110,5 @@ describe("pagination du catalogue", () => {
     assert.deepEqual(pagesAffichees(4, 10), [1, 2, 3, 4, 5, "ellipse", 10]);
     assert.deepEqual(pagesAffichees(5, 10), [1, "ellipse", 4, 5, 6, "ellipse", 10]);
     assert.deepEqual(pagesAffichees(10, 10), [1, "ellipse", 9, 10]);
-  });
-
-  it("donne le rang du premier et du dernier livre de la page", () => {
-    assert.deepEqual(bornesPage(1, 30), { premier: 1, dernier: 12 });
-    assert.deepEqual(bornesPage(3, 30), { premier: 25, dernier: 30 });
-    assert.equal(bornesPage(4, 30), null);
-    assert.equal(bornesPage(1, 0), null);
   });
 });

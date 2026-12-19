@@ -9,6 +9,25 @@ export type Toile = (typeof TOILES)[number];
 export const COMPOSITIONS = ["filets", "cadre", "bandeau", "lettrine"] as const;
 export type Composition = (typeof COMPOSITIONS)[number];
 
+// Poids des compositions. Le bandeau, la plus chargée (un aplat en travers du titre), revient
+// moins souvent : à poids égaux, il couvrait 11 livres sur 33, et 7 sur 12 sur une page.
+export const POIDS_COMPOSITIONS: Readonly<Record<Composition, number>> = {
+  filets: 3,
+  cadre: 3,
+  bandeau: 2,
+  lettrine: 3,
+};
+const TOTAL_POIDS = COMPOSITIONS.reduce((somme, c) => somme + POIDS_COMPOSITIONS[c], 0);
+
+function compositionDe(n: number): Composition {
+  let reste = n % TOTAL_POIDS;
+  for (const c of COMPOSITIONS) {
+    reste -= POIDS_COMPOSITIONS[c];
+    if (reste < 0) return c;
+  }
+  return COMPOSITIONS[0];
+}
+
 export type TailleTitre = "grand" | "moyen" | "petit";
 
 export type Couverture = {
@@ -55,7 +74,7 @@ export function initiale(titre: string): string {
 export function couvertureDe(livre: { titre: string; auteur: string }): Couverture {
   const h = empreinte(`${livre.titre.trim()}|${livre.auteur.trim()}`);
   const toile = TOILES[h % TOILES.length];
-  const composition = COMPOSITIONS[Math.floor(h / TOILES.length) % COMPOSITIONS.length];
+  const composition = compositionDe(Math.floor(h / TOILES.length));
   return {
     toile,
     composition,

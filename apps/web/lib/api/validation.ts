@@ -7,7 +7,7 @@ type Objet = Record<string, unknown>;
 const estObjet = (v: unknown): v is Objet =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 const estTexte = (v: unknown): v is string => typeof v === "string";
-const estEntierPositif = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
+const estEntierNaturel = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
 
 export function estLivre(valeur: unknown): valeur is Livre {
   if (!estObjet(valeur)) return false;
@@ -19,8 +19,8 @@ export function estLivre(valeur: unknown): valeur is Livre {
     (valeur.annee === null || Number.isInteger(valeur.annee)) &&
     (valeur.resume === null || estTexte(valeur.resume)) &&
     (valeur.statut === "brouillon" || valeur.statut === "disponible") &&
-    estEntierPositif(valeur.nbChapitres) &&
-    estEntierPositif(valeur.nbMots) &&
+    estEntierNaturel(valeur.nbChapitres) &&
+    estEntierNaturel(valeur.nbMots) &&
     estTexte(valeur.creeLe) &&
     estTexte(valeur.majLe)
   );
@@ -34,7 +34,7 @@ export function estPage<T>(
   return (
     Array.isArray(valeur.elements) &&
     valeur.elements.every(estElement) &&
-    estEntierPositif(valeur.total) &&
+    estEntierNaturel(valeur.total) &&
     Number.isInteger(valeur.page) &&
     (valeur.page as number) >= 1 &&
     Number.isInteger(valeur.taille) &&

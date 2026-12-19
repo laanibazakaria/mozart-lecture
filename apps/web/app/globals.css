@@ -362,6 +362,17 @@
   }
 }
 
+/*
+ * Règle commune de focus des composants shadcn (repérés par data-slot) : le contour plein
+ * de la charte remplace leur anneau atténué (ring-ring/50). Hors de tout @layer, elle
+ * l'emporte sur les utilitaires outline-none et ring-* de ces composants.
+ */
+[data-slot]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  --tw-ring-shadow: 0 0 #0000;
+}
+
 /* Transitions de vue : les clics passent, même pendant une animation. */
 ::view-transition {
   pointer-events: none;

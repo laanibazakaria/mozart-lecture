@@ -30,14 +30,3 @@ export function pagesAffichees(courante: number, nbPages: number): ElementPagina
   }
   return resultat;
 }
-
-/** Rang du premier et du dernier livre de la page (« 13 à 24 sur 30 »), null si vide. */
-export function bornesPage(
-  page: number,
-  total: number,
-  taille: number = TAILLE_PAGE,
-): { premier: number; dernier: number } | null {
-  const premier = (page - 1) * taille + 1;
-  if (total === 0 || premier > total) return null;
-  return { premier, dernier: Math.min(page * taille, total) };
-}

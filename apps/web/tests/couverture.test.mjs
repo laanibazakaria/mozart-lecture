@@ -41,6 +41,18 @@ describe("couvertures générées", () => {
     assert.deepEqual([...compositions].sort(), [...COMPOSITIONS].sort());
   });
 
+  it("donnent le bandeau moins souvent que les autres compositions", () => {
+    const compte = { filets: 0, cadre: 0, bandeau: 0, lettrine: 0 };
+    for (let i = 0; i < 11000; i++) {
+      compte[couvertureDe({ titre: `Titre ${i}`, auteur: `Auteur ${i % 97}` }).composition]++;
+    }
+    for (const autre of ["filets", "cadre", "lettrine"]) {
+      assert.ok(compte.bandeau < compte[autre] * 0.8, `bandeau ${compte.bandeau}, ${autre} ${compte[autre]}`);
+    }
+    // Poids 2 sur 11 : autour de 18 %.
+    assert.ok(Math.abs(compte.bandeau / 11000 - 2 / 11) < 0.02);
+  });
+
   it("donnent le vélin, en ton clair, à un livre connu", () => {
     const c = couvertureDe({ titre: "Nana", auteur: "Émile Zola" });
     assert.equal(c.toile, "velin");

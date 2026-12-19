@@ -13,6 +13,7 @@ import {
 import { appelerJson, estIdentifiantRequete } from "../lib/api/http.ts";
 import { estLivre, estPage } from "../lib/api/validation.ts";
 
+const toutObjet = (d) => typeof d === "object" && d !== null;
 const livre = {
   id: "0b6f2c1e-6d3a-4c1f-9a51-2f4a0e3c9b10",
   titre: "Le Gardien du phare",
@@ -123,6 +124,8 @@ describe("validation des réponses", () => {
     assert.equal(estPage({ elements: [livre], total: "1", page: 1, taille: 12 }, estLivre), false);
     assert.equal(estPage({ elements: [{}], total: 1, page: 1, taille: 12 }, estLivre), false);
     assert.equal(estPage({ elements: [], total: 0, page: 0, taille: 12 }, estLivre), false);
+    assert.equal(estPage({ elements: [], total: -1, page: 1, taille: 12 }, estLivre), false);
+    assert.equal(estLivre({ ...livre, nbChapitres: 1.5 }), false);
     assert.equal(estPage([], estLivre), false);
   });
 });
@@ -174,6 +177,7 @@ describe("transport vers la passerelle", () => {
   it("renvoie le JSON, propage x-request-id et les paramètres", async () => {
     const journal = [];
     const reponse = await appelerJson({
+      valider: toutObjet,
       base,
       chemin: "/ok",
       parametres: new URLSearchParams({ q: "phare et île", langue: "fr" }),
@@ -192,7 +196,7 @@ describe("transport vers la passerelle", () => {
   });
 
   it("crée un x-request-id quand il manque ou qu'il est invalide", async () => {
-    await appelerJson({ base, chemin: "/ok", requestId: "pas valide !" });
+    await appelerJson({ valider: toutObjet, base, chemin: "/ok", requestId: "pas valide !" });
     const id = recus.at(-1).entetes["x-request-id"];
     assert.ok(estIdentifiantRequete(id));
     assert.notEqual(id, "pas valide !");
@@ -200,7 +204,7 @@ describe("transport vers la passerelle", () => {
   });
 
   it("garde l'identifiant renvoyé par la passerelle et transmet le jeton", async () => {
-    const reponse = await appelerJson({ base, chemin: "/remplace", jeton: "jeton-essai" });
+    const reponse = await appelerJson({ valider: toutObjet, base, chemin: "/remplace", jeton: "jeton-essai" });
     assert.equal(reponse.requestId, "passerelle-42");
     assert.equal(recus.at(-1).entetes.authorization, "Bearer jeton-essai");
   });
@@ -208,7 +212,7 @@ describe("transport vers la passerelle", () => {
   it("lève une ErreurApi pour un Problem Details", async () => {
     const journal = [];
     await assert.rejects(
-      appelerJson({ base, chemin: "/probleme", requestId: "r-400", journal: (e) => journal.push(e) }),
+      appelerJson({ valider: toutObjet, base, chemin: "/probleme", requestId: "r-400", journal: (e) => journal.push(e) }),
       (e) =>
         e instanceof ErreurApi &&
         e.genre === "requete-invalide" &&
@@ -222,12 +226,30 @@ describe("transport vers la passerelle", () => {
   });
 
   it("lève une ErreurApi pour une panne, un corps illisible ou une réponse trop lente", async () => {
-    await assert.rejects(appelerJson({ base, chemin: "/panne" }), { genre: "passerelle", statut: 503 });
-    await assert.rejects(appelerJson({ base, chemin: "/illisible" }), {
+    await assert.rejects(appelerJson({ valider: toutObjet, base, chemin: "/panne" }), { genre: "passerelle", statut: 503 });
+    await assert.rejects(appelerJson({ valider: toutObjet, base, chemin: "/illisible" }), {
       genre: "reponse-invalide",
       statut: null,
     });
-    await assert.rejects(appelerJson({ base, chemin: "/lent", delaiMs: 100 }), { genre: "delai" });
+    await assert.rejects(appelerJson({ valider: toutObjet, base, chemin: "/lent", delaiMs: 100 }), { genre: "delai" });
+  });
+
+  it("lève une ErreurApi pour un corps hors contrat, avec une seule ligne de journal", async () => {
+    const journal = [];
+    await assert.rejects(
+      appelerJson({
+        base,
+        chemin: "/lent",
+        valider: (d) => Array.isArray(d),
+        journal: (e) => journal.push(e),
+      }),
+      (e) => e instanceof ErreurApi && e.genre === "reponse-invalide" && e.statut === 200,
+    );
+    assert.equal(journal.length, 1);
+    assert.equal(journal[0].niveau, "erreur");
+    assert.equal(journal[0].statut, 200);
+    assert.equal(journal[0].genre, "reponse-invalide");
+    assert.ok(journal[0].dureeMs >= 300, `durée mesurée : ${journal[0].dureeMs} ms`);
   });
 
   it("lève une ErreurApi quand la passerelle est injoignable", async () => {
@@ -235,7 +257,7 @@ describe("transport vers la passerelle", () => {
     await new Promise((ok) => ferme.listen(0, "127.0.0.1", ok));
     const port = ferme.address().port;
     await new Promise((ok) => ferme.close(ok));
-    await assert.rejects(appelerJson({ base: `http://127.0.0.1:${port}`, chemin: "/ok" }), {
+    await assert.rejects(appelerJson({ valider: toutObjet, base: `http://127.0.0.1:${port}`, chemin: "/ok" }), {
       genre: "injoignable",
       statut: null,
     });

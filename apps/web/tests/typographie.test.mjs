@@ -1,7 +1,7 @@
 // Tests de la typographie française de l'interface (lib/typographie.ts).
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { apostrophes, typographier } from "../lib/typographie.ts";
+import { apostrophes, composerSelonLangue, typographier } from "../lib/typographie.ts";
 
 // Les caractères attendus sont écrits ici en clair, sans les reprendre du module testé.
 const F = "\u202F"; // espace fine insécable
@@ -45,5 +45,11 @@ describe("typographie française", () => {
     assert.equal(typographier("http://localhost:8080"), "http://localhost:8080");
     const compose = `Vraiment${F}? «${I}oui${I}»`;
     assert.equal(typographier(compose), compose);
+  });
+
+  it("compose selon la langue du livre", () => {
+    assert.equal(composerSelonLangue("L'Île : récit", "fr"), `L${A}Île${F}: récit`);
+    assert.equal(composerSelonLangue("Who's there?", "en"), `Who${A}s there?`);
+    assert.equal(composerSelonLangue("Was ist das?", "de"), "Was ist das?");
   });
 });
