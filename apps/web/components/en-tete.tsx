@@ -1,41 +1,36 @@
-import Link from "next/link";
-import { BookOpen } from "lucide-react";
 import { LienNavigation } from "@/components/lien-navigation";
+import { Marque, Signet } from "@/components/marque";
 
-// En-tête commun : nom de la bibliothèque et navigation principale.
+// En-tête commun, composé comme une page de titre : le nom, la navigation, puis un
+// double filet d'où pend le signet orange.
+// Sous 640 px, la navigation passe sur une seconde ligne plutôt que d'être comprimée :
+// les marges latérales restent celles du contenu (16 px), même à 320 px.
 export function EnTete() {
   return (
-    <header className="bg-bandeau text-bandeau-foreground">
-      {/* Sous 640 px, la navigation passe sur sa propre ligne, sous le nom. */}
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 pt-3 pb-1 sm:h-16 sm:flex-nowrap sm:px-6 sm:py-0 lg:px-8">
-        <Link
-          href="/"
-          className="flex items-center gap-2.5 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-bandeau-ring"
-        >
-          <span
-            aria-hidden="true"
-            className="flex size-8 items-center justify-center rounded-md bg-white/10"
-          >
-            <BookOpen className="size-4.5 text-mise-en-avant" />
-          </span>
-          <span className="text-base font-semibold tracking-tight whitespace-nowrap sm:text-lg">
-            MOZART <span className="font-normal text-bandeau-foreground/80">Lecture</span>
-          </span>
-        </Link>
-
-        <nav aria-label="Navigation principale" className="w-full sm:w-auto">
-          <ul className="-mx-3 flex items-center gap-1 sm:mx-0">
-            <li>
-              <LienNavigation href="/">Catalogue</LienNavigation>
-            </li>
-            <li>
-              <LienNavigation href="/connexion">Connexion</LienNavigation>
-            </li>
-          </ul>
-        </nav>
+    <header className="relative bg-background">
+      <div className="relative mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col sm:h-18 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+          <div className="flex h-14 items-center sm:h-auto">
+            <Marque />
+          </div>
+          <nav aria-label="Navigation principale">
+            <ul className="flex items-center gap-6 pb-1 sm:-mr-3 sm:gap-1 sm:pb-0">
+              <li>
+                <LienNavigation href="/">Catalogue</LienNavigation>
+              </li>
+              <li>
+                <LienNavigation href="/connexion">Connexion</LienNavigation>
+              </li>
+            </ul>
+          </nav>
+        </div>
+        <Signet className="absolute top-full left-[1.375rem] z-10 sm:left-[1.875rem] lg:left-[2.375rem]" />
       </div>
-      {/* Liseré orange : la couleur de mise en avant de MOZART. */}
-      <div aria-hidden="true" className="h-0.5 bg-mise-en-avant" />
+      {/* Double filet : un trait d'encre, puis un trait fin. */}
+      <div aria-hidden="true">
+        <div className="border-t-2 border-foreground/85 dark:border-foreground/60" />
+        <div className="mt-[3px] border-t border-foreground/25 dark:border-foreground/20" />
+      </div>
     </header>
   );
 }

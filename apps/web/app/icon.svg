@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Icône de MOZART Lecture : une page pétrole, son double filet, et le signet orange
+       qui en pend. Le liseré clair la détache des onglets sombres. -->
+  <rect x="1" y="1" width="30" height="30" rx="6" fill="#0E3B43" stroke="#EDE5D8" stroke-opacity="0.35" stroke-width="1"/>
+  <rect x="6" y="8" width="20" height="1.6" fill="#EDE5D8"/>
+  <rect x="6" y="11" width="20" height="0.8" fill="#EDE5D8" fill-opacity="0.7"/>
+  <path d="M11 11.8H17V26L14 22.4L11 26Z" fill="#E8743B"/>
+</svg>
