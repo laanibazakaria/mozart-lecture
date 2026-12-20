@@ -14,8 +14,8 @@ const chapitres = (n: number) => (n <= 1 ? `${n} chapitre` : `${n} chapitres`);
 // l'auteur, l'année, la langue et le nombre de chapitres suivent, rien d'autre.
 export function CarteLivre({ livre }: CarteLivreProps) {
   const { id, titre, auteur, annee, langue, nbChapitres } = livre;
-  const metadonnees = [annee === null ? null : String(annee), libelleLangue(langue), chapitres(nbChapitres)]
-    .filter((m): m is string => m !== null);
+  // Première ligne : l'année (si elle est connue) et la langue ; seconde : les chapitres.
+  const edition = annee === null ? libelleLangue(langue) : `${annee} · ${libelleLangue(langue)}`;
 
   return (
     <article className="group relative flex flex-col">
@@ -36,14 +36,9 @@ export function CarteLivre({ livre }: CarteLivreProps) {
       <p lang={langue} className="mt-1 font-serif text-[0.9375rem] italic text-muted-foreground">
         {composerSelonLangue(auteur, langue)}
       </p>
-      <p className="capitales mt-2 text-muted-foreground">
-        {metadonnees.map((m, i) => (
-          <span key={m}>
-            {i > 0 && <span aria-hidden="true"> · </span>}
-            {/* Une donnée ne se coupe pas (« 3 chapitres ») : la ligne se coupe aux points. */}
-            <span className="whitespace-nowrap">{m}</span>
-          </span>
-        ))}
+      <p className="capitales mt-2 leading-relaxed text-muted-foreground">
+        <span className="block whitespace-nowrap">{edition}</span>
+        <span className="block whitespace-nowrap">{chapitres(nbChapitres)}</span>
       </p>
     </article>
   );

@@ -53,15 +53,51 @@ describe("couvertures générées", () => {
     assert.ok(Math.abs(compte.bandeau / 11000 - 2 / 11) < 0.02);
   });
 
+  it("donnent la sarcelle et le vélin moins souvent que les autres toiles", () => {
+    const compte = { encre: 0, petrole: 0, ardoise: 0, sarcelle: 0, rouille: 0, velin: 0 };
+    for (let i = 0; i < 16000; i++) {
+      compte[couvertureDe({ titre: `Titre ${i}`, auteur: `Auteur ${i % 97}` }).toile]++;
+    }
+    for (const rare of ["sarcelle", "velin"]) {
+      // Poids 2 sur 16 : autour de 12,5 %.
+      assert.ok(Math.abs(compte[rare] / 16000 - 2 / 16) < 0.015, `${rare} : ${compte[rare]}`);
+    }
+    for (const courante of ["encre", "petrole", "ardoise", "rouille"]) {
+      assert.ok(Math.abs(compte[courante] / 16000 - 3 / 16) < 0.015, `${courante} : ${compte[courante]}`);
+    }
+  });
+
+  it("tirent la toile et la composition indépendamment l'une de l'autre", () => {
+    // Chaque toile doit recevoir chaque composition : sans indépendance, des couples manquent.
+    const couples = new Set();
+    for (let i = 0; i < 4000; i++) {
+      const c = couvertureDe({ titre: `Livre ${i}`, auteur: "Anonyme" });
+      couples.add(`${c.toile}/${c.composition}`);
+    }
+    assert.equal(couples.size, 6 * 4);
+  });
+
+  it("donnent trois couvertures différentes aux trois livres de démonstration", () => {
+    const demonstration = [
+      { titre: "Le Gardien du phare", auteur: "Hélène Marceau" },
+      { titre: "Carnets d'un herboriste", auteur: "Paul Délignon" },
+      { titre: "Letters from the Harbour", auteur: "Ada Whitcombe" },
+    ].map((livre) => {
+      const c = couvertureDe(livre);
+      return `${c.toile}/${c.composition}`;
+    });
+    assert.equal(new Set(demonstration).size, 3, demonstration.join(", "));
+  });
+
   it("donnent le vélin, en ton clair, à un livre connu", () => {
-    const c = couvertureDe({ titre: "Nana", auteur: "Émile Zola" });
+    const c = couvertureDe({ titre: "Faust", auteur: "Johann Wolfgang von Goethe" });
     assert.equal(c.toile, "velin");
     assert.equal(c.ton, "clair");
   });
 
   it("donnent une toile sombre, en ton sombre, à un autre livre connu", () => {
     const c = couvertureDe({ titre: "Emma", auteur: "Jane Austen" });
-    assert.equal(c.toile, "petrole");
+    assert.equal(c.toile, "rouille");
     assert.equal(c.ton, "sombre");
   });
 

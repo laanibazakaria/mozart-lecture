@@ -9,6 +9,18 @@ export type Toile = (typeof TOILES)[number];
 export const COMPOSITIONS = ["filets", "cadre", "bandeau", "lettrine"] as const;
 export type Composition = (typeof COMPOSITIONS)[number];
 
+// Poids des toiles. La sarcelle, la plus claire des toiles sombres et la plus vive, revient
+// moins souvent (elle couvrait 7 livres sur 12 d'une page) ; le vélin aussi, pour rester un
+// contrepoint clair.
+export const POIDS_TOILES: Readonly<Record<Toile, number>> = {
+  encre: 3,
+  petrole: 3,
+  ardoise: 3,
+  sarcelle: 2,
+  rouille: 3,
+  velin: 2,
+};
+
 // Poids des compositions. Le bandeau, la plus chargée (un aplat en travers du titre), revient
 // moins souvent : à poids égaux, il couvrait 11 livres sur 33, et 7 sur 12 sur une page.
 export const POIDS_COMPOSITIONS: Readonly<Record<Composition, number>> = {
@@ -17,15 +29,27 @@ export const POIDS_COMPOSITIONS: Readonly<Record<Composition, number>> = {
   bandeau: 2,
   lettrine: 3,
 };
-const TOTAL_POIDS = COMPOSITIONS.reduce((somme, c) => somme + POIDS_COMPOSITIONS[c], 0);
 
-function compositionDe(n: number): Composition {
-  let reste = n % TOTAL_POIDS;
-  for (const c of COMPOSITIONS) {
-    reste -= POIDS_COMPOSITIONS[c];
-    if (reste < 0) return c;
+// Tirage pondéré : n, entier naturel, choisit un élément selon les poids.
+function tirer<T extends string>(n: number, elements: readonly T[], poids: Readonly<Record<T, number>>): T {
+  const total = elements.reduce((somme, e) => somme + poids[e], 0);
+  let reste = n % total;
+  for (const e of elements) {
+    reste -= poids[e];
+    if (reste < 0) return e;
   }
-  return COMPOSITIONS[0];
+  return elements[0];
+}
+
+// Brassage final de MurmurHash3 : chaque bit de l'empreinte dépend de tous les autres, si
+// bien que ses deux moitiés de 16 bits sont indépendantes.
+function brasser(h: number): number {
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  return h >>> 0;
 }
 
 export type TailleTitre = "grand" | "moyen" | "petit";
@@ -72,9 +96,10 @@ export function initiale(titre: string): string {
 // Le titre et l'auteur, et non l'identifiant : la passerelle simulée recrée ses UUID à
 // chaque démarrage, et la couverture d'un livre ne doit pas changer pour autant.
 export function couvertureDe(livre: { titre: string; auteur: string }): Couverture {
-  const h = empreinte(`${livre.titre.trim()}|${livre.auteur.trim()}`);
-  const toile = TOILES[h % TOILES.length];
-  const composition = compositionDe(Math.floor(h / TOILES.length));
+  const h = brasser(empreinte(`${livre.titre.trim()}|${livre.auteur.trim()}`));
+  // Toile et composition viennent de deux moitiés différentes de l'empreinte.
+  const toile = tirer(h & 0xffff, TOILES, POIDS_TOILES);
+  const composition = tirer(h >>> 16, COMPOSITIONS, POIDS_COMPOSITIONS);
   return {
     toile,
     composition,

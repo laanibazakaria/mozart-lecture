@@ -49,7 +49,7 @@ export function Pagination({ criteres, nbPages }: PaginationProps) {
     <nav aria-label="Pagination" className="mt-16 border-t border-border pt-6">
       <div className="flex items-center justify-between gap-2">
         {fleche("precedente")}
-        <p className="capitales whitespace-nowrap text-muted-foreground sm:hidden">
+        <p className="whitespace-nowrap text-[0.9375rem] text-muted-foreground sm:hidden">
           Page {page} sur {nbPages}
         </p>
         <ol className="hidden items-center gap-1 sm:flex">
