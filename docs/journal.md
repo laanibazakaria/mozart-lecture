@@ -5,8 +5,8 @@ l'évaluation : il montre comment vous avez piloté l'agent.
 
 ## Équipe
 - Responsable produit : Zakaria Laaniba
-- Responsable services : Abdesamd
-- Responsables qualité : Zakaria Laaniba et Abdesamd
+- Responsable services : Abdessamad
+- Responsables qualité : Zakaria Laaniba et Abdessamad
 - Agent de code utilisé, et sa version : Claude Code 2.1.353
 ## Modèle d'entrée
 
@@ -30,7 +30,7 @@ l'évaluation : il montre comment vous avez piloté l'agent.
 - Date : 19 décembre 2026
 - Durée : à compléter
 - Pilote : Zakaria Laaniba
-- Reviewer prévu : Abdesamad
+- Reviewer prévu : Abdessamad
 - Agent utilisé : Claude Code 2.1.353
 - Branche : feat/f0-initialisation
 
@@ -96,3 +96,106 @@ principaux et du rendu visuel en mode sombre.
 ### Commit prévu
 
 web: initialiser le projet et le thème MOZART
+
+
+## Jalon F1 — Accès à l'API et catalogue (brouillon)
+
+- Date : 19 et 20 décembre 2026
+- Durée : à compléter
+- Pilote : Zakaria Laaniba
+- Reviewer : revue indépendante par une session Claude Code distincte pour le lot 1 ;
+  lots 2, 3a et 3b relus dans une conversation de conception séparée ; revue indépendante
+  de tout F1 avant la PR
+- Agent utilisé : Claude Code 2.1.353
+- Branche : feat/f1-catalogue
+
+### Changement d'équipe
+
+Le 19 décembre, après la fusion de F0, Abdessamad a quitté l'équipe. Zakaria Laaniba est
+désormais seul responsable du produit, des services et de la qualité. Le second regard
+vient des revues décrites ci-dessus (champ « Reviewer »).
+
+### Objectif
+
+Brancher l'interface sur la passerelle (côté serveur uniquement) et afficher le
+catalogue : recherche par titre ou auteur, filtre de langue, pagination, cartes conformes
+au contrat, et tous les états de la page (vide, aucun résultat, erreur, chargement).
+
+### Pilotage de l'agent
+
+Plan validé avant le code, puis découpé en lots avec un point de contrôle à chacun
+(captures à 360 et 1 440 px en clair et en sombre, lint, build, tests) :
+
+- lot 1 : direction artistique (jetons, polices, marque, icône, couvertures) ;
+- lot 2 : charte écrite, accès à l'API, paramètres du catalogue, langues ;
+- lot 3a : la page du catalogue ;
+- lot 3b : corrections visuelles, états de la page, transitions, pannes, clavier.
+
+### La confusion Git
+
+- Premier constat de l'agent, erroné : F0 ne serait pas dans `main`. La fusion `988fce3`
+  (PR #2) y était.
+- La branche `feat/f0-initialisation` a été supprimée sur GitHub après la fusion.
+- Une branche `revert-2-feat/f0-initialisation` existe ; elle n'a jamais été fusionnée.
+- La PR « Revert » correspondante a été fermée.
+
+### Fins de ligne
+
+Sous Windows, `core.autocrlf=true` extrayait `globals.css` en CRLF et le test du thème
+échouait. PR #3 : le test normalise les fins de ligne et `.gitattributes` impose LF.
+
+### Revues
+
+- Lot 1 : neuf corrections demandées (accessibilité, contrastes, typographie, test).
+- Revue indépendante du lot 1 : six corrections (espaces fines écrites en clair dans le
+  test, opacité de l'auteur, signet sans `pointer-events`, un cas de vélin figé, « ?! »
+  et « !? », commentaire du mode sombre).
+- Lot 3a : cinq corrections visibles sur les captures, faites en 3b : couvertures (toile
+  et composition tirées de deux moitiés de l'empreinte, sarcelle allégée, trois couvertures
+  distinctes pour les livres de démonstration, vérifié par un test), liseré clair en
+  sombre, métadonnées sur deux lignes, en-tête compacté sous 640 px, pagination mobile en
+  casse normale.
+
+### Écarts au plan
+
+- `lib/api/http.ts` et `lib/api/validation.ts` ajoutés à côté de `client.ts`.
+- La validation des réponses est passée dans `appelerJson`, avec un garde obligatoire.
+- `"type": "module"` et `allowImportingTsExtensions` pour tester les modules purs avec
+  `node --test`, sans dépendance.
+- `bornesPage` supprimé (inutilisé) ; `PAGE_MAX` borne la page reçue dans l'adresse.
+- Double redirection : adresse canonique, puis dernière page si la page dépasse.
+- Pondération des toiles et des compositions de couverture ; icône redessinée.
+- État « chargement » : `Suspense` avec une clé par recherche et un fondu
+  (`ViewTransition`), coupé quand le mouvement réduit est demandé.
+
+### Vérifications effectuées
+
+- `npm run lint` : réussi (code 0). `npm run build` : réussi. `npx tsc --noEmit` : sans
+  erreur. `npm test` : 60 tests réussis sur 60.
+- URL : majuscules, auteur, langue, page hors bornes, paramètres invalides (307 vers
+  l'adresse canonique, sans boucle).
+- Pagination éprouvée sur une passerelle simulée isolée (port 8081, 33 livres).
+- Pannes, par un relais d'essai hors dépôt (port 8082) : passerelle arrêtée
+  (« injoignable »), lente au-delà de 5 s (« tarde à répondre »), 503, réponse hors
+  contrat, catalogue vide ; chaque erreur affiche la référence `x-request-id`.
+- Revue au clavier : lien d'évitement, navigation, recherche, filtres, cartes, liens de
+  sortie, bouton « Réessayer » (le focus passe ensuite au compte des résultats ou au titre
+  de l'état) ; focus visible partout.
+
+### Ce qui reste fragile
+
+- Dans `Suspense`, la redirection vers la dernière page passe par une balise meta
+  diffusée, pas par un 307.
+- `/livres/{id}` et `/connexion` répondent 404 jusqu'à F2 et F3.
+- Sur un petit catalogue, plusieurs livres peuvent partager la même toile.
+- Délai fixe de 5 s vers la passerelle.
+- Pagination éprouvée seulement sur la passerelle simulée.
+
+### Commits
+
+- `web: poser la direction artistique (jetons, polices, marque, icône, couvertures)`
+- `docs: consigner la direction artistique de l'interface`
+- `web: ajouter l'accès à l'API, les paramètres du catalogue et les langues`
+- `docs: régler les points ouverts de la direction artistique`
+- `web: afficher le catalogue (recherche, filtre de langue, pagination, cartes)`
+- lot 3b : à venir

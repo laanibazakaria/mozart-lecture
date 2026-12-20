@@ -1,7 +1,6 @@
 # Direction artistique de MOZART Lecture
 
-Charte de l'interface web (`apps/web`), posée au jalon F1. Chaque jalon suivant
-l'applique ; une règle ne change qu'avec l'accord de l'équipe, et ce fichier change avec elle.
+Charte de l'interface web (`apps/web`), posée en F1 ; une règle ne change qu'avec l'équipe.
 
 ## 1. Intention : « papier, encre et signet »
 
@@ -11,8 +10,7 @@ chaud et une encre pétrole ; en sombre, « la lecture du soir » : une nuit d'e
 texte couleur de papier sous la lampe. L'orange est le ruban du marque-page : il dit
 **où l'on est**, et rien d'autre.
 
-À éviter : sur-titres, icônes dans un cercle, cartes vides en pointillés, dégradés et
-ombres décoratives, composants shadcn laissés tels quels, toute couleur hors palette.
+À éviter : sur-titres, icônes cerclées, pointillés, dégradés et ombres décoratives, shadcn brut.
 
 ## 2. Typographie
 
@@ -21,8 +19,7 @@ ombres décoratives, composants shadcn laissés tels quels, toute couleur hors p
 | Titres, marque, couvertures, texte de lecture (F2) | Newsreader | variable `opsz` 6 à 72, `wght` ; graisse 500 pour les titres ; italique pour « Lecture » et les auteurs |
 | Interface : liens, champs, boutons, métadonnées | Instrument Sans | variable `wdth`, `wght` ; 16 px, interligne 1,6 |
 
-- Polices auto-hébergées par `next/font/google` (`app/layout.tsx`), sous-ensembles `latin`
-  et `latin-ext` pour les accents. Aucune autre police, aucune police à chasse fixe.
+- Polices auto-hébergées (`next/font/google`, `latin` et `latin-ext`) ; aucune autre.
 - Titres : `text-wrap: balance` ; paragraphes : `text-wrap: pretty`.
 - **Capitales espacées** (utilitaire `capitales` : 12 px, 0,08 em) : réservées aux
   métadonnées (année, langue, folio). Jamais en sur-titre, jamais pour un titre.
@@ -58,19 +55,16 @@ Jetons dans `app/globals.css`, en OKLCH ; contrastes vérifiés par `tests/theme
 - **Orange.** `#E8743B` n'atteint que 2,8:1 sur le papier : en clair, il ne porte jamais
   seul une information (le lien actif a aussi `aria-current`, l'encre pleine et une graisse
   plus forte). Un texte orange emploie `--mise-en-avant-texte` (5,3:1 en clair).
-- **Sarcelle.** Couleur du focus seulement, jamais d'un texte courant.
-- Le focus est un contour sarcelle plein de 2 px, décalé de 2 px (`:focus-visible`), jamais
-  atténué par une opacité.
+- **Focus** : contour sarcelle plein de 2 px, décalé de 2 px, jamais atténué. Le sarcelle
+  ne colore jamais un texte courant.
 
 ## 4. Espace, grille, formes
 
 - Pas de 4 px : 4, 8, 12, 16, 24, 32, 48, 64, 96. Contenu de 72 rem au plus
   (`max-w-6xl`), marges latérales de 16 px (mobile), 24 px (≥ 640), 32 px (≥ 1 024).
-- Lisible de 320 à 1 440 px, sans défilement horizontal.
-- Rayons : 2 à 4 px pour un livre (coins de reliure), 6 px pour un contrôle, 8 px pour un
-  panneau. Jamais de pastille arrondie pour un contenu.
-- Matières : aucune ombre générique. Seules les couvertures ont une ombre d'objet. Les
-  séparations sont des filets d'encre, pas des cartes.
+- Rayons : 2 à 4 px (livre), 6 px (contrôle), 8 px (panneau) ; pas de pastille pour un contenu.
+- Seules les couvertures ont une ombre ; les séparations sont des filets. Aucun défilement
+  horizontal de 320 à 1 440 px.
 
 ## 5. Marque, en-tête, pied de page
 
@@ -81,6 +75,8 @@ Jetons dans `app/globals.css`, en OKLCH ; contrastes vérifiés par `tests/theme
 - En-tête : sur le papier, puis un double filet (2 px d'encre, 3 px d'air, 1 px fin).
   **Sous 640 px, la navigation passe sur une seconde ligne**, alignée sur la marge du
   contenu, plutôt que d'être comprimée. Cibles tactiles de 44 px de haut en mobile.
+- **Sous 640 px**, l'en-tête de page se compacte (titre à 2 rem, description masquée, espaces
+  resserrés) : la première couverture paraît au premier écran. Le `label` du champ reste.
 - Pied de page : un colophon, avec le double filet inversé.
 - Icône (`app/icon.svg`) : page pétrole, marque-page orange large depuis le bord haut, sans
   filet (qui la faisait lire comme un « T » à 16 px), liseré clair pour les onglets sombres.
@@ -90,8 +86,9 @@ Jetons dans `app/globals.css`, en OKLCH ; contrastes vérifiés par `tests/theme
 Le contrat ne fournit aucune image : chaque livre reçoit une couverture calculée à partir de
 son titre et de son auteur (`lib/couverture.ts`, `components/couverture-livre.tsx`).
 
-- **Déterministe** : empreinte FNV-1a de `titre|auteur` (normalisé NFC), et non de l'`id`,
-  que la passerelle simulée recrée à chaque démarrage.
+- **Déterministe** : empreinte FNV-1a brassée (fmix32) de `titre|auteur` (NFC), pas de l'`id`
+  que la passerelle simulée recrée. Toile et composition viennent de ses deux moitiés : elles
+  sont indépendantes, et les trois livres de démonstration diffèrent (testé).
 - **Toiles** (`--toile-*`), une famille issue de la palette, qui varie par la valeur plutôt
   que par la teinte. Elles ne changent pas en sombre : un livre reste le même objet.
 
@@ -104,13 +101,14 @@ son titre et de son auteur (`lib/couverture.ts`, `components/couverture-livre.ts
   | rouille (dérivée de l'orange) | `oklch(0.42 0.085 45)` | dorure, 6,5:1 |
   | vélin | `oklch(0.915 0.025 82)` | encre, 12,9:1 ; bandeau sable `oklch(0.8 0.045 68)`, 8,8:1 |
 
-  Dorure : `oklch(0.9 0.045 85)`. Deux toiles sombres voisines ont **0,08 d'écart de
+  Poids : 3 pour encre, pétrole, ardoise, rouille ; 2 pour sarcelle et vélin. Dorure : `oklch(0.9 0.045 85)`. Deux toiles sombres voisines ont **0,08 d'écart de
   valeur au moins** (testé). Toute nouvelle toile passe par les tests de contraste.
 - **Compositions** : filets, cadre, bandeau, lettrine, pondérées 3, 3, 2 et 3 : le bandeau,
   la plus chargée, dominait un catalogue de 33 livres à poids égaux. Trois tailles de titre,
   selon sa longueur et celle de son mot le plus long (« Middlemarch » n'est jamais coupé).
 - **Contenu** : le titre et l'auteur, en pleine couleur, sans opacité (testé). Ni année
   ni langue (illisibles à cette taille) : la carte les affiche. Aucune donnée inventée.
+- **En sombre** : un liseré clair de 1 px, sans quoi la toile encre se fond dans la nuit.
 - **Accessibilité** : la couverture est `aria-hidden` ; le titre lisible est dans la carte.
   Attribut `lang` du livre, pour la césure.
 
@@ -120,20 +118,25 @@ son titre et de son auteur (`lib/couverture.ts`, `components/couverture-livre.ts
   réécrits. Règle commune de focus (`globals.css`, `[data-slot]:focus-visible`) : le contour
   plein de la section 3 remplace leur anneau atténué `ring-ring/50`.
 - Chaque page a ses quatre états : chargement (squelette de la forme finale), vide, erreur,
-  données. Un état vide dit pourquoi il est vide et propose une suite ; une erreur dit ce qui
-  se passe, sans pile d'appels, avec une référence (`x-request-id`) et un moyen de réessayer.
+  données. Un état vide dit pourquoi il est vide, et propose une suite quand une action existe
+  vraiment (par exemple, élargir une recherche) ; une erreur dit ce qui se passe, sans pile
+  d'appels, avec une référence (`x-request-id`) et un moyen de réessayer.
+- Catalogue : un état s'ouvre par un filet d'encre, un titre et une phrase. « Aucun résultat »
+  nomme les critères et offre des sorties ; l'erreur a un titre par nature (injoignable,
+  délai…). `app/error.tsx` est le filet de l'imprévu.
+- Carte : titre, auteur, puis « année · langue » et « n chapitres » sur deux lignes, jamais
+  de séparateur en fin de ligne.
 
 ## 8. Ton des textes
 
-- Vouvoiement, phrases courtes et concrètes, français correct et accentué.
-- Pas de « Oups », pas de point d'exclamation, pas de jargon technique dans l'interface.
+- Vouvoiement, phrases courtes, français accentué ; ni « Oups », ni « ! », ni jargon.
 - Exemple : « Le catalogue ne répond pas pour le moment. Réessayez dans un instant. »
 
 ## 9. Mouvement
 
-- 150 à 200 ms, en sortie douce ; seulement pour signaler un changement d'état (survol,
-  focus, remplacement d'une liste). Aucune animation d'entrée gratuite.
-- Transitions de vue (`<ViewTransition>` de React 19.3) : fondu enchaîné, jamais de glissement.
+- 150 à 200 ms, en sortie douce, pour un changement d'état seulement ; aucune entrée gratuite.
+- `<ViewTransition>` (React 19.3) : fondu, jamais de glissement. Le squelette sort en 150 ms,
+  les résultats entrent en 200 ms après 100 ms.
 - `prefers-reduced-motion: reduce` : aucune animation ni transition (`globals.css`).
 
 ## 10. Liste de contrôle avant de dire « terminé »
@@ -141,10 +144,8 @@ son titre et de son auteur (`lib/couverture.ts`, `components/couverture-livre.ts
 - [ ] Captures en clair et en sombre à 320 (ou 360), 768 et 1 440 px, puis autocritique.
 - [ ] Parcours complet au clavier ; focus visible partout ; un `label` par champ.
 - [ ] `npm test` : contrastes et couleurs imposées toujours vérifiés.
-- [ ] Textes de l'interface passés par `typographier()`.
-- [ ] Aucun orange qui porterait seul une information en clair.
+- [ ] Textes passés par `typographier()` ; aucun orange portant seul une information.
 
 ## 11. Points ouverts
 
-- Toiles : sur un petit catalogue, le hasard de l'empreinte peut grouper une toile (7 sarcelles
-  sur 12 en page 2 du catalogue d'essai). À surveiller sur le vrai catalogue (B3).
+- Toiles : l'amas de sarcelles (7 sur 12) est résolu ; deux voisins peuvent encore se ressembler.
