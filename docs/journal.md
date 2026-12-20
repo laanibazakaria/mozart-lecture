@@ -297,3 +297,6 @@ Sous Windows, `core.autocrlf=true` extrayait `globals.css` en CRLF et le test du
 - Vérifications : lint, `tsc --noEmit`, build ; `npm test` 72 sur 72. Statuts sur la
   passerelle simulée isolée (8081, derrière un relais d'essai 8082) : fiche 200 ; brouillon,
   UUID inconnu et `abc` 404. `lang="en"` et titre de document sur la fiche anglaise.
+
+Pause le 20 décembre à 13 h 25 : lot 1 (fiche) commité ; reste le lot 2 (lecteur), la
+revue indépendante et la PR.
