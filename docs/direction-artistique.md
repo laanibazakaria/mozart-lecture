@@ -76,6 +76,9 @@ Jetons dans `app/globals.css`, en OKLCH ; contrastes vérifiés par `tests/theme
 - En-tête : sur le papier, puis un double filet (2 px d'encre, 3 px d'air, 1 px fin).
   **Sous 640 px, la navigation passe sur une seconde ligne**, alignée sur la marge du
   contenu, plutôt que d'être comprimée. Cibles tactiles de 44 px de haut en mobile.
+- **Lien actif** : la page courante (`aria-current="page"`) et la **section courante**
+  (`aria-current="true"`) ont le même repère : encre pleine, graisse plus forte, trait
+  orange. « Catalogue » est la section courante sur `/livres/*` (fiche et lecteur).
 - **Sous 640 px**, l'en-tête de page se compacte (titre à 2 rem, description masquée, espaces
   resserrés) : la première couverture paraît au premier écran. Le `label` du champ reste.
 - Pied de page : un colophon, avec le double filet inversé.
@@ -122,7 +125,10 @@ son titre et de son auteur (`lib/couverture.ts`, `components/couverture-livre.ts
   données. Un état vide dit pourquoi il est vide, et propose une suite quand une action existe
   vraiment (par exemple, élargir une recherche) ; une erreur dit ce qui se passe, sans pile
   d'appels, avec une référence (`x-request-id`) et un moyen de réessayer.
-- Catalogue : un état s'ouvre par un filet d'encre, un titre et une phrase. « Aucun résultat »
+- Un état s'ouvre par un filet d'encre, un titre et une phrase (`components/etat.tsx`,
+  partagé par le catalogue, la fiche et le lecteur ; titre `h1` quand l'état tient lieu de
+  page, `h2` sinon).
+- Catalogue : « Aucun résultat »
   nomme les critères et offre des sorties ; l'erreur a un titre par nature (injoignable,
   délai…). `app/error.tsx` est le filet de l'imprévu.
 - Carte : titre, auteur, puis « année · langue » et « n chapitres » sur deux lignes, jamais
@@ -150,3 +156,42 @@ son titre et de son auteur (`lib/couverture.ts`, `components/couverture-livre.ts
 ## 11. Points ouverts
 
 - Toiles : l'amas de sarcelles (7 sur 12) est résolu ; deux voisins peuvent encore se ressembler.
+
+## 12. La fiche et le lecteur (F2)
+
+### Fiche d'un livre : une page de titre d'édition
+
+- **Composition** (`.fiche`, `globals.css`) : à partir de 1 024 px, la grande couverture
+  (18 rem) à gauche, qui reste en vue pendant le défilement (`position: sticky`, à 32 px
+  du haut ; l'en-tête n'est pas fixe) pour ne pas laisser la colonne vide face à une longue
+  table des matières ; à droite, une colonne de 42 rem au plus :
+  titre, colophon, entrée dans la lecture, résumé, table des matières. Sous 1 024 px, la
+  couverture (6,5 rem, puis 10 rem dès 640 px) et le titre partagent la première ligne,
+  pour que « Commencer la lecture » paraisse au premier écran à 360 px.
+- **Titre** : Newsreader 500, 1,75 rem en mobile, jusqu'à 3,75 rem ; auteur en italique,
+  encre douce. `lang` du livre et césure sur le titre, l'auteur et le résumé.
+- **Colophon** : une liste de définitions entre deux filets fins ; terme en capitales,
+  valeur en Instrument Sans. Année (omise si inconnue), langue, chapitres, longueur, durée.
+  Aucune unité qui répète l'étiquette (« Chapitres : 12 ») ; « mots » et « min » sont des
+  unités et restent (« 2 310 mots », « environ 12 min »).
+- **Durée de lecture** : hypothèse de **200 mots par minute** (`MOTS_PAR_MINUTE`,
+  `lib/livre.ts`), une vitesse prudente pour un texte littéraire lu avec attention ;
+  arrondie à la minute supérieure, « moins d'une minute » sous 200 mots, aucune pour un
+  texte vide. L'hypothèse est écrite ici et dans le code, pas sur la page. Dans la table
+  des matières, forme courte : « 1 min » au moins.
+- **Entrée dans la lecture** : un seul bouton pétrole, « Commencer la lecture », vers le
+  premier chapitre ; absent tant qu'aucun chapitre n'est disponible.
+- **Résumé** : Newsreader, 1,125 à 1,1875 rem, 38 rem de large au plus. Sans résumé, la
+  section disparaît : rien n'est inventé, rien n'annonce une absence.
+- **Table des matières** : une liste ordonnée qui s'ouvre sur le filet d'encre des états ;
+  une ligne par chapitre, séparée par un filet fin : numéro (encre douce, chiffres
+  tabulaires), titre en Newsreader, durée à droite. **Pas de points de conduite**
+  (section 1). Toute la ligne est le lien, 48 px de haut au moins ; au survol, le titre se
+  souligne en orange, comme une carte. Un lecteur d'écran entend « Chapitre 1 : titre,
+  lecture : 2 min ».
+- **États** : livre inconnu, mal formé ou brouillon (EF-07, à revoir en F5) → la page
+  « Ce livre est introuvable », en vrai 404. Fiche injoignable → l'état tient lieu de page,
+  avec la référence. Chapitres injoignables → la fiche reste, l'état remplace la table.
+  Aucun chapitre → une phrase sous le titre de la table. Chargement : la page attend le
+  livre (pour un vrai 404), puis la table et le bouton arrivent dans un `Suspense`, avec un
+  squelette de leur forme.

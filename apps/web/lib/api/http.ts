@@ -13,6 +13,16 @@ export function estIdentifiantRequete(valeur: string | null | undefined): valeur
   return typeof valeur === "string" && IDENTIFIANT_REQUETE.test(valeur);
 }
 
+/**
+ * Niveau de journal d'un appel en échec. Une réponse 4xx est une issue prévue du contrat
+ * (livre inconnu, connexion requise…) : « info ». Restent en « erreur » ce qui signale une
+ * panne : 5xx, délai dépassé, passerelle injoignable, réponse hors contrat.
+ */
+export function niveauEchec(erreur: ErreurApi): EntreeJournal["niveau"] {
+  const statut = erreur.statut;
+  return statut !== null && statut >= 400 && statut < 500 ? "info" : "erreur";
+}
+
 export interface EntreeJournal {
   niveau: "info" | "erreur";
   requestId: string;
@@ -99,7 +109,7 @@ export async function appelerJson<T>(options: OptionsAppel<T>): Promise<ReponseJ
     return { donnees, statut, requestId: idReponse };
   } catch (cause) {
     const erreur = erreurDepuisEchec(cause, idReponse);
-    journaliser("erreur", erreur.genre);
+    journaliser(niveauEchec(erreur), erreur.genre);
     throw erreur;
   }
 }

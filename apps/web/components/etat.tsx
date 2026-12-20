@@ -1,0 +1,56 @@
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
+// Bloc d'un état de page autre que « des données à montrer » (vide, aucun résultat, erreur,
+// connexion requise) : un filet d'encre, un titre, une phrase, puis des sorties. Partagé par
+// le catalogue, la fiche et le lecteur (section 7 de la charte).
+
+/** Lien de sortie d'un état : souligné à l'encre, 44 px de haut en mobile. */
+export const classeLienSortie =
+  "inline-flex h-11 items-center rounded-sm text-[0.9375rem] font-medium text-foreground underline decoration-muted-foreground decoration-1 underline-offset-4 hover:decoration-foreground hover:decoration-2 sm:h-9";
+
+type EtatProps = {
+  titre: ReactNode;
+  role?: "alert";
+  /** h2 dans une page qui a déjà son titre (catalogue) ; h1 quand l'état est toute la page. */
+  niveau?: "h1" | "h2";
+  className?: string;
+  children: ReactNode;
+};
+
+export function Etat({ titre, role, niveau = "h2", className, children }: EtatProps) {
+  const Titre = niveau;
+  return (
+    <section
+      role={role}
+      aria-labelledby="titre-etat"
+      className={cn(
+        "max-w-xl border-t-2 border-foreground/85 pt-6 dark:border-foreground/60",
+        className ?? "mt-8 sm:mt-12",
+      )}
+    >
+      <Titre
+        id="titre-etat"
+        tabIndex={-1}
+        className={cn(
+          "w-fit",
+          niveau === "h1" ? "text-[2rem] leading-tight sm:text-4xl" : "text-2xl sm:text-3xl",
+        )}
+      >
+        {titre}
+      </Titre>
+      {children}
+    </section>
+  );
+}
+
+/** Référence d'une erreur (x-request-id), à donner si le problème persiste. */
+export function Reference({ requestId }: { requestId: string }) {
+  return (
+    <p className="mt-6 text-sm text-muted-foreground">
+      <span className="capitales mr-2">Référence</span>
+      <span className="tabular-nums text-foreground select-all">{requestId}</span>
+      <span className="mt-1 block">Donnez-la si le problème persiste.</span>
+    </p>
+  );
+}

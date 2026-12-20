@@ -1,27 +1,13 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { Annoncer } from "@/components/catalogue/annonce";
 import { BoutonReessayer } from "@/components/catalogue/bouton-reessayer";
+import { classeLienSortie, Etat, Reference } from "@/components/etat";
 import type { ErreurApi, GenreErreur } from "@/lib/api/erreur-api";
 import { urlCatalogue, type CriteresCatalogue } from "@/lib/catalogue/parametres";
 import { nomLangue } from "@/lib/langues";
 
 // États du catalogue autres que « des livres à montrer » : catalogue vide, aucun résultat,
 // erreur. Chacun dit ce qui se passe et propose une suite.
-
-const classeLienSortie =
-  "inline-flex h-11 items-center rounded-sm text-[0.9375rem] font-medium text-foreground underline decoration-muted-foreground decoration-1 underline-offset-4 hover:decoration-foreground hover:decoration-2 sm:h-9";
-
-function Etat({ titre, role, children }: { titre: ReactNode; role?: "alert"; children: ReactNode }) {
-  return (
-    <section role={role} aria-labelledby="titre-etat" className="mt-8 max-w-xl border-t-2 border-foreground/85 pt-6 dark:border-foreground/60 sm:mt-12">
-      <h2 id="titre-etat" tabIndex={-1} className="w-fit text-2xl sm:text-3xl">
-        {titre}
-      </h2>
-      {children}
-    </section>
-  );
-}
 
 export function CatalogueVide() {
   return (
@@ -102,11 +88,7 @@ export function EtatErreur({ erreur }: { erreur: ErreurApi }) {
           </Link>
         )}
       </div>
-      <p className="mt-6 text-sm text-muted-foreground">
-        <span className="capitales mr-2">Référence</span>
-        <span className="tabular-nums text-foreground select-all">{erreur.requestId}</span>
-        <span className="mt-1 block">Donnez-la si le problème persiste.</span>
-      </p>
+      <Reference requestId={erreur.requestId} />
     </Etat>
   );
 }

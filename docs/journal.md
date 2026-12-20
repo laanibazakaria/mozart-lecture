@@ -227,3 +227,73 @@ Sous Windows, `core.autocrlf=true` extrayait `globals.css` en CRLF et le test du
 - `35e2a34` `web: compléter les états du catalogue (vide, aucun résultat, erreur, chargement)`
 - `ea0ada8` `docs: tenir la charte à jour et rédiger l'entrée F1 du journal`
 - `web: appliquer la revue indépendante de F1 (annonce, liens, page 404)`
+
+
+## Jalon F2 — La fiche du livre et le lecteur
+
+- Date : 20 décembre 2026, début à 12 h 31
+- Durée : en cours
+- Pilote : Zakaria Laaniba
+- Reviewer : revue indépendante de tout F2 avant la PR (session Claude Code distincte)
+- Agent utilisé : Claude Code 2.1.353 (modèle Claude Opus 5.5)
+- Branche : feat/f2-fiche-lecteur, créée depuis `main` à `4e41e93` (F1 et le journal de
+  F0 et F1 fusionnés)
+- Prompt : `docs/META_PROMPT.md`, puis le prompt F2 de `docs/prompts-jalons.md`, avec nos
+  précisions :
+  - la charte de F1 s'applique telle quelle ; F2 la prolonge (mise en page de lecture,
+    table des matières, navigation entre chapitres), règles ajoutées une fois validées ;
+  - la fiche comme une page de titre d'édition (grande couverture, métadonnées, résumé,
+    table des matières), avec une durée de lecture dont l'hypothèse est explicite ;
+  - le lecteur comme une vraie page de livre : Newsreader, 65 à 70 caractères par ligne,
+    césure selon la langue, `lang` du livre, mode sombre « lecture du soir » ;
+  - `lib/api` : livre, chapitres et texte d'un chapitre, validés, en parallèle ;
+  - jeton du cookie `mozart_session` s'il existe ; une 401 mène à
+    `/connexion?suivant=…`, sans rien construire de F3 ;
+  - paragraphes reconstruits par une fonction pure testée ; `notFound()` pour un livre
+    inconnu ou un numéro invalide ou hors bornes ; `generateMetadata` ;
+  - rien de F3 ni de F4 (pas de résumé, pas d'audio, pas de session) ;
+  - lot 1 (`lib/api` et la fiche), lot 2 (le lecteur), revue indépendante, PR ; à chaque
+    point de contrôle : lint, build, tests, captures en clair et en sombre à 360 et
+    1 440 px, critique de designer, message de commit, arrêt.
+- Plan de l'agent : accepté le 20 décembre, avec ses six choix par défaut :
+  - 401 : un état « Connectez-vous pour lire ce chapitre », avec un lien vers
+    `/connexion?suivant=…`, sans redirection automatique (`/connexion` répond 404 jusqu'à
+    F3 ; `proxy.ts` redirigera alors avant la page) ;
+  - vrais 404 : pas de `loading.tsx` à la racine des routes, la page attend le livre et ses
+    chapitres (appels publics), un `Suspense` local entoure ce qui est plus lent ;
+  - un livre `brouillon` répond `notFound()` sur la fiche publique (EF-07 : invisible tant
+    que son texte n'est pas importé). **À revoir en F5**, pour l'espace enseignant ;
+  - durée de lecture : 200 mots par minute, hypothèse écrite dans la charte et le code ;
+  - barre de progression en CSS seul ; ni réglage de taille du texte, ni raccourcis ;
+  - lettrine avec retenue : premier paragraphe du chapitre seulement, deux ou trois lignes,
+    en encre, seulement là où `initial-letter` est pris en charge, sans repli.
+  - Précisions : captures du catalogue avant et après l'extraction de `Etat` et la prop
+    `cible` du bouton « Réessayer » (deux fichiers de F1) ; à la fin des tests, cookie
+    d'essai supprimé du navigateur et serveur du port 3999 arrêté ; les identifiants
+    d'essai ne vivent que dans la mémoire de la passerelle simulée du port 8081.
+
+### Lot 1 · `lib/api` et la fiche (20 décembre)
+
+- Fait : `estChapitre`, `estChapitreTexte`, `estListe`, `estUuid` ; `lireLivre`,
+  `listerChapitres`, `lireChapitre` (jeton du cookie `mozart_session`), mémorisées le temps
+  d'une requête par `cache` de React ; `lib/livre.ts` (durées, nombres, numéro d'adresse) ;
+  `lib/livre-charge.ts` (résultats qui ne rejettent pas) ; la fiche `/livres/[id]`, son
+  `not-found.tsx`, ses états ; la section 12 de la charte, pour la fiche.
+- F1 touché : `Etat`, `Reference` et `classeLienSortie` extraits dans `components/etat.tsx` ;
+  prop `cible` du bouton « Réessayer ». Captures du catalogue à 1 440 px en clair, avant et
+  après : « aucun résultat », fichiers identiques ; catalogue, aucune différence (une
+  colonne de pixels sur deux comparée) ; l'erreur ne diffère que dans la ligne de la
+  référence (`x-request-id`, nouvelle à chaque appel).
+- Corrigé sur les captures : une colonne de durées inégales dans la table (« moins d'une
+  minute » à côté de « 2 min ») remplacée par la forme courte « 1 min » ; « environ moins
+  d'une minute » dans le colophon ; un blanc vide sous le colophon quand aucun chapitre
+  n'existe.
+- Retouches demandées au point de contrôle : note « Durée estimée à 200 mots par minute »
+  retirée de la page (l'hypothèse reste dans la charte et le code) ; colophon sans unité
+  qui répète l'étiquette (« Chapitres : 12 ») ; couverture collante vérifiée par une
+  capture défilée ; « Catalogue » section courante sur `/livres/*` (`aria-current="true"`) ;
+  journal du serveur : une réponse 4xx de la passerelle au niveau `info`, les pannes (5xx,
+  délai, injoignable, hors contrat) en `erreur`, avec un test.
+- Vérifications : lint, `tsc --noEmit`, build ; `npm test` 72 sur 72. Statuts sur la
+  passerelle simulée isolée (8081, derrière un relais d'essai 8082) : fiche 200 ; brouillon,
+  UUID inconnu et `abc` 404. `lang="en"` et titre de document sur la fiche anglaise.
