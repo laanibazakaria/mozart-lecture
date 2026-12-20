@@ -9,8 +9,8 @@ type LienNavigationProps = {
   children: React.ReactNode;
 };
 
-// Lien de l'en-tête : marque la page courante pour les lecteurs d'écran
-// (aria-current) et visuellement (soulignement orange).
+// Lien de l'en-tête. La page courante est signalée par aria-current, par l'encre pleine
+// et une graisse plus forte, et par un trait orange : jamais par la seule couleur.
 export function LienNavigation({ href, children }: LienNavigationProps) {
   const chemin = usePathname();
   const actif = href === "/" ? chemin === "/" : chemin.startsWith(href);
@@ -20,11 +20,10 @@ export function LienNavigation({ href, children }: LienNavigationProps) {
       href={href}
       aria-current={actif ? "page" : undefined}
       className={cn(
-        "relative inline-flex h-10 items-center rounded-md px-3 text-sm font-medium",
-        "text-bandeau-foreground/85 transition-colors hover:bg-white/10 hover:text-bandeau-foreground",
-        "outline-none focus-visible:ring-3 focus-visible:ring-bandeau-ring",
-        "after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:rounded-full after:bg-mise-en-avant after:opacity-0 after:transition-opacity",
-        actif && "text-bandeau-foreground after:opacity-100",
+        "relative inline-flex h-11 items-center rounded-sm text-[0.9375rem] sm:h-10 sm:px-3",
+        "text-muted-foreground transition-colors hover:text-foreground",
+        "after:absolute after:inset-x-0 after:bottom-1.5 after:h-0.5 after:bg-mise-en-avant after:opacity-0 after:transition-opacity sm:after:inset-x-3 sm:after:bottom-1",
+        actif && "font-semibold text-foreground after:opacity-100",
       )}
     >
       {children}

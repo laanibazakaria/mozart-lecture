@@ -1,0 +1,152 @@
+# Direction artistique de MOZART Lecture
+
+Charte de l'interface web (`apps/web`), posée en F1 ; une règle ne change qu'avec l'équipe.
+
+## 1. Intention : « papier, encre et signet »
+
+Le livre est un objet, et l'interface le traite comme tel : les filets, les marges, les
+couvertures et le signet structurent la page au lieu de la décorer. En clair, un papier
+chaud et une encre pétrole ; en sombre, « la lecture du soir » : une nuit d'encre et un
+texte couleur de papier sous la lampe. L'orange est le ruban du marque-page : il dit
+**où l'on est**, et rien d'autre.
+
+À éviter : sur-titres, icônes cerclées, pointillés, dégradés et ombres décoratives, shadcn brut.
+
+## 2. Typographie
+
+| Usage | Police | Réglages |
+|---|---|---|
+| Titres, marque, couvertures, texte de lecture (F2) | Newsreader | variable `opsz` 6 à 72, `wght` ; graisse 500 pour les titres ; italique pour « Lecture » et les auteurs |
+| Interface : liens, champs, boutons, métadonnées | Instrument Sans | variable `wdth`, `wght` ; 16 px, interligne 1,6 |
+
+- Polices auto-hébergées (`next/font/google`, `latin` et `latin-ext`) ; aucune autre.
+- Titres : `text-wrap: balance` ; paragraphes : `text-wrap: pretty`.
+- **Capitales espacées** (utilitaire `capitales` : 12 px, 0,08 em) : réservées aux
+  métadonnées (année, langue, folio). Jamais en sur-titre, jamais pour un titre.
+- **Typographie française, à l'affichage seulement** (`lib/typographie.ts`) :
+  `typographier()` pose l'apostrophe ’, une espace fine insécable avant ; : ! ? et des
+  espaces insécables dans les guillemets « ». Un texte qui n'est pas en français ne reçoit
+  que `apostrophes()`. Les données envoyées à la passerelle ne sont jamais transformées.
+
+## 3. Couleurs
+
+Jetons dans `app/globals.css`, en OKLCH ; contrastes vérifiés par `tests/theme.test.mjs`.
+
+| Rôle (variable) | Clair | Sombre |
+|---|---|---|
+| papier (`--background`) | `oklch(0.972 0.013 84)` | `oklch(0.18 0.022 228)` |
+| feuille (`--card`) | `oklch(0.988 0.007 84)` | `oklch(0.22 0.026 226)` |
+| ombre (`--muted`) | `oklch(0.94 0.017 82)` | `oklch(0.255 0.028 224)` |
+| encre (`--foreground`) | `oklch(0.235 0.032 220)` | `oklch(0.925 0.02 82)` |
+| encre douce (`--muted-foreground`) | `oklch(0.455 0.03 220)` | `oklch(0.76 0.025 80)` |
+| `--primary` | **#0E3B43**, imposé | `oklch(0.81 0.075 200)`, adapté |
+| `--ring` (focus) | **#1F7A8C**, imposé | `oklch(0.76 0.1 205)` |
+| `--accent` | **#EAF2F2**, imposé | `oklch(0.285 0.035 215)` |
+| `--mise-en-avant` (signet) | **#E8743B**, imposé | `oklch(0.74 0.15 50)` |
+| `--mise-en-avant-texte` | `oklch(0.525 0.15 40)` | `oklch(0.76 0.14 52)` |
+| filet (`--border`) | `oklch(0.885 0.018 80)` | `oklch(0.32 0.03 222)` |
+| bord de champ (`--input`) | `oklch(0.6 0.022 220)` | `oklch(0.52 0.03 222)` |
+
+- Les quatre couleurs imposées gardent **exactement** leur valeur en clair (le test le
+  vérifie). En sombre, toutes quatre gardent leur rôle mais s'adaptent à la nuit :
+  `--primary` devient un sarcelle clair, car le pétrole imposé y serait illisible (1,5:1) ;
+  `--ring` s'éclaircit, `--accent` devient un pétrole profond, l'orange s'éclaircit.
+- Texte : 4,5:1 au moins sur son fond ; focus, bords de champ, icônes : 3:1 au moins.
+- **Orange** : la position courante (signet, élément actif, recherche en cours) et, au survol,
+  l'élément pointé ; jamais un décor. À 2,8:1 sur le papier en clair, il ne porte jamais seul
+  une information (l'actif a aussi l'encre pleine, une graisse plus forte et `aria-current`) ;
+  texte : `--mise-en-avant-texte`, 5,3:1 en clair.
+- **Focus** : contour sarcelle plein de 2 px, décalé de 2 px, jamais atténué. Le sarcelle
+  ne colore jamais un texte courant.
+
+## 4. Espace, grille, formes
+
+- Pas de 4 px : 4, 8, 12, 16, 24, 32, 48, 64, 96. Contenu de 72 rem au plus
+  (`max-w-6xl`), marges latérales de 16 px (mobile), 24 px (≥ 640), 32 px (≥ 1 024).
+- Rayons : 2 à 4 px (livre), 6 px (contrôle), 8 px (panneau) ; pas de pastille pour un contenu.
+- Seules les couvertures ont une ombre ; les séparations sont des filets. Aucun défilement
+  horizontal de 320 à 1 440 px.
+
+## 5. Marque, en-tête, pied de page
+
+- Marque : « MOZART » en Newsreader demi-gras, « *Lecture* » en italique, encre douce.
+- **Signet** (`components/marque.tsx`) : ruban orange, plus de trois fois plus haut que large
+  (10 × 34 px en mobile, 12 × 40 px au-dessus), queue fendue en V. Il pend du double filet,
+  sous le « M ». Il marque la position courante (section 3). Décoratif (`aria-hidden`).
+- En-tête : sur le papier, puis un double filet (2 px d'encre, 3 px d'air, 1 px fin).
+  **Sous 640 px, la navigation passe sur une seconde ligne**, alignée sur la marge du
+  contenu, plutôt que d'être comprimée. Cibles tactiles de 44 px de haut en mobile.
+- **Sous 640 px**, l'en-tête de page se compacte (titre à 2 rem, description masquée, espaces
+  resserrés) : la première couverture paraît au premier écran. Le `label` du champ reste.
+- Pied de page : un colophon, avec le double filet inversé.
+- Icône (`app/icon.svg`) : page pétrole, marque-page orange large depuis le bord haut, sans
+  filet (qui la faisait lire comme un « T » à 16 px), liseré clair pour les onglets sombres.
+
+## 6. Couvertures générées
+
+Le contrat ne fournit aucune image : chaque livre reçoit une couverture calculée à partir de
+son titre et de son auteur (`lib/couverture.ts`, `components/couverture-livre.tsx`).
+
+- **Déterministe** : empreinte FNV-1a brassée (fmix32) de `titre|auteur` (NFC), pas de l'`id`
+  que la passerelle simulée recrée. Toile et composition viennent de ses deux moitiés : elles
+  sont indépendantes, et les trois livres de démonstration diffèrent (testé).
+- **Toiles** (`--toile-*`), une famille issue de la palette, qui varie par la valeur plutôt
+  que par la teinte. Elles ne changent pas en sombre : un livre reste le même objet.
+
+  | Toile | Valeur | Texte |
+  |---|---|---|
+  | encre | `oklch(0.19 0.03 228)` | dorure, 13,6:1 |
+  | pétrole | `oklch(0.3 0.05 212)` | dorure, 9,9:1 |
+  | ardoise | `oklch(0.4 0.03 238)` | dorure, 6,8:1 |
+  | sarcelle | `oklch(0.485 0.075 210)` | dorure, **4,6:1 : plafond**, ne pas l'éclaircir |
+  | rouille (dérivée de l'orange) | `oklch(0.42 0.085 45)` | dorure, 6,5:1 |
+  | vélin | `oklch(0.915 0.025 82)` | encre, 12,9:1 ; bandeau sable `oklch(0.8 0.045 68)`, 8,8:1 |
+
+  Poids : 3 pour encre, pétrole, ardoise, rouille ; 2 pour sarcelle et vélin. Dorure : `oklch(0.9 0.045 85)`. Deux toiles sombres voisines ont **0,08 d'écart de
+  valeur au moins** (testé). Toute nouvelle toile passe par les tests de contraste.
+- **Compositions** : filets, cadre, bandeau, lettrine, pondérées 3, 3, 2 et 3 : le bandeau,
+  la plus chargée, dominait un catalogue de 33 livres à poids égaux. Trois tailles de titre,
+  selon sa longueur et celle de son mot le plus long (« Middlemarch » n'est jamais coupé).
+- **Contenu** : le titre et l'auteur, en pleine couleur, sans opacité (testé). Ni année
+  ni langue (illisibles à cette taille) : la carte les affiche. Aucune donnée inventée.
+- **En sombre** : un liseré clair de 1 px, sans quoi la toile encre se fond dans la nuit.
+- **Accessibilité** : la couverture est `aria-hidden` ; le titre lisible est dans la carte.
+  Attribut `lang` du livre, pour la césure.
+
+## 7. Composants et états
+
+- Composants shadcn de `components/ui` : personnalisés par les jetons et composés, jamais
+  réécrits. Règle commune de focus (`globals.css`, `[data-slot]:focus-visible`) : le contour
+  plein de la section 3 remplace leur anneau atténué `ring-ring/50`.
+- Chaque page a ses quatre états : chargement (squelette de la forme finale), vide, erreur,
+  données. Un état vide dit pourquoi il est vide, et propose une suite quand une action existe
+  vraiment (par exemple, élargir une recherche) ; une erreur dit ce qui se passe, sans pile
+  d'appels, avec une référence (`x-request-id`) et un moyen de réessayer.
+- Catalogue : un état s'ouvre par un filet d'encre, un titre et une phrase. « Aucun résultat »
+  nomme les critères et offre des sorties ; l'erreur a un titre par nature (injoignable,
+  délai…). `app/error.tsx` est le filet de l'imprévu.
+- Carte : titre, auteur, puis « année · langue » et « n chapitres » sur deux lignes, jamais
+  de séparateur en fin de ligne.
+
+## 8. Ton des textes
+
+- Vouvoiement, phrases courtes, français accentué ; ni « Oups », ni « ! », ni jargon.
+- Exemple : « Le service ne répond pas pour le moment. Réessayez dans un instant. »
+
+## 9. Mouvement
+
+- 150 à 200 ms, en sortie douce, pour un changement d'état seulement ; aucune entrée gratuite.
+- `<ViewTransition>` (React 19.3) : fondu, jamais de glissement. Le squelette sort en 150 ms,
+  les résultats entrent en 200 ms après 100 ms.
+- `prefers-reduced-motion: reduce` : aucune animation ni transition (`globals.css`).
+
+## 10. Liste de contrôle avant de dire « terminé »
+
+- [ ] Captures en clair et en sombre à 320 (ou 360), 768 et 1 440 px, puis autocritique.
+- [ ] Parcours complet au clavier ; focus visible partout ; un `label` par champ.
+- [ ] `npm test` : contrastes et couleurs imposées toujours vérifiés.
+- [ ] Textes passés par `typographier()` ; aucun orange portant seul une information.
+
+## 11. Points ouverts
+
+- Toiles : l'amas de sarcelles (7 sur 12) est résolu ; deux voisins peuvent encore se ressembler.

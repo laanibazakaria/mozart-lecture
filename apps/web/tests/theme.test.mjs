@@ -59,22 +59,30 @@ function contraste(c1, c2) {
 // Couples texte/fond : 4,5:1 au moins.
 const couplesTexte = [
   ["foreground", "background"],
+  ["foreground", "muted"],
+  ["foreground", "accent"],
   ["card-foreground", "card"],
   ["muted-foreground", "background"],
+  ["muted-foreground", "card"],
   ["muted-foreground", "muted"],
   ["primary-foreground", "primary"],
   ["secondary-foreground", "secondary"],
   ["accent-foreground", "accent"],
   ["mise-en-avant-foreground", "mise-en-avant"],
-  ["bandeau-foreground", "bandeau"],
+  ["mise-en-avant-texte", "background"],
+  ["mise-en-avant-texte", "card"],
   ["primary", "background"],
+  ["primary", "card"],
+  ["destructive", "background"],
+  ["destructive", "card"],
   ["ring", "background"],
 ];
-// Éléments non textuels (focus, icônes) : 3:1 au moins.
+// Éléments non textuels (focus, bord des champs) : 3:1 au moins.
 const couplesGraphiques = [
   ["ring", "background"],
-  ["bandeau-ring", "bandeau"],
-  ["mise-en-avant", "bandeau"],
+  ["ring", "card"],
+  ["input", "background"],
+  ["input", "card"],
 ];
 
 describe("thème MOZART", () => {
@@ -86,8 +94,52 @@ describe("thème MOZART", () => {
     assert.equal(clair["mise-en-avant"], "oklch(0.685 0.16 44.7)");
   });
 
-  it("déclare --mise-en-avant dans @theme inline", () => {
+  it("déclare --mise-en-avant et sa variante de texte dans @theme inline", () => {
     assert.match(themeInline, /--color-mise-en-avant:\s*var\(--mise-en-avant\);/);
+    assert.match(themeInline, /--color-mise-en-avant-texte:\s*var\(--mise-en-avant-texte\);/);
+  });
+
+  it("garde le signet orange visible sur la nuit (3:1 au moins en sombre)", () => {
+    // En clair, #E8743B n'atteint que 2,8:1 sur le papier : la charte interdit qu'il
+    // porte seul une information. En sombre, il doit tenir 3:1 comme élément graphique.
+    for (const fond of ["background", "card"]) {
+      const r = contraste(sombre["mise-en-avant"], sombre[fond]);
+      assert.ok(r >= 3, `mise-en-avant sur ${fond} : ${r.toFixed(2)}:1 < 3:1`);
+    }
+  });
+
+  it("rend lisible le texte de chaque toile de couverture", () => {
+    for (const toile of ["encre", "petrole", "ardoise", "sarcelle", "rouille"]) {
+      const r = contraste(clair.dorure, clair[`toile-${toile}`]);
+      assert.ok(r >= 4.5, `dorure sur toile ${toile} : ${r.toFixed(2)}:1 < 4,5:1`);
+    }
+    for (const fond of ["toile-velin", "toile-velin-bandeau"]) {
+      const r = contraste(clair["encre-velin"], clair[fond]);
+      assert.ok(r >= 4.5, `encre sur ${fond} : ${r.toFixed(2)}:1 < 4,5:1`);
+    }
+  });
+
+  it("affiche l'auteur en pleine couleur, lisible sur chaque toile", () => {
+    // Une opacité sur l'auteur ferait baisser son contraste sans que les jetons le montrent.
+    const auteur = blocApres(".couverture-auteur {");
+    assert.doesNotMatch(auteur, /opacity/, "l'auteur de la couverture ne doit pas être atténué");
+    const couples = [
+      ...["encre", "petrole", "ardoise", "sarcelle", "rouille"].map((t) => ["dorure", `toile-${t}`]),
+      ["encre-velin", "toile-velin"],
+    ];
+    for (const [texte, toile] of couples) {
+      const r = contraste(clair[texte], clair[toile]);
+      assert.ok(r >= 4.5, `auteur (${texte}) sur ${toile} : ${r.toFixed(2)}:1 < 4,5:1`);
+    }
+  });
+
+  it("distingue les toiles sombres par leur valeur (0,08 d'écart au moins)", () => {
+    const valeur = (nom) => Number(clair[`toile-${nom}`].match(/oklch\(\s*([\d.]+)/)[1]);
+    const valeurs = ["encre", "petrole", "ardoise", "sarcelle"].map(valeur);
+    for (let i = 1; i < valeurs.length; i++) {
+      const ecart = valeurs[i] - valeurs[i - 1];
+      assert.ok(ecart >= 0.08, `écart de valeur ${ecart.toFixed(3)} < 0,08 entre deux toiles`);
+    }
   });
 
   for (const [nom, theme] of [
@@ -101,9 +153,9 @@ describe("thème MOZART", () => {
         "accent",
         "mise-en-avant",
         "mise-en-avant-foreground",
-        "bandeau",
-        "bandeau-foreground",
-        "bandeau-ring",
+        "mise-en-avant-texte",
+        "input",
+        "destructive",
       ]) {
         assert.ok(theme[v], `--${v} manquante en ${nom}`);
       }
