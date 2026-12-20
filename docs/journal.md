@@ -4,10 +4,9 @@ Une entrée par jalon, écrite au fil du travail, pas après coup. Ce journal fa
 l'évaluation : il montre comment vous avez piloté l'agent.
 
 ## Équipe
-- Responsable produit : Zakaria Laaniba
-- Responsable services : Abdessamad
-- Responsables qualité : Zakaria Laaniba et Abdessamad
+- Responsable produit, services et qualité : Zakaria Laaniba, depuis le 20 décembre 2026
 - Agent de code utilisé, et sa version : Claude Code 2.1.353
+- Abdessamad a quitté l'équipe le 19 décembre 2026, après la fusion de F0.
 ## Modèle d'entrée
 
 ### Jalon F1 · L'accès à l'API et le catalogue (exemple)
@@ -28,11 +27,12 @@ l'évaluation : il montre comment vous avez piloté l'agent.
 ## Jalon F0 — Initialisation du frontend et thème MOZART
 
 - Date : 19 décembre 2026
-- Durée : à compléter
+- Durée : environ 2,5 h, sur 1 jour (estimation d'après l'historique Git)
 - Pilote : Zakaria Laaniba
 - Reviewer prévu : Abdessamad
 - Agent utilisé : Claude Code 2.1.353
 - Branche : feat/f0-initialisation
+- Prompt : `docs/META_PROMPT.md`, puis le prompt F0 de `docs/prompts-jalons.md`.
 
 ### Objectif
 
@@ -101,13 +101,25 @@ web: initialiser le projet et le thème MOZART
 ## Jalon F1 — Accès à l'API et catalogue
 
 - Date : 19 et 20 décembre 2026
-- Durée : à compléter
+- Durée : environ 3 h, sur 2 jours (estimation d'après l'historique Git et l'horodatage des
+  échanges avec l'agent)
 - Pilote : Zakaria Laaniba
 - Reviewer : revue indépendante par une session Claude Code distincte pour le lot 1 ;
   lots 2, 3a et 3b relus dans une conversation de conception séparée ; revue indépendante
   de tout F1 avant la PR
 - Agent utilisé : Claude Code 2.1.353
 - Branche : feat/f1-catalogue
+- Prompt : `docs/META_PROMPT.md`, puis le prompt F1 de `docs/prompts-jalons.md`, avec nos
+  précisions : une direction artistique exigeante (critique de F0, captures avant et
+  après), le découpage en lots avec points de contrôle, la boucle de designer, la
+  vérification de la pagination sur une passerelle simulée isolée.
+- Plan de l'agent : accepté après corrections :
+  - toiles des couvertures limitées à la palette ;
+  - capitales espacées réservées aux métadonnées ;
+  - typographie française ;
+  - `error.tsx` minimal ;
+  - point de contrôle visuel après les fondations ;
+  - arrêt à chaque lot pour le commit.
 
 ### Changement d'équipe
 
