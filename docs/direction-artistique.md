@@ -52,9 +52,10 @@ Jetons dans `app/globals.css`, en OKLCH ; contrastes vérifiés par `tests/theme
   `--primary` devient un sarcelle clair, car le pétrole imposé y serait illisible (1,5:1) ;
   `--ring` s'éclaircit, `--accent` devient un pétrole profond, l'orange s'éclaircit.
 - Texte : 4,5:1 au moins sur son fond ; focus, bords de champ, icônes : 3:1 au moins.
-- **Orange.** `#E8743B` n'atteint que 2,8:1 sur le papier : en clair, il ne porte jamais
-  seul une information (le lien actif a aussi `aria-current`, l'encre pleine et une graisse
-  plus forte). Un texte orange emploie `--mise-en-avant-texte` (5,3:1 en clair).
+- **Orange** : la position courante (signet, élément actif, recherche en cours) et, au survol,
+  l'élément pointé ; jamais un décor. À 2,8:1 sur le papier en clair, il ne porte jamais seul
+  une information (l'actif a aussi l'encre pleine, une graisse plus forte et `aria-current`) ;
+  texte : `--mise-en-avant-texte`, 5,3:1 en clair.
 - **Focus** : contour sarcelle plein de 2 px, décalé de 2 px, jamais atténué. Le sarcelle
   ne colore jamais un texte courant.
 
@@ -71,7 +72,7 @@ Jetons dans `app/globals.css`, en OKLCH ; contrastes vérifiés par `tests/theme
 - Marque : « MOZART » en Newsreader demi-gras, « *Lecture* » en italique, encre douce.
 - **Signet** (`components/marque.tsx`) : ruban orange, plus de trois fois plus haut que large
   (10 × 34 px en mobile, 12 × 40 px au-dessus), queue fendue en V. Il pend du double filet,
-  sous le « M ». C'est le seul orange permanent de la page. Décoratif (`aria-hidden`).
+  sous le « M ». Il marque la position courante (section 3). Décoratif (`aria-hidden`).
 - En-tête : sur le papier, puis un double filet (2 px d'encre, 3 px d'air, 1 px fin).
   **Sous 640 px, la navigation passe sur une seconde ligne**, alignée sur la marge du
   contenu, plutôt que d'être comprimée. Cibles tactiles de 44 px de haut en mobile.
@@ -130,7 +131,7 @@ son titre et de son auteur (`lib/couverture.ts`, `components/couverture-livre.ts
 ## 8. Ton des textes
 
 - Vouvoiement, phrases courtes, français accentué ; ni « Oups », ni « ! », ni jargon.
-- Exemple : « Le catalogue ne répond pas pour le moment. Réessayez dans un instant. »
+- Exemple : « Le service ne répond pas pour le moment. Réessayez dans un instant. »
 
 ## 9. Mouvement
 

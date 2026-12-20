@@ -98,7 +98,7 @@ principaux et du rendu visuel en mode sombre.
 web: initialiser le projet et le thème MOZART
 
 
-## Jalon F1 — Accès à l'API et catalogue (brouillon)
+## Jalon F1 — Accès à l'API et catalogue
 
 - Date : 19 et 20 décembre 2026
 - Durée : à compléter
@@ -155,6 +155,11 @@ Sous Windows, `core.autocrlf=true` extrayait `globals.css` en CRLF et le test du
   distinctes pour les livres de démonstration, vérifié par un test), liseré clair en
   sombre, métadonnées sur deux lignes, en-tête compacté sous 640 px, pagination mobile en
   casse normale.
+- Revue indépendante finale de tout F1 : rien de bloquant. Corrigés ensuite : une zone
+  `role="status"` permanente pour annoncer les résultats, des liens d'état soulignés à
+  l'encre (l'orange reste au signet et au repère de l'élément actif), l'exemple de ton de la
+  charte aligné sur le vrai message, `app/not-found.tsx`, `useRef` dans le bouton
+  « Réessayer », `aria-disabled` retiré d'un simple texte de la pagination.
 
 ### Écarts au plan
 
@@ -167,9 +172,18 @@ Sous Windows, `core.autocrlf=true` extrayait `globals.css` en CRLF et le test du
 - Pondération des toiles et des compositions de couverture ; icône redessinée.
 - État « chargement » : `Suspense` avec une clé par recherche et un fondu
   (`ViewTransition`), coupé quand le mouvement réduit est demandé.
+- `app/not-found.tsx` ajouté : une page 404 générique, dans le style des états.
 
 ### Vérifications effectuées
 
+- Démonstrations du prompt, sur la passerelle simulée :
+  - « phare » : « 1 livre pour « phare » », *Le Gardien du phare* (Hélène Marceau) ;
+  - « introuvable » : « Aucun livre pour « introuvable » », avec le lien « Effacer la
+    recherche » ;
+  - `langue=en` : « 1 livre en anglais », *Letters from the Harbour* (Ada Whitcombe).
+- La zone d'annonce `role="status"` reste la même d'une recherche à l'autre et son texte
+  suit chaque résultat (vérifié par un observateur de mutations).
+- Une adresse inconnue répond 404 avec `app/not-found.tsx`.
 - `npm run lint` : réussi (code 0). `npm run build` : réussi. `npx tsc --noEmit` : sans
   erreur. `npm test` : 60 tests réussis sur 60.
 - URL : majuscules, auteur, langue, page hors bornes, paramètres invalides (307 vers
@@ -198,4 +212,6 @@ Sous Windows, `core.autocrlf=true` extrayait `globals.css` en CRLF et le test du
 - `web: ajouter l'accès à l'API, les paramètres du catalogue et les langues`
 - `docs: régler les points ouverts de la direction artistique`
 - `web: afficher le catalogue (recherche, filtre de langue, pagination, cartes)`
-- lot 3b : à venir
+- `35e2a34` `web: compléter les états du catalogue (vide, aucun résultat, erreur, chargement)`
+- `ea0ada8` `docs: tenir la charte à jour et rédiger l'entrée F1 du journal`
+- `web: appliquer la revue indépendante de F1 (annonce, liens, page 404)`

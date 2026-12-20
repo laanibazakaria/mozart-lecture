@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { Annoncer } from "@/components/catalogue/annonce";
 import { CarteLivre } from "@/components/catalogue/carte-livre";
 import { AucunResultat, CatalogueVide, EtatErreur } from "@/components/catalogue/etats";
 import { Pagination } from "@/components/catalogue/pagination";
@@ -39,7 +40,8 @@ export async function Resultats({ criteres }: { criteres: CriteresCatalogue }) {
       <h2 id="titre-resultats" className="sr-only">
         Livres
       </h2>
-      <p id="compte-resultats" tabIndex={-1} aria-live="polite" className="mt-6 w-fit text-[0.9375rem] text-muted-foreground">
+      <Annoncer texte={texteCompte(resultat.total, criteres)} />
+      <p id="compte-resultats" tabIndex={-1} className="mt-6 w-fit text-[0.9375rem] text-muted-foreground">
         <Compte total={resultat.total} criteres={criteres} />
       </p>
       <ul className="mt-6 grid grid-cols-2 gap-x-5 gap-y-10 sm:mt-8 sm:grid-cols-3 sm:gap-x-6 md:grid-cols-4 xl:grid-cols-6">
@@ -55,8 +57,19 @@ export async function Resultats({ criteres }: { criteres: CriteresCatalogue }) {
 }
 
 // « 3 livres en anglais pour « phare » » : le nombre, la langue et la recherche en cours.
+function nombreLivres(total: number): string {
+  return total === 1 ? "1 livre" : `${total.toLocaleString("fr")} livres`;
+}
+
+// La même phrase, en texte seul, pour la zone d'annonce.
+function texteCompte(total: number, criteres: CriteresCatalogue): string {
+  const langue = criteres.langue ? ` en ${nomLangue(criteres.langue)}` : "";
+  const recherche = criteres.q ? ` pour « ${criteres.q} »` : "";
+  return `${nombreLivres(total)}${langue}${recherche}`;
+}
+
 function Compte({ total, criteres }: { total: number; criteres: CriteresCatalogue }) {
-  const nombre = total === 1 ? "1 livre" : `${total.toLocaleString("fr")} livres`;
+  const nombre = nombreLivres(total);
   return (
     <>
       <span className="font-semibold text-foreground">{nombre}</span>

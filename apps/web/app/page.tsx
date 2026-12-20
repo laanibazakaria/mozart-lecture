@@ -2,6 +2,7 @@
 // (?q=…&langue=…&page=…), qui est d'abord ramenée à sa forme canonique.
 import { Suspense, ViewTransition } from "react";
 import { redirect } from "next/navigation";
+import { ZoneAnnonce } from "@/components/catalogue/annonce";
 import { FiltreLangue } from "@/components/catalogue/filtre-langue";
 import { Recherche } from "@/components/catalogue/recherche";
 import { Resultats } from "@/components/catalogue/resultats";
@@ -36,6 +37,9 @@ export default async function PageCatalogue({ searchParams }: PageCatalogueProps
         <Recherche q={criteres.q} langue={criteres.langue} />
         <FiltreLangue q={criteres.q} langue={criteres.langue} />
       </div>
+
+      {/* Annonce des résultats, hors du Suspense pour être toujours présente. */}
+      <ZoneAnnonce />
 
       {/* Une nouvelle recherche (nouvelle clé) remontre le squelette ; le passage du squelette
           aux résultats est un fondu enchaîné, supprimé si le mouvement est réduit. */}

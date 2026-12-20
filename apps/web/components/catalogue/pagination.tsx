@@ -33,7 +33,7 @@ export function Pagination({ criteres, nbPages }: PaginationProps) {
     const classe = cn(classeCase, "gap-1 px-3");
     if (cible < 1 || cible > nbPages) {
       return (
-        <span aria-disabled="true" className={cn(classe, "text-muted-foreground/60")}>
+        <span className={cn(classe, "text-muted-foreground/60")}>
           {contenu}
         </span>
       );

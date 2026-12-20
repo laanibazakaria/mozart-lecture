@@ -37,7 +37,7 @@ export default function Erreur({ error, retry }: { error: unknown; retry: () => 
           </Button>
           <Link
             href="/"
-            className="inline-flex h-11 items-center rounded-sm text-[0.9375rem] font-medium underline decoration-mise-en-avant decoration-2 underline-offset-4 hover:decoration-foreground"
+            className="inline-flex h-11 items-center rounded-sm text-[0.9375rem] font-medium underline decoration-muted-foreground decoration-1 underline-offset-4 hover:decoration-foreground hover:decoration-2"
           >
             Revenir au catalogue
           </Link>

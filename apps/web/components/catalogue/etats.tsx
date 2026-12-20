@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Annoncer } from "@/components/catalogue/annonce";
 import { BoutonReessayer } from "@/components/catalogue/bouton-reessayer";
 import type { ErreurApi, GenreErreur } from "@/lib/api/erreur-api";
 import { urlCatalogue, type CriteresCatalogue } from "@/lib/catalogue/parametres";
@@ -9,7 +10,7 @@ import { nomLangue } from "@/lib/langues";
 // erreur. Chacun dit ce qui se passe et propose une suite.
 
 const classeLienSortie =
-  "inline-flex h-11 items-center rounded-sm text-[0.9375rem] font-medium text-foreground underline decoration-mise-en-avant decoration-2 underline-offset-4 hover:decoration-foreground sm:h-9";
+  "inline-flex h-11 items-center rounded-sm text-[0.9375rem] font-medium text-foreground underline decoration-muted-foreground decoration-1 underline-offset-4 hover:decoration-foreground hover:decoration-2 sm:h-9";
 
 function Etat({ titre, role, children }: { titre: ReactNode; role?: "alert"; children: ReactNode }) {
   return (
@@ -25,6 +26,7 @@ function Etat({ titre, role, children }: { titre: ReactNode; role?: "alert"; chi
 export function CatalogueVide() {
   return (
     <Etat titre="Les rayons sont encore vides">
+      <Annoncer texte="Les rayons sont encore vides" />
       <p className="mt-3 text-muted-foreground">
         Aucun livre n’est disponible pour le moment. Les textes sont ajoutés un par un ;
         revenez bientôt.
@@ -57,6 +59,7 @@ export function AucunResultat({ criteres }: { criteres: CriteresCatalogue }) {
         </>
       }
     >
+      <Annoncer texte={`Aucun livre${langueTexte}${q ? ` pour « ${q} »` : ""}`} />
       <p className="mt-3 text-muted-foreground">
         {q
           ? "La recherche porte sur le titre et l’auteur. Vérifiez l’orthographe, ou essayez un seul mot."
@@ -87,6 +90,8 @@ const TITRES_ERREUR: Partial<Record<GenreErreur, string>> = {
 export function EtatErreur({ erreur }: { erreur: ErreurApi }) {
   return (
     <Etat role="alert" titre={TITRES_ERREUR[erreur.genre] ?? "Le catalogue est indisponible"}>
+      {/* L'erreur s'annonce par role="alert" : la zone d'annonce se vide. */}
+      <Annoncer texte="" />
       <p className="mt-3 text-muted-foreground">{erreur.messageUtilisateur}</p>
       <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
         {erreur.reessayable ? (
