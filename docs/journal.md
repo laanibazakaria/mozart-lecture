@@ -381,9 +381,11 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
 ## Jalon F3 — L'authentification
 
 - Date : 21 décembre 2026, début à 20 h 39
-- Durée : en cours
+- Durée : environ 1 h 10, sur 1 jour, de 20 h 39 à 21 h 47 sans pause (estimation d'après
+  le journal, les commits et l'horodatage des échanges avec l'agent)
 - Pilote : Zakaria Laaniba
-- Reviewer : revue indépendante de tout F3 avant la PR (session Claude Code distincte)
+- Reviewer : revue indépendante de tout F3 avant la PR (session Claude Code distincte) ;
+  voir « Revue indépendante finale »
 - Agent utilisé : Claude Code 2.1.353 (modèle Claude Opus 5.5)
 - Branche : feat/f3-authentification, créée depuis `main` à `129e280` (fusion de F2, PR #6)
 - Prompt : `docs/META_PROMPT.md`, puis le prompt F3 de `docs/prompts-jalons.md`, avec nos
@@ -445,8 +447,10 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
   - `lib/api` : POST JSON dans `appelerJson` (corps jamais journalisé), `estUtilisateur`,
     `estSession`, `inscrire`, `connecter`, `utilisateurCourant` (`cache` de React, sans
     décoder le jeton, `null` sur 401 ou panne) ;
-  - les pages `/connexion` et `/inscription`, `components/session/`, la grille
-    `.page-session` ; la section 13 de la charte, et la section 12 mise à jour (l'état 401
+  - les pages `/connexion` et `/inscription`, `components/session/` ; la mise en page
+    d'une colonne (`PageSession`, avec `.page-session-formulaire` et
+    `.page-session-sortie` dans `globals.css`), d'abord sur deux colonnes à 1 024 px, puis
+    ramenée à une seule à la demande (voir les retouches) ; la section 13 de la charte, et la section 12 mise à jour (l'état 401
     du lecteur ne sert plus qu'à un cookie refusé).
 - F2 touché : `components/lecteur/etats.tsx` (import d'`adresseConnexion`), commentaire de la
   page du lecteur, `tests/lecture.test.mjs` (le test d'`adresseConnexion` passe dans
@@ -536,3 +540,22 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
   enseignant » répondent 404 jusqu'en F4 et F5.
 - Processus arrêtés à la fin du lot : passerelles simulées, `next start`, Chrome sans tête ;
   identifiants d'essai supprimés.
+
+### Revue indépendante finale (21 décembre)
+
+- Aucun point bloquant. Corrections faites :
+  - ce journal : durée, mise en page réelle des pages de session, revue, PR ;
+  - `lib/api/http.ts` : commentaire d'en-tête recoupé (une ligne de 162 caractères) ;
+  - `classeChamp`, `estPageSession` et `erreurDePanne` rendus locaux (ils n'étaient
+    utilisés que dans leur module).
+- Notés pour F6 :
+  - point 6 : `aria-current="true"` sur le bouton du menu (section courante sur
+    `/demandes` et `/enseignant/*`) ; l'annonce est à vérifier avec NVDA ;
+  - point 7 : aucun test automatisé de l'en-tête (connecté, visiteur, cookie refusé) ; il
+    n'est vérifié que par la recette dans le navigateur.
+- Vérifications après correction : lint, `tsc --noEmit`, build ; `npm test` 161 sur 161.
+
+### PR
+
+- `feat/f3-authentification` vers `main` : la session et les pages (lot 1), l'en-tête, le
+  menu et la déconnexion (lot 2), les corrections de la revue et ce journal.

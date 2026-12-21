@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 // puis le message d'erreur ou, à défaut, l'aide, reliés au champ par aria-describedby.
 
 /** Classes communes : 44 px, 16 px de texte (pas de zoom sur iOS), feuille, rayon de contrôle. */
-export const classeChamp = cn(
+const classeChamp = cn(
   "h-11 rounded-md bg-card px-3 text-base md:text-base dark:bg-card",
   "aria-invalid:border-destructive aria-invalid:ring-0 dark:aria-invalid:border-destructive",
   "focus-visible:ring-0",

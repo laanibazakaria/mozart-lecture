@@ -115,7 +115,7 @@ const TITRES_PANNE: Partial<Record<GenreErreur, string>> = {
 };
 
 /** Panne ou issue imprévue : le message de l'erreur, avec sa référence. */
-export function erreurDePanne(erreur: Pick<ErreurApi, "genre" | "messageUtilisateur" | "requestId">): ErreurFormulaire {
+function erreurDePanne(erreur: Pick<ErreurApi, "genre" | "messageUtilisateur" | "requestId">): ErreurFormulaire {
   return {
     titre: TITRES_PANNE[erreur.genre] ?? "Le service rencontre un problème.",
     message: erreur.messageUtilisateur,

@@ -1,6 +1,7 @@
 // Transport vers la passerelle : un appel GET ou POST qui renvoie du JSON, avec délai,
-// x-request-id et journal. Le journal ne garde jamais le corps envoyé ni le jeton. Module pur (sans « server-only »), testé par node --test contre un serveur
-// local ; les pages n'y touchent pas : elles passent par lib/api/client.ts.
+// x-request-id et journal. Le journal ne garde jamais le corps envoyé ni le jeton.
+// Module pur (sans « server-only »), testé par node --test contre un serveur local ; les
+// pages n'y touchent pas : elles passent par lib/api/client.ts.
 import { ErreurApi, erreurDepuisEchec, erreurDepuisReponse } from "./erreur-api.ts";
 
 /** Délai maximal d'un appel, réponse lue comprise. */

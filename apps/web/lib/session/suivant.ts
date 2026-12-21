@@ -46,7 +46,7 @@ export function cheminSuivant(brut: unknown): string {
 }
 
 /** Vrai pour /connexion et /inscription (et leurs sous-chemins). */
-export function estPageSession(chemin: string): boolean {
+function estPageSession(chemin: string): boolean {
   return PAGES_SESSION.some((page) => chemin === page || chemin.startsWith(`${page}/`));
 }
 
