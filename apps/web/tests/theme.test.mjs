@@ -181,4 +181,29 @@ describe("thème MOZART", () => {
       }
     });
   }
+  it("rend lisible chaque badge de statut des demandes, dans les deux thèmes (F4)", () => {
+    // Texte du badge sur son fond : 4,5:1. « En cours » : plein orange, texte d'encre très
+    // sombre (jamais de texte orange sur le papier) ; « Terminée » : plein pétrole ;
+    // « En attente » et « Échec » : texte et filet sur le papier ou la feuille.
+    const pleins = [
+      ["mise-en-avant-foreground", "mise-en-avant"],
+      ["primary-foreground", "primary"],
+    ];
+    for (const [nom, theme] of [["clair", clair], ["sombre", sombre]]) {
+      for (const [texte, fond] of pleins) {
+        const r = contraste(theme[texte], theme[fond]);
+        assert.ok(r >= 4.5, `${nom} : ${texte} sur ${fond} : ${r.toFixed(2)}:1 < 4,5:1`);
+      }
+      for (const texte of ["muted-foreground", "destructive"]) {
+        for (const fond of ["background", "card"]) {
+          const r = contraste(theme[texte], theme[fond]);
+          assert.ok(r >= 4.5, `${nom} : ${texte} sur ${fond} : ${r.toFixed(2)}:1 < 4,5:1`);
+        }
+      }
+    }
+    // Le badge « en cours » ne prend jamais le texte orange.
+    const enCours = blocApres('.badge-statut[data-statut="en_cours"] {');
+    assert.match(enCours, /color:\s*var\(--mise-en-avant-foreground\)/);
+    assert.match(enCours, /background-color:\s*var\(--mise-en-avant\)/);
+  });
 });

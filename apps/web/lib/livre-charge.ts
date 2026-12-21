@@ -11,7 +11,8 @@ import type { Chapitre, ChapitreTexte, Livre } from "@/lib/api/types";
 
 export type Resultat<T> = { ok: true; donnees: T } | { ok: false; erreur: ErreurApi };
 
-async function resultat<T>(appel: () => Promise<T>): Promise<Resultat<T>> {
+/** Exécute un appel et rend son résultat ; aussi employé par lib/demandes/charge.ts (F4). */
+export async function resultat<T>(appel: () => Promise<T>): Promise<Resultat<T>> {
   try {
     return { ok: true, donnees: await appel() };
   } catch (e) {

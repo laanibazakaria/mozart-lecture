@@ -1,6 +1,16 @@
 // Vérifie qu'une réponse de la passerelle a la forme du contrat avant de l'afficher.
 // Module pur, testé par node --test.
-import type { Chapitre, ChapitreTexte, Livre, Page, Session, Utilisateur } from "./types.ts";
+import type {
+  Chapitre,
+  ChapitreTexte,
+  Livre,
+  Page,
+  Requete,
+  Session,
+  StatutRequete,
+  TypeRequete,
+  Utilisateur,
+} from "./types.ts";
 
 type Objet = Record<string, unknown>;
 
@@ -99,5 +109,48 @@ export function estSession(valeur: unknown): valeur is Session {
     valeur.jeton.length > 0 &&
     estEntierPositif(valeur.expireDans) &&
     estUtilisateur(valeur.utilisateur)
+  );
+}
+
+// Demandes (F4).
+
+export const TYPES_REQUETE: readonly TypeRequete[] = ["RESUME", "AUDIO"];
+export const STATUTS_REQUETE: readonly StatutRequete[] = ["en_attente", "en_cours", "termine", "echec"];
+
+/** Identifiant MongoDB : 24 caractères hexadécimaux (resultatId, mediaId). */
+const ID_MONGO = /^[0-9a-f]{24}$/i;
+
+export function estIdMongo(valeur: string | null | undefined): valeur is string {
+  return typeof valeur === "string" && ID_MONGO.test(valeur);
+}
+
+export function estTypeRequete(valeur: unknown): valeur is TypeRequete {
+  return TYPES_REQUETE.includes(valeur as TypeRequete);
+}
+
+export function estStatutRequete(valeur: unknown): valeur is StatutRequete {
+  return STATUTS_REQUETE.includes(valeur as StatutRequete);
+}
+
+/**
+ * Une demande conforme au contrat. Une demande terminée porte son resultatId (24 caractères
+ * hexadécimaux) : sans lui, le résultat ne pourrait pas être lu.
+ */
+export function estRequete(valeur: unknown): valeur is Requete {
+  if (!estObjet(valeur)) return false;
+  const resultatValide =
+    valeur.resultatId === null || (estTexte(valeur.resultatId) && estIdMongo(valeur.resultatId));
+  return (
+    estTexte(valeur.id) &&
+    estUuid(valeur.id) &&
+    estTexte(valeur.livreId) &&
+    estEntierPositif(valeur.chapitre) &&
+    estTypeRequete(valeur.type) &&
+    estStatutRequete(valeur.statut) &&
+    resultatValide &&
+    (valeur.statut !== "termine" || valeur.resultatId !== null) &&
+    (valeur.erreur === null || estTexte(valeur.erreur)) &&
+    estTexte(valeur.creeLe) &&
+    estTexte(valeur.majLe)
   );
 }

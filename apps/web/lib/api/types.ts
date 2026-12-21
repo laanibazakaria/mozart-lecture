@@ -61,6 +61,14 @@ export interface ChapitreTexte extends Chapitre {
 export type TypeRequete = "RESUME" | "AUDIO";
 export type StatutRequete = "en_attente" | "en_cours" | "termine" | "echec";
 
+/** Corps de POST /api/v1/requetes. */
+export interface CorpsRequete {
+  livreId: string;
+  /** Entier >= 1. */
+  chapitre: number;
+  type: TypeRequete;
+}
+
 export interface Requete {
   id: string;
   livreId: string;

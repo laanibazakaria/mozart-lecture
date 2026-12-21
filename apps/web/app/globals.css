@@ -719,3 +719,221 @@
     padding-bottom: 1.25rem;
   }
 }
+
+/*
+ * Demandes (F4, section 14 de la charte).
+ * Page de lecture : les deux demandes, sous l'ouverture du chapitre, avant le texte ; des
+ * boutons secondaires (filet, sans fond) qui ne pèsent pas sur la page.
+ * /demandes : un registre. Une colonne de date à 1 024 px (comme la date d'un registre),
+ * au-dessus du titre en mobile ; le titre du livre en Newsreader italique ; le badge à droite.
+ */
+@layer components {
+  .lecteur-demandes {
+    margin-top: 1.5rem;
+  }
+  /* En mobile, les deux boutons s'empilent, de même largeur (celle du plus long) : pas de
+     bord en dents de scie. Dès 480 px, ils tiennent sur une ligne. */
+  .lecteur-demandes-boutons {
+    display: inline-grid;
+    grid-template-columns: max-content;
+    gap: 0.75rem;
+  }
+  @media (min-width: 480px) {
+    .lecteur-demandes-boutons {
+      display: flex;
+      flex-wrap: wrap;
+    }
+  }
+  .lecteur-demandes-erreur {
+    margin-top: 1.25rem;
+  }
+  .lecteur-demandes-erreur .erreur-formulaire {
+    margin-bottom: 0;
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .page-demandes {
+    width: 100%;
+    max-width: 72rem;
+    margin-inline: auto;
+    padding: 2.5rem 1rem 1.5rem;
+  }
+  .registre {
+    max-width: 56rem;
+    margin-top: 2rem;
+    border-top: 2px solid color-mix(in oklch, var(--foreground) 85%, transparent);
+    list-style: none;
+  }
+  .demande {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "date date"
+      "corps statut";
+    column-gap: 1rem;
+    padding-block: 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+  /* La demande qu'on vient d'envoyer : un trait d'encre à gauche (pas d'orange), avec
+     aria-current et la mention « Demande envoyée ». */
+  .demande[aria-current="true"]::before {
+    content: "";
+    position: absolute;
+    inset-block: 1.25rem;
+    left: -0.75rem;
+    width: 3px;
+    border-radius: 1px;
+    background-color: var(--foreground);
+  }
+  .demande-date {
+    grid-area: date;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    margin-bottom: 0.375rem;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+  .demande-envoyee {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  .demande-corps {
+    grid-area: corps;
+    min-width: 0;
+  }
+  .demande-titre {
+    width: fit-content;
+    max-width: 100%;
+    font-size: 1.25rem;
+    line-height: 1.3;
+    overflow-wrap: break-word;
+  }
+  .demande-livre {
+    font-style: italic;
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    hyphens: auto;
+  }
+  .demande-livre:hover {
+    text-decoration-color: var(--mise-en-avant);
+  }
+  .demande-livre-absent {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    color: var(--muted-foreground);
+  }
+  .demande-objet {
+    display: block;
+    margin-top: 0.25rem;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--muted-foreground);
+  }
+  .demande-chapitre {
+    color: var(--foreground);
+    text-decoration-line: underline;
+    text-decoration-color: var(--muted-foreground);
+    text-underline-offset: 4px;
+  }
+  .demande-chapitre:hover {
+    text-decoration-color: var(--foreground);
+    text-decoration-thickness: 2px;
+  }
+  .demande-statut {
+    grid-area: statut;
+    justify-self: end;
+    padding-top: 0.125rem;
+  }
+  @media (min-width: 640px) {
+    .page-demandes {
+      padding: 4rem 1.5rem 2rem;
+    }
+    .registre {
+      margin-top: 2.5rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    .page-demandes {
+      padding-inline: 2rem;
+    }
+    .demande {
+      grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+      grid-template-areas: "date corps statut";
+      column-gap: 1.5rem;
+    }
+    .demande-date {
+      flex-direction: column;
+      margin-bottom: 0;
+      padding-top: 0.3rem;
+    }
+  }
+  @media (prefers-color-scheme: dark) {
+    .registre {
+      border-top-color: color-mix(in oklch, var(--foreground) 60%, transparent);
+    }
+  }
+}
+
+/*
+ * Boutons de demande et badges de statut : hors de tout @layer, ces règles l'emportent sur
+ * les utilitaires du Button et du Badge de shadcn, composés, jamais réécrits.
+ */
+.lecteur-demandes [data-slot="button"].bouton-demande {
+  height: 2.75rem;
+  padding-inline: 1rem;
+  border-radius: 0.375rem;
+  border: 1px solid var(--input);
+  background-color: transparent;
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  box-shadow: none;
+}
+/* En mobile, chaque bouton prend toute la largeur de la colonne (celle du plus long). */
+@media (max-width: 479.98px) {
+  .lecteur-demandes [data-slot="button"].bouton-demande {
+    width: 100%;
+  }
+}
+.lecteur-demandes [data-slot="button"].bouton-demande:hover {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
+/* Badge de statut : un tampon (rayon de 2 px), toujours avec son mot ; l'avancement se lit
+   aussi au remplissage. Orange plein pour « en cours », la seule information portée par
+   l'orange hors du signet (le skill réserve --mise-en-avant aux badges et statuts) ; son
+   texte est d'encre très sombre (4,5:1 au moins, testé), jamais orange sur le papier. */
+.badge-statut[data-slot="badge"] {
+  height: 1.5rem;
+  padding-inline: 0.5rem;
+  border-radius: 2px;
+  border: 1px solid currentColor;
+  background-color: transparent;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+.badge-statut[data-statut="en_attente"] {
+  color: var(--muted-foreground);
+}
+.badge-statut[data-statut="en_cours"] {
+  border-color: var(--mise-en-avant);
+  background-color: var(--mise-en-avant);
+  color: var(--mise-en-avant-foreground);
+}
+.badge-statut[data-statut="termine"] {
+  border-color: var(--primary);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+.badge-statut[data-statut="echec"] {
+  color: var(--destructive);
+}

@@ -559,3 +559,126 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
 
 - `feat/f3-authentification` vers `main` : la session et les pages (lot 1), l'en-tête, le
   menu et la déconnexion (lot 2), les corrections de la revue et ce journal.
+
+
+## Jalon F4 — Les demandes et l'audio
+
+- Date : 21 décembre 2026, début à 21 h 53
+- Durée : en cours
+- Pilote : Zakaria Laaniba
+- Reviewer : revue indépendante de tout F4 avant la PR (session Claude Code distincte)
+- Agent utilisé : Claude Code 2.1.353 (modèle Claude Opus 5.5)
+- Branche : feat/f4-demandes-audio, créée depuis `main` à `8bbe4c7` (fusion de F3, PR #7)
+- Prompt : `docs/META_PROMPT.md`, puis le prompt F4 de `docs/prompts-jalons.md`, avec nos
+  précisions :
+  - le professeur d'abord : son prompt, `AGENTS.md`, le skill et les contrats priment sur
+    nos précisions et sur la charte ; tout écart est signalé ; une table de conformité à
+    chaque point de contrôle et à la fin ;
+  - `Idempotency-Key` (`crypto.randomUUID()`) créée côté serveur au rendu du formulaire,
+    dans un champ caché, jamais au clic ; état d'envoi sur le bouton ;
+  - Server Action : `livreId` (UUID), `chapitre` (entier ≥ 1) et `type` (`RESUME` ou
+    `AUDIO`) validés avant l'appel ; erreurs dans la charte ; `redirect()` hors des `try` ;
+  - `/demandes` : chaque livre lu une seule fois par requête (sans doublon, en parallèle),
+    livre introuvable sans casser la page ; `router.refresh()` toutes les 2 s, seulement
+    tant qu'une demande est en attente ou en cours, suspendu quand l'onglet est caché ;
+    `aria-live` pour les seuls changements de statut ; pas de relecture de tous les
+    résultats à chaque rafraîchissement ;
+  - échec : le champ `erreur` affiché ;
+  - `/medias/[id]` : `mediaId` de 24 caractères hexadécimaux (sinon 404), jeton du cookie,
+    `Range` relayé, statut et en-têtes du skill, corps en flux, 401 sans session ; avance
+    et retour dans l'audio (EF-06) ;
+  - design : charte prolongée (boutons de demande, registre `/demandes`, badges de statut
+    jamais portés par la couleur seule ni en orange, résumé composé comme un texte de
+    lecture, lecteur audio natif cadré en clair et en sombre) ;
+  - lot 1 (accès à l'API, boutons, `/demandes` et rafraîchissement), lot 2 (résumé,
+    `/medias/[id]`, lecteur audio, échec), revue indépendante, PR ; passerelle simulée
+    isolée (port 8081, sans `.env`), compte d'essai au mot de passe aléatoire jamais
+    affiché ; à chaque point de contrôle : lint, `tsc`, build, tests, captures en clair et
+    en sombre à 360 et 1 440 px, critique de designer, charte et journal, message de
+    commit, arrêt ;
+  - rien de F5 ni au-delà.
+- Plan de l'agent : rendu le 21 décembre, accepté avec ces décisions :
+  - boutons de demande sous l'ouverture du chapitre, avant le texte (on résume ou on
+    écoute au lieu de lire) ; deux formulaires, une clé chacun ;
+  - après l'envoi, `/demandes?nouvelle=<id>` : la demande envoyée reçoit
+    `aria-current="true"` et le focus, avec un repère en encre (pas en orange) ;
+  - **pas de mémoire serveur des résultats** : le skill impose `cache: 'no-store'` ; les
+    résultats sont relus à chaque rafraîchissement, qui s'arrête dès qu'aucune demande
+    n'est active ;
+  - résumé affiché en entier ; audio en `preload="metadata"` ;
+  - **écart résolu, le professeur prime** : le skill réserve `--mise-en-avant` aux
+    « badges, statuts », alors que la charte réservait l'orange à « où l'on est ». Le badge
+    « En cours » est donc plein orange, avec un texte d'encre très sombre (4,5:1 au moins,
+    testé), jamais de texte orange sur le papier ; les autres statuts : filet (en attente),
+    plein pétrole (terminée), rouge brique (échec). La charte est mise à jour : l'orange
+    marque « où l'on est » et « ce qui est en cours » ;
+  - échec démontré par une requête directe à la passerelle d'essai, jeton jamais affiché
+    (la passerelle simulée ne fait échouer qu'un chapitre inexistant, que l'interface
+    n'envoie pas).
+
+### Lot 1 · accès à l'API, boutons de demande, `/demandes` et suivi (21 décembre)
+
+- Fait :
+  - `lib/api` : option `entetes` dans `appelerJson` (Idempotency-Key, jamais journalisée) ;
+    `CorpsRequete` ; `estRequete`, `estIdMongo`, `estTypeRequete`, `estStatutRequete` ;
+    `creerRequete` (jeton du cookie, clé dans l'en-tête), `listerRequetes` ;
+  - `lib/demandes/formulaire.ts` (champs cachés revalidés : UUID, chapitre entier ≥ 1 sans
+    zéro de tête, type, clé UUID ; erreurs 401, 400, panne), `lib/demandes/actions.ts`
+    (Server Action `demander`, `redirect()` hors du `try`), `lib/demandes/statut.ts`
+    (libellés, demandes actives, livres sans doublon, tri, annonces, date),
+    `lib/demandes/charge.ts` (la liste, puis chaque livre une fois, en parallèle) ;
+  - `components/demandes/` : les deux formulaires (une clé chacun), le registre, le badge,
+    le suivi (`router.refresh()`, annonces, focus), les états ; `app/demandes/page.tsx`
+    et `loading.tsx` ; la section 14 de la charte, et les sections 1 et 3 (orange).
+- Autres jalons touchés (signalés) : `lib/api/http.ts` (F1, option `entetes`) ; la page du
+  lecteur (F2, les demandes sous l'ouverture) ; `lib/livre-charge.ts` (F2, `resultat`
+  exporté) ; `lib/session/formulaires.ts` (F3, `erreurDePanne` exportée de nouveau, pour
+  les pannes d'une demande). Aucun service, contrat, script, skill ni version touché ;
+  aucune dépendance ajoutée.
+- Corrigé sur les captures : à 360 px, les deux boutons s'empilaient avec des largeurs
+  inégales (bord en dents de scie) ; ils ont désormais la même largeur (177 px mesurés),
+  et tiennent sur une ligne dès 480 px.
+- Vérifications : lint (code 0), `tsc --noEmit` (sans erreur), build ; `npm test` 181 sur
+  181 (19 nouveaux dans `tests/demandes.test.mjs`, 1 pour les badges dans
+  `tests/theme.test.mjs`). Sur le build de production (3000) et la passerelle simulée
+  isolée (8081, sans `.env`, traitement de 3 s), derrière un relais d'essai hors dépôt
+  (8082), avec un compte étudiant aux identifiants aléatoires jamais affichés : 25
+  vérifications sur 25 dans Chrome sans tête, dont :
+  - boutons sous l'ouverture, avant le texte, `lang="fr"` ; deux clés UUID distinctes,
+    nouvelles à chaque affichage ;
+  - résumé : `/demandes?nouvelle=<id>`, `aria-current`, focus sur son titre ;
+    « en_attente → en_cours → termine » sans recharger ; annonces « … : en cours. » puis
+    « … : terminée. » ; un seul POST ;
+  - double clic réel (deux pressions de souris) sur « Écouter ce chapitre » : une seule
+    demande d'audio dans la liste ; la passerelle n'a vu qu'un POST (202) ; même clé
+    envoyée deux fois directement : 202 puis 200, même demande ;
+  - suivi arrêté une fois tout terminé (aucun GET en 5 s) ; onglet caché : aucun
+    rafraîchissement ; retour : rafraîchissement immédiat ;
+  - échec par une requête directe (chapitre 99, jeton jamais affiché) : badge « Échec » ;
+  - champ caché falsifié : erreur, focus, aucun POST ; cookie refusé : pas de bouton, et
+    `/demandes` invite à se connecter ;
+  - journal du serveur Next.js : ni jeton, ni `Bearer`, ni clé d'idempotence.
+- Captures (12, dans le scratchpad `f4-lot1\`) : boutons de demande, `/demandes` avec les
+  quatre statuts, état vide ; clair et sombre, 360 et 1 440 px. Pour les quatre statuts à
+  la fois, la passerelle traitait en 90 s et le relais d'essai figeait une demande « en
+  attente » (la passerelle simulée la fait passer en cours après 500 ms) ; les trois
+  autres statuts sont réels.
+- Reste fragile : les dates sont rendues dans un fuseau supposé (`Africa/Casablanca`) ;
+  une demande créée ailleurs (autre onglet) n'apparaît qu'au prochain rendu si aucune
+  n'est active ; si la passerelle tombe pendant le suivi, l'état d'erreur remplace le
+  registre et le suivi s'arrête (« Réessayer ») ; l'annonce `aria-live` reste à écouter
+  avec NVDA (F6).
+- Processus arrêtés à la fin du lot : passerelles simulées, relais, `next start`, Chrome
+  sans tête ; identifiants d'essai disparus avec la passerelle (en mémoire).
+- Retouches demandées au point de contrôle :
+  - badge « En cours » : le texte paraissait clair sur l'orange à taille réelle. Couleur
+    calculée dans le DOM du build de production : texte `rgb(42, 18, 6)` (#2A1206,
+    `--mise-en-avant-foreground`) sur `rgb(232, 116, 59)` en clair, 5,89:1 ; sur
+    `rgb(245, 139, 75)` en sombre, 7,31:1. Un agrandissement de la capture montre bien
+    un texte d'encre : l'impression venait du lissage d'un texte de 13 px sur l'orange.
+    Couleur inchangée ; le test du thème la vérifie déjà dans les deux thèmes ;
+  - heures : « 22 h 24 », le « h » en minuscule. `dateDemande()` rend désormais le jour
+    et l'heure séparément ; l'heure porte `normal-case` et échappe aux capitales.
+  - Vérifications après retouche : lint, `tsc --noEmit`, build ; `npm test` 181 sur 181 ;
+    captures `demandes-statuts-*` refaites (clair et sombre, 360 et 1 440 px). Texte
+    relevé dans le DOM : « 21 DÉC. · 22 h 40 ».

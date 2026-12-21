@@ -4,10 +4,12 @@
 // demandé en même temps, arrive ensuite dans un Suspense local (pas de loading.tsx).
 // Sans cookie de session, proxy.ts renvoie vers /connexion avant la page. Avec un cookie que
 // la passerelle refuse (401), un état invite à se connecter, sans redirection.
+// Sous l'ouverture du chapitre, les demandes de résumé et d'audio (F4).
 import { Suspense, ViewTransition } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DemandesChapitre } from "@/components/demandes/demandes-chapitre";
 import { ErreurLecteur, SqueletteTexte } from "@/components/lecteur/etats";
 import { FinDeChapitre, TexteChapitre } from "@/components/lecteur/texte-chapitre";
 import type { ErreurApi } from "@/lib/api/erreur-api";
@@ -106,6 +108,10 @@ export default async function PageLecteur({ params }: Props) {
                   {formaterMots(courant.nbMots)}
                 </p>
               )}
+              {/* Résumer ou écouter, avant le texte (F4) : seulement si le texte est arrivé. */}
+              <Suspense fallback={null}>
+                <DemandesChapitre livreId={id} numero={numero} texte={texte} />
+              </Suspense>
             </header>
 
             <Suspense fallback={<SqueletteTexte />}>
