@@ -10,8 +10,16 @@ import {
   genreDuStatut,
   lireProblemDetails,
 } from "../lib/api/erreur-api.ts";
-import { appelerJson, estIdentifiantRequete } from "../lib/api/http.ts";
-import { estLivre, estPage } from "../lib/api/validation.ts";
+import { appelerJson, estIdentifiantRequete, niveauEchec } from "../lib/api/http.ts";
+import {
+  estChapitre,
+  estChapitreTexte,
+  estChapitreTexteDe,
+  estListe,
+  estLivre,
+  estPage,
+  estUuid,
+} from "../lib/api/validation.ts";
 
 const toutObjet = (d) => typeof d === "object" && d !== null;
 const livre = {
@@ -128,6 +136,46 @@ describe("validation des réponses", () => {
     assert.equal(estLivre({ ...livre, nbChapitres: 1.5 }), false);
     assert.equal(estPage([], estLivre), false);
   });
+
+  it("reconnaît des chapitres et le texte d'un chapitre conformes au contrat", () => {
+    const chapitre = { numero: 1, titre: "La tempête", nbMots: 62 };
+    assert.ok(estChapitre(chapitre));
+    assert.ok(estListe([chapitre, { ...chapitre, numero: 2 }], estChapitre));
+    assert.ok(estListe([], estChapitre));
+    assert.ok(estChapitreTexte({ ...chapitre, livreId: livre.id, texte: "Le vent se leva." }));
+  });
+
+  it("refuse des chapitres hors contrat", () => {
+    const chapitre = { numero: 1, titre: "La tempête", nbMots: 62 };
+    assert.equal(estChapitre({ ...chapitre, numero: 0 }), false);
+    assert.equal(estChapitre({ ...chapitre, numero: "1" }), false);
+    assert.equal(estChapitre({ ...chapitre, titre: null }), false);
+    assert.equal(estChapitre({ ...chapitre, nbMots: -1 }), false);
+    assert.equal(estListe({ elements: [] }, estChapitre), false);
+    assert.equal(estListe([chapitre, {}], estChapitre), false);
+    assert.equal(estChapitreTexte(chapitre), false);
+    assert.equal(estChapitreTexte({ ...chapitre, livreId: livre.id, texte: 42 }), false);
+    assert.equal(estChapitreTexte(null), false);
+  });
+
+  it("refuse le texte d'un autre livre ou d'un autre chapitre que celui demandé", () => {
+    const texte = { numero: 3, titre: "Le cadastre", nbMots: 80, livreId: livre.id, texte: "…" };
+    const valider = estChapitreTexteDe(livre.id, 3);
+    assert.ok(valider(texte));
+    assert.ok(valider({ ...texte, livreId: livre.id.toUpperCase() }), "casse de l'UUID indifférente");
+    assert.equal(valider({ ...texte, numero: 4 }), false);
+    assert.equal(valider({ ...texte, livreId: "00000000-0000-4000-8000-000000000000" }), false);
+    assert.equal(valider({ ...texte, texte: 42 }), false);
+    assert.equal(valider(null), false);
+  });
+
+  it("reconnaît un identifiant UUID, et rien d'autre", () => {
+    assert.ok(estUuid(livre.id));
+    assert.ok(estUuid(livre.id.toUpperCase()));
+    for (const v of ["", "abc", "0b6f2c1e-6d3a-4c1f-9a51", `${livre.id}/chapitres`, "../livres", null, undefined]) {
+      assert.equal(estUuid(v), false, String(v));
+    }
+  });
 });
 
 describe("transport vers la passerelle", () => {
@@ -220,9 +268,41 @@ describe("transport vers la passerelle", () => {
         e.detail === "« taille » invalide." &&
         e.requestId === "r-400",
     );
-    assert.equal(journal[0].niveau, "erreur");
+    assert.equal(journal[0].niveau, "info");
     assert.equal(journal[0].statut, 400);
     assert.equal(journal[0].genre, "requete-invalide");
+  });
+
+  it("journalise une réponse 4xx en « info », une panne en « erreur »", async () => {
+    const niveaux = {};
+    for (const [chemin, options] of [
+      ["/probleme", {}],
+      ["/inconnu", {}],
+      ["/panne", {}],
+      ["/illisible", {}],
+      ["/lent", { delaiMs: 100 }],
+      ["/ok", { valider: (d) => Array.isArray(d) }],
+    ]) {
+      const journal = [];
+      await assert.rejects(
+        appelerJson({ valider: toutObjet, base, chemin, ...options, journal: (e) => journal.push(e) }),
+      );
+      assert.equal(journal.length, 1, chemin);
+      niveaux[chemin] = journal[0].niveau;
+    }
+    assert.deepEqual(niveaux, {
+      "/probleme": "info", // 400
+      "/inconnu": "info", // 404
+      "/panne": "erreur", // 503
+      "/illisible": "erreur", // corps illisible
+      "/lent": "erreur", // délai dépassé
+      "/ok": "erreur", // réponse hors contrat
+    });
+    const sans = (statut, genre) => new ErreurApi({ genre, statut, detail: null, requestId: "r" });
+    assert.equal(niveauEchec(sans(401, "non-connecte")), "info");
+    assert.equal(niveauEchec(sans(429, "trop-de-requetes")), "info");
+    assert.equal(niveauEchec(sans(500, "passerelle")), "erreur");
+    assert.equal(niveauEchec(sans(null, "injoignable")), "erreur");
   });
 
   it("lève une ErreurApi pour une panne, un corps illisible ou une réponse trop lente", async () => {

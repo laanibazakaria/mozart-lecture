@@ -1,6 +1,6 @@
 // Vérifie qu'une réponse de la passerelle a la forme du contrat avant de l'afficher.
 // Module pur, testé par node --test.
-import type { Livre, Page } from "./types.ts";
+import type { Chapitre, ChapitreTexte, Livre, Page } from "./types.ts";
 
 type Objet = Record<string, unknown>;
 
@@ -8,6 +8,14 @@ const estObjet = (v: unknown): v is Objet =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 const estTexte = (v: unknown): v is string => typeof v === "string";
 const estEntierNaturel = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
+const estEntierPositif = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 1;
+
+/** Identifiant UUID (le contrat annonce des UUID v4 ; on accepte toute version, en minuscules ou non). */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function estUuid(valeur: string | null | undefined): valeur is string {
+  return typeof valeur === "string" && UUID.test(valeur);
+}
 
 export function estLivre(valeur: unknown): valeur is Livre {
   if (!estObjet(valeur)) return false;
@@ -40,4 +48,35 @@ export function estPage<T>(
     Number.isInteger(valeur.taille) &&
     (valeur.taille as number) >= 1
   );
+}
+
+export function estChapitre(valeur: unknown): valeur is Chapitre {
+  if (!estObjet(valeur)) return false;
+  return estEntierPositif(valeur.numero) && estTexte(valeur.titre) && estEntierNaturel(valeur.nbMots);
+}
+
+export function estChapitreTexte(valeur: unknown): valeur is ChapitreTexte {
+  return (
+    estObjet(valeur) && estChapitre(valeur) && estTexte(valeur.livreId) && estTexte(valeur.texte)
+  );
+}
+
+/**
+ * Validateur du texte d'un chapitre précis : la réponse doit avoir la forme du contrat et
+ * porter le livre et le numéro demandés (identifiant comparé sans tenir compte de la casse).
+ * Un autre chapitre est une réponse hors contrat : rien ne doit s'afficher à sa place.
+ */
+export function estChapitreTexteDe(livreId: string, numero: number) {
+  return (valeur: unknown): valeur is ChapitreTexte =>
+    estChapitreTexte(valeur) &&
+    valeur.livreId.toLowerCase() === livreId.toLowerCase() &&
+    valeur.numero === numero;
+}
+
+/** Une liste dont chaque élément est conforme. */
+export function estListe<T>(
+  valeur: unknown,
+  estElement: (element: unknown) => element is T,
+): valeur is T[] {
+  return Array.isArray(valeur) && valeur.every(estElement);
 }

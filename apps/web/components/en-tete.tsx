@@ -5,6 +5,9 @@ import { Marque, Signet } from "@/components/marque";
 // double filet d'où pend le signet orange.
 // Sous 640 px, la navigation passe sur une seconde ligne plutôt que d'être comprimée :
 // les marges latérales restent celles du contenu (16 px), même à 320 px.
+/** Les fiches et le lecteur font partie du catalogue. */
+const SECTION_CATALOGUE = ["/livres"] as const;
+
 export function EnTete() {
   return (
     <header className="relative bg-background">
@@ -16,7 +19,9 @@ export function EnTete() {
           <nav aria-label="Navigation principale">
             <ul className="flex items-center gap-6 pb-1 sm:-mr-3 sm:gap-1 sm:pb-0">
               <li>
-                <LienNavigation href="/">Catalogue</LienNavigation>
+                <LienNavigation href="/" section={SECTION_CATALOGUE}>
+                  Catalogue
+                </LienNavigation>
               </li>
               <li>
                 <LienNavigation href="/connexion">Connexion</LienNavigation>

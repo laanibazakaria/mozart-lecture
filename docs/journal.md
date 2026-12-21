@@ -227,3 +227,152 @@ Sous Windows, `core.autocrlf=true` extrayait `globals.css` en CRLF et le test du
 - `35e2a34` `web: compléter les états du catalogue (vide, aucun résultat, erreur, chargement)`
 - `ea0ada8` `docs: tenir la charte à jour et rédiger l'entrée F1 du journal`
 - `web: appliquer la revue indépendante de F1 (annonce, liens, page 404)`
+
+
+## Jalon F2 — La fiche du livre et le lecteur
+
+- Date : 20 décembre 2026, début à 12 h 31
+- Durée : environ 3 h, sur 2 jours (estimation d'après le journal, les commits et
+  l'horodatage des échanges avec l'agent)
+- Pilote : Zakaria Laaniba
+- Reviewer : revue indépendante de tout F2 avant la PR (session Claude Code distincte) ;
+  voir « Revue indépendante finale »
+- Agent utilisé : Claude Code 2.1.353 (modèle Claude Opus 5.5)
+- Branche : feat/f2-fiche-lecteur, créée depuis `main` à `4e41e93` (F1 et le journal de
+  F0 et F1 fusionnés)
+- Prompt : `docs/META_PROMPT.md`, puis le prompt F2 de `docs/prompts-jalons.md`, avec nos
+  précisions :
+  - la charte de F1 s'applique telle quelle ; F2 la prolonge (mise en page de lecture,
+    table des matières, navigation entre chapitres), règles ajoutées une fois validées ;
+  - la fiche comme une page de titre d'édition (grande couverture, métadonnées, résumé,
+    table des matières), avec une durée de lecture dont l'hypothèse est explicite ;
+  - le lecteur comme une vraie page de livre : Newsreader, 65 à 70 caractères par ligne,
+    césure selon la langue, `lang` du livre, mode sombre « lecture du soir » ;
+  - `lib/api` : livre, chapitres et texte d'un chapitre, validés, en parallèle ;
+  - jeton du cookie `mozart_session` s'il existe ; une 401 mène à
+    `/connexion?suivant=…`, sans rien construire de F3 ;
+  - paragraphes reconstruits par une fonction pure testée ; `notFound()` pour un livre
+    inconnu ou un numéro invalide ou hors bornes ; `generateMetadata` ;
+  - rien de F3 ni de F4 (pas de résumé, pas d'audio, pas de session) ;
+  - lot 1 (`lib/api` et la fiche), lot 2 (le lecteur), revue indépendante, PR ; à chaque
+    point de contrôle : lint, build, tests, captures en clair et en sombre à 360 et
+    1 440 px, critique de designer, message de commit, arrêt.
+- Plan de l'agent : accepté le 20 décembre, avec ses six choix par défaut :
+  - 401 : un état « Connectez-vous pour lire ce chapitre », avec un lien vers
+    `/connexion?suivant=…`, sans redirection automatique (`/connexion` répond 404 jusqu'à
+    F3 ; `proxy.ts` redirigera alors avant la page) ;
+  - vrais 404 : pas de `loading.tsx` à la racine des routes, la page attend le livre et ses
+    chapitres (appels publics), un `Suspense` local entoure ce qui est plus lent ;
+  - un livre `brouillon` répond `notFound()` sur la fiche publique (EF-07 : invisible tant
+    que son texte n'est pas importé). **À revoir en F5**, pour l'espace enseignant ;
+  - durée de lecture : 200 mots par minute, hypothèse écrite dans la charte et le code ;
+  - barre de progression en CSS seul ; ni réglage de taille du texte, ni raccourcis ;
+  - lettrine avec retenue : premier paragraphe du chapitre seulement, deux ou trois lignes,
+    en encre, seulement là où `initial-letter` est pris en charge, sans repli.
+  - Précisions : captures du catalogue avant et après l'extraction de `Etat` et la prop
+    `cible` du bouton « Réessayer » (deux fichiers de F1) ; à la fin des tests, cookie
+    d'essai supprimé du navigateur et serveur du port 3999 arrêté ; les identifiants
+    d'essai ne vivent que dans la mémoire de la passerelle simulée du port 8081.
+
+### Lot 1 · `lib/api` et la fiche (20 décembre)
+
+- Fait : `estChapitre`, `estChapitreTexte`, `estListe`, `estUuid` ; `lireLivre`,
+  `listerChapitres`, `lireChapitre` (jeton du cookie `mozart_session`), mémorisées le temps
+  d'une requête par `cache` de React ; `lib/livre.ts` (durées, nombres, numéro d'adresse) ;
+  `lib/livre-charge.ts` (résultats qui ne rejettent pas) ; la fiche `/livres/[id]`, son
+  `not-found.tsx`, ses états ; la section 12 de la charte, pour la fiche.
+- F1 touché : `Etat`, `Reference` et `classeLienSortie` extraits dans `components/etat.tsx` ;
+  prop `cible` du bouton « Réessayer ». Captures du catalogue à 1 440 px en clair, avant et
+  après : « aucun résultat », fichiers identiques ; catalogue, aucune différence (une
+  colonne de pixels sur deux comparée) ; l'erreur ne diffère que dans la ligne de la
+  référence (`x-request-id`, nouvelle à chaque appel).
+- Corrigé sur les captures : une colonne de durées inégales dans la table (« moins d'une
+  minute » à côté de « 2 min ») remplacée par la forme courte « 1 min » ; « environ moins
+  d'une minute » dans le colophon ; un blanc vide sous le colophon quand aucun chapitre
+  n'existe.
+- Retouches demandées au point de contrôle : note « Durée estimée à 200 mots par minute »
+  retirée de la page (l'hypothèse reste dans la charte et le code) ; colophon sans unité
+  qui répète l'étiquette (« Chapitres : 12 ») ; couverture collante vérifiée par une
+  capture défilée ; « Catalogue » section courante sur `/livres/*` (`aria-current="true"`) ;
+  journal du serveur : une réponse 4xx de la passerelle au niveau `info`, les pannes (5xx,
+  délai, injoignable, hors contrat) en `erreur`, avec un test.
+- Vérifications : lint, `tsc --noEmit`, build ; `npm test` 72 sur 72. Statuts sur la
+  passerelle simulée isolée (8081, derrière un relais d'essai 8082) : fiche 200 ; brouillon,
+  UUID inconnu et `abc` 404. `lang="en"` et titre de document sur la fiche anglaise.
+
+Pause le 20 décembre à 13 h 25 : lot 1 (fiche) commité ; reste le lot 2 (lecteur), la
+revue indépendante et la PR.
+
+Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
+
+### Lot 2 · le lecteur (21 décembre)
+
+- Fait : `lib/lecture.ts` (paragraphes, lettrine, voisins d'un chapitre, adresses), testé ;
+  `chargerTexte` dans `lib/livre-charge.ts` ; la page `/livres/[id]/lire/[numero]`, son
+  `not-found.tsx`, `generateMetadata` ; `components/lecteur` (texte, fin de chapitre,
+  états, squelette) ; le jeton `--lecture-encre` et son test à 7:1 ; la mise en page de
+  lecture dans `globals.css` ; les règles du lecteur dans la section 12 de la charte.
+- Aucun service, contrat, script ni version touché ; aucune dépendance ajoutée.
+- Écart au plan : la barre de progression suit le défilement de la page
+  (`scroll(root)`), et non celui du seul texte : sur un chapitre court, une chronologie
+  liée au texte se remplissait à rebours (58 % alors que tout le texte était visible).
+- Corrigé sur les captures : mesure de 76 signes à 1 440 px, ramenée à 67 (colonne de
+  35,5 rem à 21 px ; 31,75 rem à 19 px, sans quoi 768 px aurait dépassé 80) ; filet
+  vertical orphelin à côté de « Chapitre suivant » au premier chapitre ; séparateur
+  « · » trop serré dans la ligne de durée.
+- Vérifications : lint, `tsc --noEmit`, build ; `npm test` 88 sur 88 (72 + 14 pour
+  `lib/lecture.ts` + 2 pour l'encre de lecture). Sur le build de production et la
+  passerelle simulée isolée (8081, sans `.env`) : chapitres 1 et 4 en 200 ; numéro hors
+  table, `0`, `01`, `abc`, `1.5`, brouillon, UUID inconnu, identifiant mal formé en 404.
+  Sans session : l'état « Connectez-vous pour lire ce chapitre », lien
+  `/connexion?suivant=%2Flivres%2F…%2Flire%2F1`, ni barre ni navigation. Avec le compte
+  étudiant d'essai (identifiants aléatoires jamais affichés, cookie `HttpOnly` posé par la
+  page locale du port 3999) : `rel="prev"` et `rel="next"`, clic sur le suivant puis le
+  précédent (adresse, titre du document, retour en haut), pas de lettrine sur un chapitre
+  ouvert par un dialogue, barre masquée en mouvement réduit. Mesure : médiane 67 signes à
+  1 440 px (moyenne 66,4).
+- Reste fragile : la césure n'a pas pu être vue (Chrome sans profil, sans dictionnaires) ;
+  les guillemets droits de l'anglais ; le fondu enchaîné entre chapitres n'est pas visible
+  sur une capture fixe, à regarder dans un vrai navigateur ; `/connexion` répond 404
+  jusqu'à F3.
+- Retouches demandées au point de contrôle : paragraphes aérés (blanc de 0,9 em, sans
+  alinéa ; exigence du sujet), lettrine gardée ; marge haute de 2,5 rem en mobile, comme le
+  catalogue, pour que la queue du signet ne touche plus le repère (12 px d'air à 360 px) ;
+  navigation de fin : un seul composant pour les deux sens, titre voisin en Newsreader
+  1,25 rem, blocs de 94 px (64 au moins). Mesure après retouche : médiane 67 signes à
+  1 440 px (moyenne 66,9). Lint, build, `npm test` 88 sur 88.
+
+### Revue indépendante finale (21 décembre)
+
+- Aucun point bloquant. Quatre corrections faites :
+  - césure sur l'auteur de la fiche (`hyphens-auto`), comme le dit la charte ;
+  - `lireChapitre` : un texte dont `livreId` ou `numero` diffère de la demande est une
+    réponse hors contrat (`ErreurApi` « reponse-invalide ») ; validateur
+    `estChapitreTexteDe`, testé (UUID comparé sans tenir compte de la casse) ;
+  - texte en 404 alors que la table annonce le chapitre : titre « Le texte de ce chapitre
+    est indisponible », distinct de la vraie page 404 « Ce chapitre est introuvable » ;
+  - ce journal (durée, revue, recette, PR).
+- Trois suggestions écartées :
+  - séquencer le texte après la table : l'appel parallèle est gardé, car le texte part en
+    même temps que le livre et sa table, et un numéro hors table répond 404 avant que son
+    résultat ne serve (il ne laisse aucun rejet non traité, `lib/livre-charge.ts`) ;
+  - un test unitaire de la lecture de `cookies()` : elle dépend du contexte de requête de
+    Next.js ; vérifiée plutôt par la recette en direct ci-dessous ;
+  - modifier les skills du professeur (`.agents/skills/`, `.claude/skills/`) : ce sont des
+    consignes du cours, laissées telles quelles.
+
+### Recette de la session (21 décembre)
+
+- Build de production, passerelle simulée isolée (8081, sans `.env`), compte étudiant
+  d'essai aux identifiants aléatoires jamais affichés. Le contrôle est fait par la page
+  locale du port 3999, qui garde le jeton en mémoire et ne renvoie que des booléens :
+  - avec le cookie `mozart_session` : chapitre lu (200, texte affiché) ;
+  - sans cookie : état « Connectez-vous pour lire ce chapitre » (200, aucune redirection) ;
+  - jeton absent de la page HTML, du flux RSC et du journal du serveur Next.js (14 lignes,
+    où l'appel au texte paraît en 200 avec session, en 401 sans).
+- Lint, `tsc --noEmit`, build ; `npm test` 89 sur 89.
+
+### PR
+
+- `feat/f2-fiche-lecteur` vers `main` : la fiche (lot 1), le lecteur (lot 2), les
+  corrections de la revue et ce journal.

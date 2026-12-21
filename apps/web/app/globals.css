@@ -45,6 +45,8 @@
   --color-mise-en-avant: var(--mise-en-avant);
   --color-mise-en-avant-foreground: var(--mise-en-avant-foreground);
   --color-mise-en-avant-texte: var(--mise-en-avant-texte);
+  /* Encre du texte de lecture (lecteur), 7:1 au moins sur le papier. */
+  --color-lecture-encre: var(--lecture-encre);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -84,6 +86,8 @@
   --mise-en-avant: oklch(0.685 0.16 44.7); /* #E8743B, le signet */
   --mise-en-avant-foreground: oklch(0.215 0.045 46.7); /* #2A1206 */
   --mise-en-avant-texte: oklch(0.525 0.15 40); /* #AF4318 */
+  /* Encre de lecture : à peine plus douce que l'encre, 13,8:1 (7:1 au moins, testé). */
+  --lecture-encre: oklch(0.27 0.03 220);
   --chart-1: oklch(0.326 0.049 211.9);
   --chart-2: oklch(0.536 0.085 214.3);
   --chart-3: oklch(0.685 0.16 44.7);
@@ -148,6 +152,9 @@
     --mise-en-avant: oklch(0.74 0.15 50); /* #F58B4B */
     --mise-en-avant-foreground: oklch(0.215 0.045 46.7);
     --mise-en-avant-texte: oklch(0.76 0.14 52); /* #F69557 */
+    /* Lecture du soir : un papier moins éclatant que l'encre de l'interface, contre le
+       halo des lettres claires sur fond sombre ; 12,3:1 (7:1 au moins, testé). */
+    --lecture-encre: oklch(0.86 0.02 82);
     --chart-1: oklch(0.81 0.075 200);
     --chart-2: oklch(0.76 0.1 205);
     --chart-3: oklch(0.74 0.15 50);
@@ -361,6 +368,214 @@
         0 0 0 1px oklch(0.925 0.02 82 / 0.28),
         0 10px 24px -12px oklch(0 0 0 / 0.8);
     }
+  }
+}
+
+/*
+ * Fiche d'un livre (section 12 de la charte) : une page de titre d'édition.
+ * Mobile : la couverture et le titre partagent la première ligne, l'entrée dans la lecture
+ * reste au premier écran. À partir de 1 024 px : la grande couverture à gauche, qui reste en
+ * vue pendant qu'on parcourt la table des matières ; tout le reste dans une colonne.
+ */
+@layer components {
+  .fiche {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    grid-template-areas:
+      "couverture titre"
+      "infos infos"
+      "resume resume"
+      "table table";
+    column-gap: 1rem;
+    row-gap: 2rem;
+  }
+  .fiche-couverture {
+    grid-area: couverture;
+  }
+  .fiche-titre {
+    grid-area: titre;
+    align-self: center;
+  }
+  .fiche-infos {
+    grid-area: infos;
+    margin-top: -0.5rem;
+  }
+  .fiche-resume {
+    grid-area: resume;
+  }
+  .fiche-table {
+    grid-area: table;
+  }
+  @media (min-width: 640px) {
+    .fiche {
+      grid-template-columns: 10rem minmax(0, 1fr);
+      column-gap: 2rem;
+      row-gap: 2.5rem;
+    }
+    .fiche-titre {
+      align-self: end;
+    }
+  }
+  @media (min-width: 1024px) {
+    .fiche {
+      grid-template-columns: 18rem minmax(0, 42rem);
+      grid-template-areas:
+        "couverture titre"
+        "couverture infos"
+        "couverture resume"
+        "couverture table";
+      grid-template-rows: auto auto auto 1fr;
+      column-gap: 4rem;
+      row-gap: 2.5rem;
+    }
+    .fiche-couverture {
+      align-self: start;
+      position: sticky;
+      top: 2rem;
+    }
+    .fiche-titre {
+      align-self: start;
+    }
+    .fiche-infos {
+      margin-top: 0;
+    }
+  }
+}
+
+/*
+ * Lecteur (section 12 de la charte) : une page de livre au milieu de la table.
+ * Une seule colonne centrée ; le texte en Newsreader, fer à gauche, sans justification,
+ * césure selon la langue de l'<article>. Mesure de 65 à 70 signes par ligne à 1 440 px
+ * (comptée par script sur les captures du lot 2).
+ */
+@layer components {
+  .lecteur-page {
+    width: 100%;
+    margin-inline: auto;
+    /* 2,5 rem en haut, comme le catalogue en mobile : la queue du signet, qui pend du
+       double filet de l'en-tête, ne touche pas le repère. */
+    padding: 2.5rem 1rem 1.5rem;
+  }
+  .lecteur-repere {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .lecteur-ouverture {
+    margin-top: 2.5rem;
+  }
+  .lecteur-ouverture h1 {
+    font-size: 2rem;
+    line-height: 1.12;
+    hyphens: auto;
+  }
+  .lecteur-texte {
+    margin-top: 2.5rem;
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    line-height: 1.65;
+    color: var(--lecture-encre);
+    text-align: start;
+    hyphens: auto;
+    hyphenate-limit-chars: 7 3 3;
+    font-kerning: normal;
+    font-variant-ligatures: common-ligatures;
+    font-variant-numeric: oldstyle-nums proportional-nums;
+    overflow-wrap: break-word;
+  }
+  .lecteur-texte p {
+    margin: 0;
+  }
+  /* Paragraphes aérés : un blanc d'environ 0,9 em les sépare, sans alinéa. */
+  .lecteur-texte p + p {
+    margin-top: 0.9em;
+  }
+  .lecteur-fin {
+    margin-top: 3rem;
+  }
+  @media (min-width: 640px) {
+    /* 19 px : une colonne de 31,75 rem (508 px) donne environ 67 signes. */
+    .lecteur-page {
+      max-width: 34.75rem;
+      padding: 2.5rem 1.5rem 2rem;
+    }
+    .lecteur-ouverture {
+      margin-top: 4rem;
+    }
+    .lecteur-ouverture h1 {
+      font-size: 2.75rem;
+    }
+    .lecteur-texte {
+      font-size: 1.1875rem;
+      line-height: 1.7;
+    }
+  }
+  @media (min-width: 1024px) {
+    /* 21 px : une colonne de 35,5 rem (568 px) donne environ 67 signes. */
+    .lecteur-page {
+      max-width: 39.5rem;
+      padding-inline: 2rem;
+    }
+    .lecteur-ouverture {
+      margin-top: 5rem;
+    }
+    .lecteur-ouverture h1 {
+      font-size: 3.25rem;
+    }
+    .lecteur-texte {
+      margin-top: 3rem;
+      font-size: 1.3125rem;
+    }
+    .lecteur-fin {
+      margin-top: 4rem;
+    }
+  }
+
+  /* Lettrine : discrète, en encre, sur deux lignes, au premier paragraphe seulement, là
+     où initial-letter est pris en charge ; ailleurs, aucune (pas de repli flottant). */
+  @supports (initial-letter: 2) {
+    .lecteur-texte p[data-lettrine]::first-letter {
+      initial-letter: 2;
+      font-weight: 500;
+      color: var(--foreground);
+      margin-inline-end: 0.06em;
+    }
+  }
+
+  /* Progression dans le chapitre : un fil orange en haut de la fenêtre, le signet de la
+     position courante. CSS seul, lié au défilement de la page : une page qui ne défile pas
+     n'en a pas (chronologie inactive), et la barre est pleine en bas de page, même pour un
+     chapitre court (une chronologie liée au seul texte s'y remplissait à rebours).
+     Décorative, absente sans prise en charge et en mouvement réduit. */
+  .lecture-progression {
+    display: none;
+  }
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .lecture-progression {
+        display: block;
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 40;
+        height: 3px;
+        background-color: var(--mise-en-avant);
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+        pointer-events: none;
+        animation: progression-lecture linear both;
+        animation-timeline: scroll(root block);
+      }
+    }
+  }
+}
+
+@keyframes progression-lecture {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
   }
 }
 
