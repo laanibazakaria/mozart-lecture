@@ -462,5 +462,8 @@ son titre et de son auteur (`lib/couverture.ts`, `components/couverture-livre.ts
 - **Résultat illisible** (404 ou panne de `GET /api/v1/resultats/{id}`) : une phrase en
   encre douce (« Le résultat est indisponible pour le moment… »), la référence pour une
   panne ; la demande reste « Terminée », le registre tient.
+- **En attendant le résultat** (un `Suspense` par entrée) : une ligne d'encre douce,
+  « Chargement du résumé… » ou « Chargement de la version audio… », à la place du
+  résultat ; le badge, lui, n'attend pas. La raison d'un échec s'affiche tout de suite.
 - Les résultats sont relus à chaque rendu (`cache: 'no-store'`, pas de mémoire serveur) ;
   le suivi s'arrête dès qu'aucune demande n'est active, ce qui borne ces lectures.

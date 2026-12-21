@@ -48,8 +48,10 @@ export default async function PageDemandes({ searchParams }: PageProps<"/demande
     contenu = <AucuneDemande />;
   } else {
     const liste = requetes.donnees;
-    // Livres et résultats en parallèle ; les résultats sont relus à chaque rendu.
-    const [livres, resultats] = await Promise.all([chargerLivresDe(liste), chargerResultatsDe(liste)]);
+    // Résultats lancés d'abord, sans les attendre (chaque entrée attend le sien sous un
+    // Suspense) ; ils sont relus à chaque rendu (`no-store`). Les livres, eux, sont attendus.
+    const resultats = chargerResultatsDe(liste);
+    const livres = await chargerLivresDe(liste);
     suivis = liste.map((r) => {
       const livre = livres.get(r.livreId.toLowerCase());
       const titre = livre?.ok ? composerSelonLangue(livre.donnees.titre, livre.donnees.langue) : null;

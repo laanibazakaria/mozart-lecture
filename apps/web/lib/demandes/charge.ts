@@ -1,7 +1,7 @@
 // Chargement des demandes de /demandes, côté serveur : la liste, puis le livre de chaque
 // demande, lu une seule fois par livre (sans doublon), tous en parallèle. Chaque livre est
 // un résultat (la donnée ou l'ErreurApi) : un livre introuvable ne casse pas la page.
-// Le résultat de chaque demande terminée est lu de même, en parallèle (lot 2).
+// Le résultat de chaque demande terminée est lu en parallèle, sans retenir la page (lot 2).
 import "server-only";
 
 import { listerRequetes, lireResultat } from "@/lib/api/client";
@@ -20,11 +20,15 @@ export async function chargerLivresDe(requetes: readonly Requete[]): Promise<Map
   return new Map(ids.map((id, i) => [id, livres[i]]));
 }
 
-/** Résultats des demandes terminées, par identifiant de demande ; lus en parallèle. */
-export async function chargerResultatsDe(
+/**
+ * Résultats des demandes terminées, par identifiant de demande : des promesses lancées en
+ * parallèle, **non attendues** ici. Chaque entrée du registre attend la sienne sous un
+ * Suspense : les badges s'affichent sans attendre les résultats (EF-05). Une promesse ne
+ * rejette jamais : `resultat()` change toute erreur en `{ ok: false }`.
+ */
+export function chargerResultatsDe(
   requetes: readonly Requete[],
-): Promise<Map<string, Resultat<ResultatDemande>>> {
+): Map<string, Promise<Resultat<ResultatDemande>>> {
   const terminees = requetes.filter((r) => r.statut === "termine" && r.resultatId !== null);
-  const lus = await Promise.all(terminees.map((r) => resultat<ResultatDemande>(() => lireResultat(r))));
-  return new Map(terminees.map((r, i) => [r.id, lus[i]]));
+  return new Map(terminees.map((r) => [r.id, resultat<ResultatDemande>(() => lireResultat(r))]));
 }

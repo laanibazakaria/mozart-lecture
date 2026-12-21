@@ -206,4 +206,20 @@ describe("thème MOZART", () => {
     assert.match(enCours, /color:\s*var\(--mise-en-avant-foreground\)/);
     assert.match(enCours, /background-color:\s*var\(--mise-en-avant\)/);
   });
+
+  it("garde visible le filet du badge « En attente », 3:1 dans les deux thèmes (F4)", () => {
+    // Élément non textuel (WCAG 1.4.11) : le filet du badge vide « En attente » délimite le
+    // badge ; il prend la couleur du texte (currentColor), soit --muted-foreground.
+    const badge = blocApres('.badge-statut[data-slot="badge"] {');
+    assert.match(badge, /border:\s*1px solid currentColor/);
+    const enAttente = blocApres('.badge-statut[data-statut="en_attente"] {');
+    assert.match(enAttente, /color:\s*var\(--muted-foreground\)/);
+    assert.doesNotMatch(enAttente, /border-color/);
+    for (const [nom, theme] of [["clair", clair], ["sombre", sombre]]) {
+      for (const fond of ["background", "card"]) {
+        const r = contraste(theme["muted-foreground"], theme[fond]);
+        assert.ok(r >= 3, `${nom} : filet en_attente sur ${fond} : ${r.toFixed(2)}:1 < 3:1`);
+      }
+    }
+  });
 });

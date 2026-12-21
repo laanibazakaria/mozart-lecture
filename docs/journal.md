@@ -564,7 +564,7 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
 ## Jalon F4 — Les demandes et l'audio
 
 - Date : 21 décembre 2026, début à 21 h 53
-- Durée : en cours
+- Durée : environ 1 h 30, sur 1 jour, de 21 h 53 à 23 h 23 (lots 1 et 2, retouches et revue)
 - Pilote : Zakaria Laaniba
 - Reviewer : revue indépendante de tout F4 avant la PR (session Claude Code distincte)
 - Agent utilisé : Claude Code 2.1.353 (modèle Claude Opus 5.5)
@@ -755,3 +755,45 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
   demande avance.
 - Processus arrêtés à la fin du lot : passerelle simulée, `next start`, Chrome sans tête ;
   identifiants d'essai disparus avec la passerelle (en mémoire).
+
+### Revue indépendante de F4 (21 décembre)
+
+- Rien de bloquant ; corrigé :
+  - `lib/session/formulaires.ts` : l'ancien commentaire JSDoc d'`erreurDePanne`, en double,
+    supprimé ;
+  - **décision qui remplace une précision du plan** : le plan accepté disait « pas de
+    relecture de tous les résultats à chaque rafraîchissement » (section « Plan de
+    l'agent », point `/demandes`). Elle est remplacée par : « relire les résultats à chaque
+    rafraîchissement », imposé par `cache: 'no-store'` (skill), sans mémoire serveur ; ces
+    lectures cessent avec le suivi, dès qu'aucune demande n'est active ;
+  - EF-05 (changement visible en moins de 2 s) : `chargerResultatsDe` lance les lectures
+    sans les attendre ; chaque entrée terminée attend la sienne sous un `Suspense`
+    (« Chargement du résumé… » ou « Chargement de la version audio… » en attendant), et
+    la raison d'un échec, qui ne demande aucun appel, s'affiche tout de suite ;
+  - `relais.ts` : la réponse 499 (abandon du navigateur) porte le `x-request-id` ; tests
+    du délai dépassé (504, Problem Details, avant le délai de la passerelle muette) et de
+    l'abandon (499, sans corps) ;
+  - `tests/theme.test.mjs` : contraste non textuel (3:1, WCAG 1.4.11) du filet du badge
+    « En attente » (`currentColor`, donc `--muted-foreground`) sur le papier et la
+    feuille, dans les deux thèmes.
+- Vérifié avec un résultat lent (relais d'essai, 4 s par `GET /api/v1/resultats/{id}`,
+  build de production, passerelle simulée isolée) :
+  - premier affichage : badge à 382 ms, « Chargement du résumé… » au même instant, résumé
+    à 4,2 s, à sa place ;
+  - suivi (traitement de 12 s) : « Terminée » 0,9 à 1,3 s après la passerelle, sans les
+    4 s des résultats (avant ce changement, chaque rafraîchissement attendait tous les
+    résultats) ;
+  - **limite constatée** : un résultat plus lent que la période du suivi (2 s) est relancé
+    par chaque rafraîchissement et n'apparaît qu'une fois le suivi arrêté (ici 4,3 s après
+    « Terminée ») ; il ne repasse jamais par « Chargement… » une fois affiché. Avec la
+    passerelle simulée sans retard, il paraît au premier rendu ;
+  - recettes rejouées sur ce build : lot 1, 25 sur 25 ; lot 2, 26 sur 26.
+- Bouton Retour : revenir sur la page de lecture après un envoi peut réafficher le
+  formulaire avec la même clé (page restaurée du cache du navigateur) ; un nouvel envoi
+  renvoie alors la demande existante en 200, sans en créer une seconde, ce qui est conforme
+  au contrat (`Idempotency-Key`, même clé → même demande).
+- Pour F6 : vérifier l'audio sur Safari (lecture par `Range`, avance et retour, sans
+  `content-length` sur la réponse 200, voir l'écart du lot 2) ; seul Chrome a été essayé.
+- Vérifications : lint (code 0), `tsc --noEmit` (sans erreur), build ; `npm test` 197 sur
+  197. Processus arrêtés (passerelle, relais, `next start`, Chrome sans tête), ports 3000,
+  8081, 8082 et 9333 libres. Skills non touchés.

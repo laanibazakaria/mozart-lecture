@@ -1,6 +1,7 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { BadgeStatut } from "@/components/demandes/badge-statut";
-import { ResultatDemande } from "@/components/demandes/resultat-demande";
+import { AttenteResultat, EchecDemande, ResultatDemande } from "@/components/demandes/resultat-demande";
 import type { Livre, Requete, Resultat as ResultatRequete } from "@/lib/api/types";
 import { dateDemande, LIBELLES_TYPE } from "@/lib/demandes/statut";
 import { adresseChapitre } from "@/lib/lecture";
@@ -19,8 +20,8 @@ type Props = {
   requetes: Requete[];
   /** Livre de chaque demande, par identifiant en minuscules ; lu une fois par livre. */
   livres: ReadonlyMap<string, Resultat<Livre>>;
-  /** Résultat de chaque demande terminée, par identifiant de demande. */
-  resultats: ReadonlyMap<string, Resultat<ResultatRequete>>;
+  /** Résultat de chaque demande terminée, par identifiant de demande, encore à attendre. */
+  resultats: ReadonlyMap<string, Promise<Resultat<ResultatRequete>>>;
   nouvelle: string | null;
 };
 
@@ -48,7 +49,7 @@ function TitreLivre({ livreId, livre }: { livreId: string; livre: Resultat<Livre
 type EntreeProps = {
   requete: Requete;
   livre: Resultat<Livre> | undefined;
-  resultat: Resultat<ResultatRequete> | undefined;
+  resultat: Promise<Resultat<ResultatRequete>> | undefined;
   envoyee: boolean;
 };
 
@@ -84,7 +85,14 @@ function Entree({ requete, livre, resultat, envoyee }: EntreeProps) {
         <BadgeStatut statut={requete.statut} />
       </div>
       <div className="demande-resultat">
-        <ResultatDemande requete={requete} resultat={resultat} langue={livre?.ok ? livre.donnees.langue : "fr"} />
+        {requete.statut === "echec" && <EchecDemande erreur={requete.erreur} />}
+        {requete.statut === "termine" && resultat && (
+          // Un Suspense par entrée : le badge et le reste du registre n'attendent pas ce
+          // résultat ; il arrive à sa place, entrée par entrée.
+          <Suspense fallback={<AttenteResultat type={requete.type} />}>
+            <ResultatDemande requete={requete} resultat={resultat} langue={livre?.ok ? livre.donnees.langue : "fr"} />
+          </Suspense>
+        )}
       </div>
     </li>
   );

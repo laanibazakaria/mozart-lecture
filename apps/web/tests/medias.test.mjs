@@ -22,6 +22,12 @@ describe("relayerMedia", () => {
         res.writeHead(404, { "content-type": "application/problem+json" }).end('{"status":404}');
         return;
       }
+      if (req.url === `/api/v1/medias/${"d".repeat(24)}`) {
+        // Passerelle muette : aucun en-tête avant longtemps (délai, abandon).
+        const minuterie = setTimeout(() => res.writeHead(200).end(), 2000);
+        req.on("close", () => clearTimeout(minuterie));
+        return;
+      }
       if (req.url === `/api/v1/medias/${"e".repeat(24)}`) {
         // Flux : en-têtes et premier morceau tout de suite, le reste plus tard.
         res.writeHead(200, { "content-type": "audio/wav", "content-length": "8", "accept-ranges": "bytes" });
@@ -151,6 +157,29 @@ describe("relayerMedia", () => {
     assert.equal(journal[0].statut, 206);
     assert.equal(journal[0].plage, "bytes=0-9");
     assert.ok(!JSON.stringify(journal).includes("jeton-essai"));
+  });
+
+  it("répond 504 (Problem Details) quand les en-têtes tardent au-delà du délai", async () => {
+    const journal = [];
+    const debut = performance.now();
+    const r = await relayer({ mediaId: "d".repeat(24), delaiMs: 150, requestId: "11111111-2222-4333-8444-555555555555", journal: (e) => journal.push(e) });
+    assert.equal(r.status, 504);
+    assert.ok(performance.now() - debut < 1500, "le délai coupe l'attente");
+    assert.match(r.headers.get("content-type"), /problem\+json/);
+    assert.equal(r.headers.get("x-request-id"), "11111111-2222-4333-8444-555555555555");
+    assert.equal((await r.json()).status, 504);
+    assert.deepEqual([journal[0].niveau, journal[0].statut, journal[0].genre], ["erreur", null, "delai"]);
+  });
+
+  it("répond 499, avec le x-request-id, quand le navigateur abandonne", async () => {
+    const journal = [];
+    const navigateur = new AbortController();
+    setTimeout(() => navigateur.abort(), 100);
+    const r = await relayer({ mediaId: "d".repeat(24), delaiMs: 5000, signal: navigateur.signal, requestId: "11111111-2222-4333-8444-555555555555", journal: (e) => journal.push(e) });
+    assert.equal(r.status, 499);
+    assert.equal(r.headers.get("x-request-id"), "11111111-2222-4333-8444-555555555555");
+    assert.equal(r.body, null);
+    assert.deepEqual([journal[0].niveau, journal[0].statut, journal[0].genre], ["info", null, "abandon"]);
   });
 
   it("répond 502 quand la passerelle est injoignable", async () => {

@@ -100,7 +100,7 @@ export async function relayerMedia(options: OptionsRelais): Promise<Response> {
     if (options.signal?.aborted) {
       // Le navigateur a renoncé (saut dans l'audio) : rien à signaler.
       journaliser("info", null, "abandon");
-      return new Response(null, { status: 499 });
+      return new Response(null, { status: 499, headers: { "x-request-id": requestId } });
     }
     const delaiDepasse = nom === "TimeoutError" || nom === "AbortError";
     journaliser("erreur", null, delaiDepasse ? "delai" : "injoignable");

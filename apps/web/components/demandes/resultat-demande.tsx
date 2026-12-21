@@ -57,22 +57,35 @@ function ResultatIndisponible({ erreur }: { erreur: ErreurApi }) {
   );
 }
 
+/** La raison d'un échec : le champ `erreur` de la demande, sans attendre aucun appel. */
+export function EchecDemande({ erreur }: { erreur: string | null }) {
+  return (
+    <p className="demande-echec">
+      <span className="demande-echec-raison">{typographier("Raison :")}</span>{" "}
+      {erreur ? typographier(erreur) : "La demande n’a pas abouti."}
+    </p>
+  );
+}
+
+/** En attendant le résultat (Suspense) : une ligne discrète, à la place du résultat. */
+export function AttenteResultat({ type }: { type: Requete["type"] }) {
+  return (
+    <p className="demande-note" aria-busy="true">
+      {type === "AUDIO" ? "Chargement de la version audio…" : "Chargement du résumé…"}
+    </p>
+  );
+}
+
 type Props = {
   requete: Requete;
-  resultat: Resultat<ResultatApi> | undefined;
+  /** Promesse lancée par la page : ce composant l'attend sous le Suspense de son entrée. */
+  resultat: Promise<Resultat<ResultatApi>>;
   langue: string;
 };
 
-export function ResultatDemande({ requete, resultat, langue }: Props) {
-  if (requete.statut === "echec") {
-    return (
-      <p className="demande-echec">
-        <span className="demande-echec-raison">{typographier("Raison :")}</span>{" "}
-        {requete.erreur ? typographier(requete.erreur) : "La demande n’a pas abouti."}
-      </p>
-    );
-  }
-  if (requete.statut !== "termine" || !resultat) return null;
+/** Le résultat d'une demande terminée : le résumé, le lecteur audio, ou une erreur. */
+export async function ResultatDemande({ requete, resultat: promesse, langue }: Props) {
+  const resultat = await promesse;
   if (!resultat.ok) return <ResultatIndisponible erreur={resultat.erreur} />;
   const { donnees } = resultat;
   if (donnees.type === "RESUME" && donnees.texte !== undefined) {
