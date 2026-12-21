@@ -376,3 +376,118 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
 
 - `feat/f2-fiche-lecteur` vers `main` : la fiche (lot 1), le lecteur (lot 2), les
   corrections de la revue et ce journal.
+
+
+## Jalon F3 — L'authentification
+
+- Date : 21 décembre 2026, début à 20 h 39
+- Durée : en cours
+- Pilote : Zakaria Laaniba
+- Reviewer : revue indépendante de tout F3 avant la PR (session Claude Code distincte)
+- Agent utilisé : Claude Code 2.1.353 (modèle Claude Opus 5.5)
+- Branche : feat/f3-authentification, créée depuis `main` à `129e280` (fusion de F2, PR #6)
+- Prompt : `docs/META_PROMPT.md`, puis le prompt F3 de `docs/prompts-jalons.md`, avec nos
+  précisions :
+  - le professeur d'abord : son prompt, `AGENTS.md`, le skill et les contrats priment sur
+    nos précisions et sur la charte ; tout écart est signalé ; une table de conformité à
+    chaque point de contrôle et à la fin ;
+  - cookie `mozart_session` exactement comme le skill (`httpOnly`, `sameSite: 'lax'`,
+    `secure` si `COOKIE_SECURISE=true`, `maxAge` = `expireDans`, `path: '/'`) ; jeton
+    jamais hors du serveur, jamais journalisé ;
+  - `suivant` protégé contre la redirection ouverte (chemin interne seulement, fonction
+    pure testée), conservé entre connexion et inscription ;
+  - déconnexion par un bouton de formulaire et une Server Action, jamais par un lien ;
+  - messages pour 409, 400, 401 (sans dire quel identifiant est faux) et la panne (avec
+    référence) ; mot de passe jamais renvoyé dans l'état ni journalisé ;
+  - validation HTML et serveur, la passerelle restant seule juge ;
+  - `proxy.ts` : seulement la présence du cookie ; `/auth/moi` une fois par requête, sans
+    décoder le jeton, l'en-tête dégradé en « Connexion » en cas d'échec ;
+  - menu accessible au clavier ; utilisateur déjà connecté sur `/connexion` ;
+  - design : charte prolongée (formulaires, champs, erreurs, menu d'utilisateur), sans
+    carte centrée générique ;
+  - lot 1 (session et pages), lot 2 (en-tête, menu, déconnexion), revue indépendante, PR ;
+    passerelle simulée isolée (port 8081, sans `.env`), comptes d'essai aux mots de passe
+    aléatoires jamais affichés ; à chaque point de contrôle : lint, build, tests, captures
+    en clair et en sombre à 360 et 1 440 px, critique de designer, charte et journal,
+    message de commit, arrêt ;
+  - rien de F4 ni au-delà.
+- Plan de l'agent : rendu le 21 décembre, accepté avec ses six recommandations :
+  - connexion automatique après l'inscription (inscription, puis connexion dans la même
+    action) ; si la connexion échoue, le compte est annoncé créé et un lien mène à la
+    connexion, `suivant` conservé, l'adresse jamais dans l'URL ;
+  - un utilisateur déjà connecté qui ouvre `/connexion` ou `/inscription` est redirigé vers
+    `suivant` (assaini) ou l'accueil, seulement si `/auth/moi` confirme la session ; sinon
+    (cookie expiré, passerelle en panne), le formulaire s'affiche ;
+  - menu d'utilisateur : le DropdownMenu Radix déjà présent dans `components/ui` ;
+  - après la déconnexion : l'accueil ;
+  - mot de passe : un bouton texte « Afficher » / « Masquer », pas d'icône ;
+  - pas de lien « Inscription » dans l'en-tête déconnecté.
+  - Correction demandée : l'interface ne valide que ce qu'imposent le contrat et le PRD
+    (adresse valide, mot de passe de 8 caractères au moins, nom non vide) ; les bornes de
+    128 et 100 caractères, propres à la passerelle simulée, sont retirées ; pour le reste,
+    la 400 de la passerelle fait foi (« Certains champs n’ont pas été acceptés »).
+  - Écarts signalés et acceptés : l'état 401 du lecteur (F2) reste pour un cookie présent
+    mais refusé ; la passerelle simulée est lancée avec un compte enseignant aux
+    identifiants aléatoires passés par l'environnement, pour que rien ne s'affiche ;
+    `/sante/pret` est sans objet pour `apps/web` (comme en F0) ; `adresseConnexion` quitte
+    `lib/lecture.ts` (F2) pour `lib/session/`.
+
+### Lot 1 · la session et les deux pages (21 décembre)
+
+- Fait :
+  - `lib/session/suivant.ts` : `cheminSuivant()` (chemin interne seulement, sinon l'accueil),
+    `adresseConnexion()` (déplacée de `lib/lecture.ts`), `adresseInscription()` ;
+  - `lib/session/protection.ts` (pages protégées, décision du proxy) et `proxy.ts` ;
+  - `lib/session/cookie.ts` (options du skill) et `lib/session/formulaires.ts` (validation
+    limitée au contrat et au PRD, erreurs affichées, mot de passe jamais dans l'état) ;
+  - `lib/session/actions.ts` : `seConnecter`, `sInscrire` (connexion automatique),
+    `seDeconnecter` (prête pour le lot 2) ;
+  - `lib/api` : POST JSON dans `appelerJson` (corps jamais journalisé), `estUtilisateur`,
+    `estSession`, `inscrire`, `connecter`, `utilisateurCourant` (`cache` de React, sans
+    décoder le jeton, `null` sur 401 ou panne) ;
+  - les pages `/connexion` et `/inscription`, `components/session/`, la grille
+    `.page-session` ; la section 13 de la charte, et la section 12 mise à jour (l'état 401
+    du lecteur ne sert plus qu'à un cookie refusé).
+- F2 touché : `components/lecteur/etats.tsx` (import d'`adresseConnexion`), commentaire de la
+  page du lecteur, `tests/lecture.test.mjs` (le test d'`adresseConnexion` passe dans
+  `tests/suivant.test.mjs`). Aucun service, contrat, script, skill ni version touché ;
+  aucune dépendance ajoutée.
+- Écart à signaler : les formulaires portent `noValidate`. Les contraintes HTML restent
+  déclarées (`type="email"`, `required`, `minLength`), mais les messages viennent du
+  serveur, dans le ton du site, reliés au champ, avec le focus géré.
+- Corrigé sur les captures : le filet rouge de l'erreur du formulaire doublait le filet
+  d'encre (désormais un titre en rouge brique, puis un filet fin) ; l'aide « 8 caractères
+  au moins. » répétait le message d'erreur (l'erreur remplace désormais l'aide).
+- Vérifications : lint (code 0), `tsc --noEmit` (sans erreur), build ; `npm test` 161 sur
+  161. Sur le build de production (port 3000) et la passerelle simulée isolée (8081, sans
+  `.env`, compte enseignant aux identifiants aléatoires passés par l'environnement) :
+  - `curl -I` : `/livres/{id}/lire/1`, `/livres/{id}/lire/2?depuis=fiche`, `/demandes`,
+    `/enseignant/livres` sans cookie → 307 vers `/connexion?suivant=…` (chemin et requête) ;
+    avec un cookie → 200 ; `/`, la fiche, `/connexion`, `/inscription` → 200 ;
+  - parcours dans Chrome sans tête (outil d'essai hors dépôt, mots de passe aléatoires
+    jamais affichés), 34 vérifications sur 34 : inscription → connexion automatique → le
+    chapitre demandé est lu ; cookie `httpOnly`, `SameSite=Lax`, `path=/`, non `secure` en
+    HTTP, 3 600 s ; jeton absent de `document.cookie`, du HTML et du flux RSC ; déjà
+    connecté → `suivant` ; cookie refusé → formulaire affiché ; `suivant` piégé
+    (`//exemple.com`, `https://exemple.com`, `/\exemple.com`, `/<tab>/exemple.com`) et champ
+    caché falsifié → l'accueil ; 401, 409, erreurs de champ et 400 de la passerelle, avec le
+    focus attendu ;
+  - journal du serveur Next.js : aucun jeton (`eyJ`), aucun `Bearer`, aucun mot de passe,
+    aucune adresse d'essai ; les appels d'authentification n'y figurent que par leur
+    méthode, leur chemin et leur statut.
+- Reste fragile : l'en-tête ne montre pas encore l'utilisateur (lot 2).
+- Retouches demandées au point de contrôle (`noValidate` accepté) :
+  - à 360 px, le signet touchait presque le titre : la page reprend le conteneur et la marge
+    haute du catalogue (2,5 rem en mobile) ; 12 px mesurés entre la queue du signet et le
+    titre, comme au catalogue ;
+  - une seule colonne de 28 rem, alignée à gauche, à toutes les largeurs (titre, phrase,
+    filet, formulaire, sortie), comme les états et la page 404 : la colonne vide de gauche
+    déséquilibrait la page à 1 440 px ; section 13 de la charte mise à jour ;
+  - erreur 401 : le focus va sur le titre de l'erreur, contour resserré au texte (`w-fit`),
+    et non sur tout le bloc.
+  - Vérifications après retouche : lint, `tsc --noEmit`, build ; `npm test` 161 sur 161 ;
+    36 vérifications sur 36 dans le navigateur (dont l'écart du signet et la colonne de
+    448 px alignée sur le titre à 1 440 px) ; captures de la connexion, de l'erreur 401 et
+    de l'inscription, en clair et en sombre, à 360 et 1 440 px.
+- Processus arrêtés à la fin du lot : passerelle simulée (8081), `next start` (3000),
+  Chrome sans tête ; identifiants d'essai supprimés.

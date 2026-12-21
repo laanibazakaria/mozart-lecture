@@ -1,5 +1,5 @@
-// Transport vers la passerelle : un appel GET qui renvoie du JSON, avec délai, x-request-id
-// et journal. Module pur (sans « server-only »), testé par node --test contre un serveur
+// Transport vers la passerelle : un appel GET ou POST qui renvoie du JSON, avec délai,
+// x-request-id et journal. Le journal ne garde jamais le corps envoyé ni le jeton. Module pur (sans « server-only »), testé par node --test contre un serveur
 // local ; les pages n'y touchent pas : elles passent par lib/api/client.ts.
 import { ErreurApi, erreurDepuisEchec, erreurDepuisReponse } from "./erreur-api.ts";
 
@@ -23,10 +23,12 @@ export function niveauEchec(erreur: ErreurApi): EntreeJournal["niveau"] {
   return statut !== null && statut >= 400 && statut < 500 ? "info" : "erreur";
 }
 
+export type Methode = "GET" | "POST";
+
 export interface EntreeJournal {
   niveau: "info" | "erreur";
   requestId: string;
-  methode: "GET";
+  methode: Methode;
   chemin: string;
   statut: number | null;
   dureeMs: number;
@@ -38,6 +40,10 @@ export interface OptionsAppel<T> {
   base: string;
   /** Chemin de la route, par exemple /api/v1/livres. */
   chemin: string;
+  /** GET par défaut. */
+  methode?: Methode;
+  /** Corps JSON d'un POST (identifiants compris) : envoyé, jamais journalisé. */
+  corps?: unknown;
   parametres?: URLSearchParams;
   /** x-request-id à propager ; un nouveau est créé s'il manque ou s'il est invalide. */
   requestId?: string;
@@ -69,6 +75,9 @@ export async function appelerJson<T>(options: OptionsAppel<T>): Promise<ReponseJ
 
   const entetes = new Headers({ accept: "application/json", "x-request-id": requestId });
   if (options.jeton) entetes.set("authorization", `Bearer ${options.jeton}`);
+  const methode = options.methode ?? "GET";
+  const corps = options.corps === undefined ? undefined : JSON.stringify(options.corps);
+  if (corps !== undefined) entetes.set("content-type", "application/json");
 
   const debut = performance.now();
   let statut: number | null = null;
@@ -77,7 +86,7 @@ export async function appelerJson<T>(options: OptionsAppel<T>): Promise<ReponseJ
     options.journal?.({
       niveau,
       requestId: idReponse,
-      methode: "GET",
+      methode,
       chemin: url.pathname,
       statut,
       dureeMs: Math.round(performance.now() - debut),
@@ -86,8 +95,9 @@ export async function appelerJson<T>(options: OptionsAppel<T>): Promise<ReponseJ
 
   try {
     const reponse = await fetch(url, {
-      method: "GET",
+      method: methode,
       headers: entetes,
+      body: corps,
       cache: "no-store",
       signal: AbortSignal.timeout(options.delaiMs ?? DELAI_APPEL_MS),
     });

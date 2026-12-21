@@ -18,6 +18,8 @@ import {
   estListe,
   estLivre,
   estPage,
+  estSession,
+  estUtilisateur,
   estUuid,
 } from "../lib/api/validation.ts";
 
@@ -341,5 +343,99 @@ describe("transport vers la passerelle", () => {
       genre: "injoignable",
       statut: null,
     });
+  });
+});
+
+describe("transport : POST des identifiants", () => {
+  let serveur;
+  let base;
+  const recus = [];
+
+  before(async () => {
+    serveur = createServer((req, res) => {
+      let brut = "";
+      req.setEncoding("utf8");
+      req.on("data", (morceau) => (brut += morceau));
+      req.on("end", () => {
+        recus.push({ methode: req.method, chemin: req.url, entetes: req.headers, corps: brut });
+        if (req.url === "/refus") {
+          res.writeHead(401, { "content-type": "application/problem+json" });
+          return res.end(JSON.stringify({ status: 401, detail: "Adresse ou mot de passe incorrect." }));
+        }
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ ok: true }));
+      });
+    });
+    await new Promise((ok) => serveur.listen(0, "127.0.0.1", ok));
+    base = `http://127.0.0.1:${serveur.address().port}`;
+  });
+
+  after(() => {
+    serveur.closeAllConnections();
+    serveur.close();
+  });
+
+  const identifiants = { email: "lecteur@exemple.fr", motDePasse: "secret-de-test-123" };
+
+  it("envoie le corps en JSON par POST", async () => {
+    await appelerJson({ valider: toutObjet, base, chemin: "/connexion", methode: "POST", corps: identifiants });
+    const requete = recus.at(-1);
+    assert.equal(requete.methode, "POST");
+    assert.equal(requete.entetes["content-type"], "application/json");
+    assert.deepEqual(JSON.parse(requete.corps), identifiants);
+  });
+
+  it("GET par défaut, sans corps ni content-type", async () => {
+    await appelerJson({ valider: toutObjet, base, chemin: "/rien" });
+    const requete = recus.at(-1);
+    assert.equal(requete.methode, "GET");
+    assert.equal(requete.corps, "");
+    assert.equal(requete.entetes["content-type"], undefined);
+  });
+
+  it("ne journalise ni le corps, ni le mot de passe, ni le jeton, en succès comme en échec", async () => {
+    const journal = [];
+    await appelerJson({
+      valider: toutObjet, base, chemin: "/connexion", methode: "POST", corps: identifiants,
+      jeton: "jeton-tres-secret", journal: (e) => journal.push(e),
+    });
+    await assert.rejects(
+      appelerJson({
+        valider: toutObjet, base, chemin: "/refus", methode: "POST", corps: identifiants,
+        journal: (e) => journal.push(e),
+      }),
+      { genre: "non-connecte", statut: 401 },
+    );
+    assert.equal(journal.length, 2);
+    assert.equal(journal[0].methode, "POST");
+    assert.equal(journal[1].niveau, "info");
+    const texte = JSON.stringify(journal);
+    for (const secret of ["secret-de-test-123", "lecteur@exemple.fr", "jeton-tres-secret", "corps"]) {
+      assert.equal(texte.includes(secret), false, secret);
+    }
+  });
+});
+
+describe("validation de la session", () => {
+  const utilisateur = { id: "u1", email: "a@exemple.fr", nom: "Ada", role: "etudiant" };
+
+  it("accepte un utilisateur du contrat, étudiant ou enseignant", () => {
+    assert.equal(estUtilisateur(utilisateur), true);
+    assert.equal(estUtilisateur({ ...utilisateur, role: "enseignant" }), true);
+  });
+
+  it("refuse un rôle inconnu ou un champ manquant", () => {
+    assert.equal(estUtilisateur({ ...utilisateur, role: "admin" }), false);
+    assert.equal(estUtilisateur({ id: "u1", email: "a@exemple.fr", role: "etudiant" }), false);
+    assert.equal(estUtilisateur(null), false);
+  });
+
+  it("accepte une Session et refuse un jeton vide ou une durée invalide", () => {
+    const session = { jeton: "a.b.c", expireDans: 3600, utilisateur };
+    assert.equal(estSession(session), true);
+    assert.equal(estSession({ ...session, jeton: "" }), false);
+    assert.equal(estSession({ ...session, expireDans: 0 }), false);
+    assert.equal(estSession({ ...session, expireDans: 1.5 }), false);
+    assert.equal(estSession({ ...session, utilisateur: { ...utilisateur, role: "x" } }), false);
   });
 });

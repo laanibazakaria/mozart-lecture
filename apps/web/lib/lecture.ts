@@ -71,8 +71,3 @@ export function voisins<T extends ChapitreRepere>(chapitres: readonly T[], numer
 export function adresseChapitre(livreId: string, numero: number): string {
   return `/livres/${livreId}/lire/${numero}`;
 }
-
-/** Adresse de la connexion (F3), qui ramène au chapitre une fois connecté. */
-export function adresseConnexion(suivant: string): string {
-  return `/connexion?${new URLSearchParams({ suivant }).toString()}`;
-}

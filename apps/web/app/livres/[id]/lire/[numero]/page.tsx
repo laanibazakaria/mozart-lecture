@@ -2,8 +2,8 @@
 // La page attend le livre et sa table (appels publics) avant de répondre : un livre inconnu
 // ou brouillon, un numéro mal formé ou hors de la table donnent un vrai 404. Le texte,
 // demandé en même temps, arrive ensuite dans un Suspense local (pas de loading.tsx).
-// Sans session, la passerelle répond 401 : un état invite à se connecter, sans redirection
-// (la connexion et proxy.ts viendront en F3).
+// Sans cookie de session, proxy.ts renvoie vers /connexion avant la page. Avec un cookie que
+// la passerelle refuse (401), un état invite à se connecter, sans redirection.
 import { Suspense, ViewTransition } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";

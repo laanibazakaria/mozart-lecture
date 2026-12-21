@@ -4,14 +4,18 @@ import { classeLienSortie, Etat, Reference } from "@/components/etat";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ErreurApi, GenreErreur } from "@/lib/api/erreur-api";
-import { adresseConnexion } from "@/lib/lecture";
+import { adresseConnexion } from "@/lib/session/suivant";
 import { cn } from "@/lib/utils";
 
 // États du lecteur (section 12 de la charte). Ils sont en français, même dans un livre
 // anglais : chacun porte lang="fr", car l'article du chapitre porte la langue du livre.
 // Un livre ou un chapitre inconnu n'est pas un état : il mène à not-found.tsx (vrai 404).
 
-/** Connexion requise (401) : le texte est remplacé, l'ouverture du chapitre reste. */
+/**
+ * Connexion requise (401) : le texte est remplacé, l'ouverture du chapitre reste.
+ * Sans cookie, proxy.ts renvoie vers /connexion avant la page ; cet état sert donc quand
+ * le cookie existe mais que la passerelle refuse le jeton (expiré, clé renouvelée).
+ */
 export function ConnexionRequise({ livreId, adresse }: { livreId: string; adresse: string }) {
   return (
     <div lang="fr">

@@ -3,7 +3,6 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   adresseChapitre,
-  adresseConnexion,
   aLettrine,
   LONGUEUR_MIN_LETTRINE,
   paragraphes,
@@ -92,12 +91,5 @@ describe("voisins d'un chapitre", () => {
 describe("adresses", () => {
   it("construit l'adresse d'un chapitre", () => {
     assert.equal(adresseChapitre("abc", 4), "/livres/abc/lire/4");
-  });
-
-  it("encode l'adresse de retour de la connexion", () => {
-    assert.equal(
-      adresseConnexion("/livres/abc/lire/4"),
-      "/connexion?suivant=%2Flivres%2Fabc%2Flire%2F4",
-    );
   });
 });
