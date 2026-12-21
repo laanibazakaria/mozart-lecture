@@ -1,6 +1,6 @@
 // Vérifie qu'une réponse de la passerelle a la forme du contrat avant de l'afficher.
 // Module pur, testé par node --test.
-import type { Chapitre, ChapitreTexte, Livre, Page } from "./types.ts";
+import type { Chapitre, ChapitreTexte, Livre, Page, Session, Utilisateur } from "./types.ts";
 
 type Objet = Record<string, unknown>;
 
@@ -79,4 +79,25 @@ export function estListe<T>(
   estElement: (element: unknown) => element is T,
 ): valeur is T[] {
   return Array.isArray(valeur) && valeur.every(estElement);
+}
+
+export function estUtilisateur(valeur: unknown): valeur is Utilisateur {
+  if (!estObjet(valeur)) return false;
+  return (
+    estTexte(valeur.id) &&
+    estTexte(valeur.email) &&
+    estTexte(valeur.nom) &&
+    (valeur.role === "etudiant" || valeur.role === "enseignant")
+  );
+}
+
+/** Session de la connexion : un jeton non vide, une durée en secondes, l'utilisateur. */
+export function estSession(valeur: unknown): valeur is Session {
+  if (!estObjet(valeur)) return false;
+  return (
+    estTexte(valeur.jeton) &&
+    valeur.jeton.length > 0 &&
+    estEntierPositif(valeur.expireDans) &&
+    estUtilisateur(valeur.utilisateur)
+  );
 }

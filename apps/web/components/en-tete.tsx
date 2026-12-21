@@ -1,5 +1,8 @@
 import { LienNavigation } from "@/components/lien-navigation";
 import { Marque, Signet } from "@/components/marque";
+import { ID_FORMULAIRE_DECONNEXION, MenuUtilisateur } from "@/components/session/menu-utilisateur";
+import { utilisateurCourant } from "@/lib/api/client";
+import { seDeconnecter } from "@/lib/session/actions";
 
 // En-tête commun, composé comme une page de titre : le nom, la navigation, puis un
 // double filet d'où pend le signet orange.
@@ -7,8 +10,15 @@ import { Marque, Signet } from "@/components/marque";
 // les marges latérales restent celles du contenu (16 px), même à 320 px.
 /** Les fiches et le lecteur font partie du catalogue. */
 const SECTION_CATALOGUE = ["/livres"] as const;
+/** L'inscription fait partie de la section « Connexion ». */
+const SECTION_CONNEXION = ["/inscription"] as const;
 
-export function EnTete() {
+// Avec une session confirmée par /auth/moi (une fois par requête, sans décoder le jeton),
+// « Connexion » cède la place au nom et à son menu. Jeton refusé ou passerelle en panne :
+// utilisateurCourant() rend null et l'en-tête reste celui d'un visiteur, sans casser la page.
+export async function EnTete() {
+  const utilisateur = await utilisateurCourant();
+
   return (
     <header className="relative bg-background">
       <div className="relative mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -24,11 +34,20 @@ export function EnTete() {
                 </LienNavigation>
               </li>
               <li>
-                <LienNavigation href="/connexion">Connexion</LienNavigation>
+                {utilisateur ? (
+                  <MenuUtilisateur utilisateur={utilisateur} />
+                ) : (
+                  <LienNavigation href="/connexion" section={SECTION_CONNEXION}>
+                    Connexion
+                  </LienNavigation>
+                )}
               </li>
             </ul>
           </nav>
         </div>
+        {/* Formulaire de déconnexion, hors du portail du menu : il reste monté quand le menu
+            se ferme. Le bouton « Se déconnecter » du menu le soumet (attribut form). */}
+        {utilisateur && <form id={ID_FORMULAIRE_DECONNEXION} action={seDeconnecter} hidden />}
         <Signet className="absolute top-full left-[1.375rem] z-10 sm:left-[1.875rem] lg:left-[2.375rem]" />
       </div>
       {/* Double filet : un trait d'encre, puis un trait fin. */}

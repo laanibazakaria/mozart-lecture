@@ -590,6 +590,40 @@
   --tw-ring-shadow: 0 0 #0000;
 }
 
+/*
+ * Menu de l'utilisateur (F3, components/session/menu-utilisateur.tsx) : une petite fiche,
+ * comme un état : filet d'encre de 2 px en haut, filet fin autour, rayon de panneau (8 px),
+ * pas d'ombre (seules les couvertures en ont). Un fondu de 150 ms, sans zoom ni glissement
+ * (section 9). Hors de tout @layer, ces règles l'emportent sur les utilitaires du
+ * DropdownMenu de shadcn, qui reste composé, jamais réécrit.
+ */
+.menu-utilisateur[data-slot="dropdown-menu-content"] {
+  width: 16rem;
+  min-width: 16rem;
+  padding: 0.25rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  border-top: 2px solid color-mix(in oklch, var(--foreground) 85%, transparent);
+  box-shadow: none;
+  --tw-enter-scale: 1;
+  --tw-exit-scale: 1;
+  --tw-enter-translate-x: 0;
+  --tw-enter-translate-y: 0;
+  --tw-exit-translate-x: 0;
+  --tw-exit-translate-y: 0;
+  animation-duration: 150ms;
+  animation-timing-function: ease-out;
+}
+@media (prefers-color-scheme: dark) {
+  .menu-utilisateur[data-slot="dropdown-menu-content"] {
+    border-top-color: color-mix(in oklch, var(--foreground) 60%, transparent);
+  }
+}
+/* Le contour de focus d'un élément reste dans le panneau. */
+.menu-utilisateur [data-slot="dropdown-menu-item"]:focus-visible {
+  outline-offset: -2px;
+}
+
 /* Transitions de vue : les clics passent, même pendant une animation. */
 ::view-transition {
   pointer-events: none;
@@ -627,5 +661,61 @@
   ::view-transition-group(*) {
     animation-duration: 0s !important;
     animation-delay: 0s !important;
+  }
+}
+
+/*
+ * Connexion et inscription (F3) : une page de garde, pas une carte. Une seule colonne de
+ * 28 rem, alignée à gauche comme les états et la page 404 (même conteneur, même marge
+ * haute : components/session/page-session.tsx) : titre, phrase, filet d'encre, formulaire,
+ * sortie.
+ */
+@layer components {
+  .page-session-formulaire {
+    margin-top: 2rem;
+    border-top: 2px solid color-mix(in oklch, var(--foreground) 85%, transparent);
+    padding-top: 1.5rem;
+  }
+  .page-session-sortie {
+    margin-top: 2rem;
+    border-top: 1px solid var(--border);
+    padding-top: 1.25rem;
+  }
+  @media (prefers-color-scheme: dark) {
+    .page-session-formulaire {
+      border-top-color: color-mix(in oklch, var(--foreground) 60%, transparent);
+    }
+  }
+
+  /* Champ : libellé visible, puis le champ, son erreur et son aide. */
+  .champ + .champ {
+    margin-top: 1.25rem;
+  }
+  .champ-erreur {
+    margin-top: 0.5rem;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    font-weight: 500;
+    color: var(--destructive);
+  }
+  .champ-aide {
+    margin-top: 0.375rem;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--muted-foreground);
+  }
+  /* Remplissage automatique : la feuille et l'encre de la charte, pas le bleu du navigateur. */
+  .champ input:autofill {
+    box-shadow: inset 0 0 0 100vmax var(--card);
+    -webkit-text-fill-color: var(--foreground);
+    caret-color: var(--foreground);
+  }
+
+  /* Erreur de tout le formulaire, juste sous le filet d'encre (pas de second filet épais) :
+     un titre en rouge brique, une phrase, puis un filet fin avant les champs. */
+  .erreur-formulaire {
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1.25rem;
   }
 }

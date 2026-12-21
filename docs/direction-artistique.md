@@ -81,7 +81,9 @@ Jetons dans `app/globals.css`, en OKLCH ; contrastes vérifiés par `tests/theme
   contenu, plutôt que d'être comprimée. Cibles tactiles de 44 px de haut en mobile.
 - **Lien actif** : la page courante (`aria-current="page"`) et la **section courante**
   (`aria-current="true"`) ont le même repère : encre pleine, graisse plus forte, trait
-  orange. « Catalogue » est la section courante sur `/livres/*` (fiche et lecteur).
+  orange. « Catalogue » est la section courante sur `/livres/*` (fiche et lecteur) ;
+  « Connexion », sur `/inscription` (F3). Connecté, « Connexion » cède la place au nom et à
+  son menu (section 13).
 - **Sous 640 px**, l'en-tête de page se compacte (titre à 2 rem, description masquée, espaces
   resserrés) : la première couverture paraît au premier écran. Le `label` du champ reste.
 - Pied de page : un colophon, avec le double filet inversé.
@@ -244,13 +246,112 @@ son titre et de son auteur (`lib/couverture.ts`, `components/couverture-livre.ts
   Chaque bloc fait **64 px de haut au moins** (94 px mesurés) ; `rel="prev"` et
   `rel="next"`, fondu enchaîné (section 9). Un filet vertical ne sépare que deux liens. Au dernier chapitre,
   « *Fin du livre* », en italique, et « Revenir à la fiche ».
-- **États** : sans session (401), l'ouverture du chapitre reste et le texte laisse place à
-  « Connectez-vous pour lire ce chapitre », avec « Se connecter » (vers
-  `/connexion?suivant=…`, qui viendra en F3) et « Revenir à la fiche » ; ni redirection, ni
-  barre, ni navigation de fin. Livre inconnu, mal formé ou brouillon, numéro mal formé
+- **États** : sans cookie de session, `proxy.ts` renvoie vers `/connexion?suivant=…` avant
+  la page (F3). Avec un cookie que la passerelle refuse (401 : jeton expiré, clé
+  renouvelée), l'ouverture du chapitre reste et le texte laisse place à « Connectez-vous
+  pour lire ce chapitre », avec « Se connecter » (vers `/connexion?suivant=…`) et
+  « Revenir à la fiche » ; ni redirection, ni barre, ni navigation de fin. Livre inconnu, mal formé ou brouillon, numéro mal formé
   (`abc`, `0`, `01`) ou absent de la table → « Ce chapitre est introuvable », en vrai 404.
   Livre ou table injoignables → l'état tient lieu de page (h1), avec la référence. Texte
   injoignable → l'ouverture reste, l'état remplace le texte. Chargement : la page attend le
   livre et sa table, puis le texte arrive dans un `Suspense`, avec un squelette de deux
   paragraphes.
 - **Titre du document** : « titre du chapitre — titre du livre · MOZART Lecture ».
+
+## 13. Connexion, inscription et formulaires (F3)
+
+### Pages de session : une page de garde, pas une carte
+
+- **Composition** (`components/session/page-session.tsx`) : **une seule colonne de 28 rem,
+  alignée à gauche, à toutes les largeurs**, comme les états et la page 404 : le titre
+  (Newsreader 500, 2 rem, puis 3 rem dès 640 px, comme « Catalogue »), sans sur-titre ; une
+  phrase en Instrument Sans, encre douce ; le formulaire, qui s'ouvre sur le **filet
+  d'encre de 2 px** des états ; puis la sortie vers l'autre page (« Pas encore de
+  compte ? Créer un compte », « Déjà un compte ? Se connecter »), sous un filet fin. Ni
+  fond de carte, ni ombre, ni centrage, ni seconde colonne (une colonne vide à 1 440 px
+  déséquilibrait la page).
+- **Marge haute** : le conteneur et la marge du catalogue (2,5 rem en mobile, 4 rem
+  au-dessus) ; à 360 px, 12 px d'air entre la queue du signet et le titre, comme au
+  catalogue et au lecteur (mesuré).
+- **Phrase de contexte**, tirée du seul `suivant` (aucun appel) : vers un chapitre,
+  « Connectez-vous pour reprendre votre lecture. » ; sinon, « Connectez-vous pour lire le
+  texte des chapitres. » (et leurs équivalents pour l'inscription).
+- Titres : « Se connecter », « Créer un compte » ; titres de document « Connexion »,
+  « Inscription ».
+
+### Champs
+
+- **Libellé** toujours visible, au-dessus : Instrument Sans 500, 15 px, encre. Jamais de
+  libellé remplacé par un texte indicatif (`placeholder`).
+- **Champ** : 44 px de haut partout, texte de 16 px (pas de zoom sur iOS), rayon de 6 px
+  (contrôle), bord `--input` (3:1), fond `--card` (la feuille, posée sur le papier). Le
+  `Input` de shadcn est composé (`classeChamp`), jamais réécrit. Focus : le contour plein de
+  la section 3, sans l'anneau atténué de shadcn. Remplissage automatique : la feuille et
+  l'encre de la charte, pas le bleu du navigateur.
+- **Aide** sous le champ, 14 px, encre douce (« 8 caractères au moins. »), reliée par
+  `aria-describedby`. **L'erreur remplace l'aide** : elle dit déjà ce qu'il faut faire.
+- **`autocomplete`** : `name`, `email`, `current-password` (connexion), `new-password`
+  (inscription). Contraintes HTML déclarées (`type="email"`, `required`, `minLength`) ; le
+  formulaire porte `noValidate` : les messages viennent du serveur, dans le ton du site,
+  reliés au champ, avec le focus géré (ci-dessous).
+- **Mot de passe** : un bouton texte « Afficher » / « Masquer » dans le champ, à droite
+  (`aria-controls`, nom accessible « Afficher le mot de passe »), cible de 44 px ; pas
+  d'icône d'œil. Il redevient masqué à chaque envoi.
+
+### Erreurs
+
+- **Erreur d'un champ** : sous le champ, 15 px, graisse 500, `--destructive` (rouge brique,
+  4,5:1 au moins, testé) ; le champ reçoit `aria-invalid` et un bord `--destructive`. La
+  couleur ne porte jamais seule l'information : le message est écrit. Le rouge n'est pas
+  l'orange : l'orange reste le signet.
+- **Erreur du formulaire** (401, 400 de la passerelle, panne) : juste sous le filet d'encre,
+  sans second filet épais : un titre en rouge brique, une phrase en encre douce, la
+  référence (`x-request-id`) pour une panne seulement, puis un filet fin avant les champs.
+- **Focus après l'envoi** : le premier champ en erreur, dans l'ordre du formulaire ; à
+  défaut, le **titre** de l'erreur du formulaire (`tabIndex={-1}`, `w-fit`), le contour
+  resserré au texte, comme le titre d'un état (section 7), jamais tout le bloc.
+- **Textes** : 401, « L’adresse ou le mot de passe est incorrect. » (aucun champ désigné) ;
+  409, « Un compte existe déjà avec cette adresse. Se connecter » (lien qui garde
+  `suivant`) ; 400 de la passerelle, « Certains champs n’ont pas été acceptés. » ; champs,
+  « Indiquez votre nom. », « Saisissez une adresse électronique valide, par exemple
+  nom@exemple.fr. », « Le mot de passe doit compter 8 caractères au moins. ». L'interface ne
+  valide que ce qu'imposent le contrat et le PRD ; la passerelle juge du reste.
+- **Valeurs gardées** après une erreur : le nom et l'adresse ; **jamais le mot de passe**.
+
+### Envoi
+
+- Bouton pétrole de 44 px, pleine largeur en mobile, largeur naturelle au-dessus ; pendant
+  l'envoi : « Connexion en cours… », « Création du compte… », `aria-disabled`, un second
+  clic ignoré, et la même phrase dans une zone `role="status"`. Pas de spinner.
+
+### En-tête connecté et menu de l'utilisateur
+
+- **Sans session**, l'en-tête reste celui d'un visiteur : « Catalogue », « Connexion ».
+  Avec une session confirmée par `/auth/moi`, « Connexion » cède la place au **nom**, suivi
+  d'un chevron de 16 px qui se retourne à l'ouverture : même style qu'un lien de
+  navigation (encre douce, encre pleine au survol ou menu ouvert, 40 px de haut, 44 en
+  mobile), ellipse à 14 rem (11 rem sous 640 px). Ni avatar ni pastille d'initiales. Un
+  lecteur d'écran entend « Compte : nom ». Jeton refusé ou passerelle en panne :
+  l'en-tête redevient celui d'un visiteur, la page s'affiche.
+- **Section courante** : sur `/demandes` (et `/enseignant/*` pour un enseignant), le
+  déclencheur porte `aria-current="true"` et le repère de la section 5 (encre, graisse,
+  trait orange).
+- **Mobile** : le nom prend place sur la seconde ligne, après « Catalogue », au même écart.
+- **Panneau** (`components/session/menu-utilisateur.tsx`, règles hors `@layer` dans
+  `globals.css`) : une petite fiche de 16 rem, sur la feuille (`--popover`) ; filet d'encre
+  de 2 px en haut, filet fin autour, rayon de panneau (8 px), **aucune ombre**. Il **pend
+  sous le double filet** de l'en-tête (2 px d'air), comme le signet, sans le recouvrir ;
+  aligné sur la marge droite du contenu au-dessus de 640 px, et à 16 px au moins des bords
+  de l'écran en mobile. Un fondu de 150 ms, sans zoom ni glissement ; rien en mouvement
+  réduit.
+- **Contenu** : en tête, le nom (Newsreader 1,125 rem), l'adresse (14 px, encre douce) et,
+  pour un enseignant, « Enseignant » en capitales (une métadonnée) ; un filet fin ;
+  « Mes demandes », « Espace enseignant » (enseignant seulement) ; un filet fin ;
+  « Se déconnecter », en encre, pas en rouge (on ne détruit rien). Chaque élément : 44 px,
+  15 px ; survol et focus sur `--accent`, contour de focus à l'intérieur du panneau ; la page
+  courante : `aria-current="page"`, graisse plus forte et un trait orange à gauche.
+- **Clavier** (Radix) : Entrée, Espace ou flèche bas ouvrent le menu et donnent le focus au
+  premier élément ; flèches haut et bas ; Échap ferme et rend le focus au déclencheur.
+- **Déconnexion** : « Se déconnecter » est un bouton qui soumet le formulaire de
+  déconnexion de l'en-tête (attribut `form`), placé hors du portail du menu ; jamais un
+  lien, que le préchargement suivrait. Elle supprime le cookie et mène à l'accueil.

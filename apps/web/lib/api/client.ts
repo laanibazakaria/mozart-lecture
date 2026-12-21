@@ -5,8 +5,26 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { appelerJson, type EntreeJournal } from "@/lib/api/http";
-import type { Chapitre, ChapitreTexte, CriteresLivres, Livre, Page } from "@/lib/api/types";
-import { estChapitre, estChapitreTexteDe, estListe, estLivre, estPage } from "@/lib/api/validation";
+import type {
+  Chapitre,
+  ChapitreTexte,
+  CriteresLivres,
+  Livre,
+  Page,
+  Session,
+  Utilisateur,
+} from "@/lib/api/types";
+import {
+  estChapitre,
+  estChapitreTexteDe,
+  estListe,
+  estLivre,
+  estPage,
+  estSession,
+  estUtilisateur,
+} from "@/lib/api/validation";
+import { estErreurApi } from "@/lib/api/erreur-api";
+import { NOM_COOKIE_SESSION } from "@/lib/session/protection";
 
 /** Adresse de la passerelle ; variable serveur, jamais préfixée par NEXT_PUBLIC_. */
 const GATEWAY_URL = process.env.GATEWAY_URL ?? "http://localhost:8080";
@@ -16,8 +34,10 @@ export interface OptionsClient {
   requestId?: string;
 }
 
-/** Cookie de session, posé par la connexion (F3) ; le navigateur ne voit jamais le jeton. */
-const COOKIE_SESSION = "mozart_session";
+/** Jeton de la session, lu dans le cookie httpOnly ; il ne quitte jamais le serveur. */
+async function jetonSession(): Promise<string | undefined> {
+  return (await cookies()).get(NOM_COOKIE_SESSION)?.value || undefined;
+}
 
 /** Une ligne JSON par appel, avec son x-request-id et sa durée. */
 function journaliser(entree: EntreeJournal) {
@@ -87,7 +107,7 @@ export const listerChapitres = cache(async (id: string): Promise<Chapitre[]> => 
  * chapitre que celui demandé est hors contrat (ErreurApi « reponse-invalide »).
  */
 export const lireChapitre = cache(async (id: string, numero: number): Promise<ChapitreTexte> => {
-  const jeton = (await cookies()).get(COOKIE_SESSION)?.value;
+  const jeton = await jetonSession();
   const { donnees } = await appelerJson({
     base: GATEWAY_URL,
     chemin: `/api/v1/livres/${encodeURIComponent(id)}/chapitres/${numero}`,
@@ -96,4 +116,65 @@ export const lireChapitre = cache(async (id: string, numero: number): Promise<Ch
     journal: journaliser,
   });
   return donnees;
+});
+
+// Authentification. Les identifiants partent dans le corps d'un POST, que le journal ne
+// garde jamais ; le jeton de la Session ne sort pas du serveur (Server Action de connexion).
+
+/** POST /api/v1/auth/inscription : crée un compte étudiant ; 400 ou 409 en ErreurApi. */
+export async function inscrire(
+  corps: { email: string; motDePasse: string; nom: string },
+  options: OptionsClient = {},
+): Promise<Utilisateur> {
+  const { donnees } = await appelerJson({
+    base: GATEWAY_URL,
+    chemin: "/api/v1/auth/inscription",
+    methode: "POST",
+    corps,
+    requestId: options.requestId,
+    valider: estUtilisateur,
+    journal: journaliser,
+  });
+  return donnees;
+}
+
+/** POST /api/v1/auth/connexion : la Session (jeton, durée, utilisateur) ; 400 ou 401 en ErreurApi. */
+export async function connecter(
+  corps: { email: string; motDePasse: string },
+  options: OptionsClient = {},
+): Promise<Session> {
+  const { donnees } = await appelerJson({
+    base: GATEWAY_URL,
+    chemin: "/api/v1/auth/connexion",
+    methode: "POST",
+    corps,
+    requestId: options.requestId,
+    valider: estSession,
+    journal: journaliser,
+  });
+  return donnees;
+}
+
+/**
+ * GET /api/v1/auth/moi : l'utilisateur de la session, une fois par requête (cache de React).
+ * Le jeton n'est jamais décodé ici : la passerelle seule en juge. Sans cookie, aucun appel.
+ * Jeton refusé (401) ou passerelle en panne : null, et la page reste affichée sans session
+ * (l'appel est journalisé par appelerJson).
+ */
+export const utilisateurCourant = cache(async (): Promise<Utilisateur | null> => {
+  const jeton = await jetonSession();
+  if (!jeton) return null;
+  try {
+    const { donnees } = await appelerJson({
+      base: GATEWAY_URL,
+      chemin: "/api/v1/auth/moi",
+      jeton,
+      valider: estUtilisateur,
+      journal: journaliser,
+    });
+    return donnees;
+  } catch (erreur) {
+    if (estErreurApi(erreur)) return null;
+    throw erreur;
+  }
 });
