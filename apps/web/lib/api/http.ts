@@ -50,6 +50,8 @@ export interface OptionsAppel<T> {
   requestId?: string;
   /** Jeton de session, lu dans le cookie par l'appelant (à partir de F3). */
   jeton?: string;
+  /** En-têtes propres à la route (Idempotency-Key d'une demande, F4) : envoyés, jamais journalisés. */
+  entetes?: Readonly<Record<string, string>>;
   delaiMs?: number;
   /** Vérifie que le corps a la forme du contrat ; sinon, ErreurApi « reponse-invalide ». */
   valider: (donnees: unknown) => donnees is T;
@@ -75,6 +77,7 @@ export async function appelerJson<T>(options: OptionsAppel<T>): Promise<ReponseJ
   if (options.parametres) url.search = options.parametres.toString();
 
   const entetes = new Headers({ accept: "application/json", "x-request-id": requestId });
+  for (const [nom, valeur] of Object.entries(options.entetes ?? {})) entetes.set(nom, valeur);
   if (options.jeton) entetes.set("authorization", `Bearer ${options.jeton}`);
   const methode = options.methode ?? "GET";
   const corps = options.corps === undefined ? undefined : JSON.stringify(options.corps);

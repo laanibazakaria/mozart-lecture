@@ -559,3 +559,241 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
 
 - `feat/f3-authentification` vers `main` : la session et les pages (lot 1), l'en-tête, le
   menu et la déconnexion (lot 2), les corrections de la revue et ce journal.
+
+
+## Jalon F4 — Les demandes et l'audio
+
+- Date : 21 décembre 2026, début à 21 h 53
+- Durée : environ 1 h 30, sur 1 jour, de 21 h 53 à 23 h 23 (lots 1 et 2, retouches et revue)
+- Pilote : Zakaria Laaniba
+- Reviewer : revue indépendante de tout F4 avant la PR (session Claude Code distincte)
+- Agent utilisé : Claude Code 2.1.353 (modèle Claude Opus 5.5)
+- Branche : feat/f4-demandes-audio, créée depuis `main` à `8bbe4c7` (fusion de F3, PR #7)
+- Prompt : `docs/META_PROMPT.md`, puis le prompt F4 de `docs/prompts-jalons.md`, avec nos
+  précisions :
+  - le professeur d'abord : son prompt, `AGENTS.md`, le skill et les contrats priment sur
+    nos précisions et sur la charte ; tout écart est signalé ; une table de conformité à
+    chaque point de contrôle et à la fin ;
+  - `Idempotency-Key` (`crypto.randomUUID()`) créée côté serveur au rendu du formulaire,
+    dans un champ caché, jamais au clic ; état d'envoi sur le bouton ;
+  - Server Action : `livreId` (UUID), `chapitre` (entier ≥ 1) et `type` (`RESUME` ou
+    `AUDIO`) validés avant l'appel ; erreurs dans la charte ; `redirect()` hors des `try` ;
+  - `/demandes` : chaque livre lu une seule fois par requête (sans doublon, en parallèle),
+    livre introuvable sans casser la page ; `router.refresh()` toutes les 2 s, seulement
+    tant qu'une demande est en attente ou en cours, suspendu quand l'onglet est caché ;
+    `aria-live` pour les seuls changements de statut ; pas de relecture de tous les
+    résultats à chaque rafraîchissement ;
+  - échec : le champ `erreur` affiché ;
+  - `/medias/[id]` : `mediaId` de 24 caractères hexadécimaux (sinon 404), jeton du cookie,
+    `Range` relayé, statut et en-têtes du skill, corps en flux, 401 sans session ; avance
+    et retour dans l'audio (EF-06) ;
+  - design : charte prolongée (boutons de demande, registre `/demandes`, badges de statut
+    jamais portés par la couleur seule ni en orange, résumé composé comme un texte de
+    lecture, lecteur audio natif cadré en clair et en sombre) ;
+  - lot 1 (accès à l'API, boutons, `/demandes` et rafraîchissement), lot 2 (résumé,
+    `/medias/[id]`, lecteur audio, échec), revue indépendante, PR ; passerelle simulée
+    isolée (port 8081, sans `.env`), compte d'essai au mot de passe aléatoire jamais
+    affiché ; à chaque point de contrôle : lint, `tsc`, build, tests, captures en clair et
+    en sombre à 360 et 1 440 px, critique de designer, charte et journal, message de
+    commit, arrêt ;
+  - rien de F5 ni au-delà.
+- Plan de l'agent : rendu le 21 décembre, accepté avec ces décisions :
+  - boutons de demande sous l'ouverture du chapitre, avant le texte (on résume ou on
+    écoute au lieu de lire) ; deux formulaires, une clé chacun ;
+  - après l'envoi, `/demandes?nouvelle=<id>` : la demande envoyée reçoit
+    `aria-current="true"` et le focus, avec un repère en encre (pas en orange) ;
+  - **pas de mémoire serveur des résultats** : le skill impose `cache: 'no-store'` ; les
+    résultats sont relus à chaque rafraîchissement, qui s'arrête dès qu'aucune demande
+    n'est active ;
+  - résumé affiché en entier ; audio en `preload="metadata"` ;
+  - **écart résolu, le professeur prime** : le skill réserve `--mise-en-avant` aux
+    « badges, statuts », alors que la charte réservait l'orange à « où l'on est ». Le badge
+    « En cours » est donc plein orange, avec un texte d'encre très sombre (4,5:1 au moins,
+    testé), jamais de texte orange sur le papier ; les autres statuts : filet (en attente),
+    plein pétrole (terminée), rouge brique (échec). La charte est mise à jour : l'orange
+    marque « où l'on est » et « ce qui est en cours » ;
+  - échec démontré par une requête directe à la passerelle d'essai, jeton jamais affiché
+    (la passerelle simulée ne fait échouer qu'un chapitre inexistant, que l'interface
+    n'envoie pas).
+
+### Lot 1 · accès à l'API, boutons de demande, `/demandes` et suivi (21 décembre)
+
+- Fait :
+  - `lib/api` : option `entetes` dans `appelerJson` (Idempotency-Key, jamais journalisée) ;
+    `CorpsRequete` ; `estRequete`, `estIdMongo`, `estTypeRequete`, `estStatutRequete` ;
+    `creerRequete` (jeton du cookie, clé dans l'en-tête), `listerRequetes` ;
+  - `lib/demandes/formulaire.ts` (champs cachés revalidés : UUID, chapitre entier ≥ 1 sans
+    zéro de tête, type, clé UUID ; erreurs 401, 400, panne), `lib/demandes/actions.ts`
+    (Server Action `demander`, `redirect()` hors du `try`), `lib/demandes/statut.ts`
+    (libellés, demandes actives, livres sans doublon, tri, annonces, date),
+    `lib/demandes/charge.ts` (la liste, puis chaque livre une fois, en parallèle) ;
+  - `components/demandes/` : les deux formulaires (une clé chacun), le registre, le badge,
+    le suivi (`router.refresh()`, annonces, focus), les états ; `app/demandes/page.tsx`
+    et `loading.tsx` ; la section 14 de la charte, et les sections 1 et 3 (orange).
+- Autres jalons touchés (signalés) : `lib/api/http.ts` (F1, option `entetes`) ; la page du
+  lecteur (F2, les demandes sous l'ouverture) ; `lib/livre-charge.ts` (F2, `resultat`
+  exporté) ; `lib/session/formulaires.ts` (F3, `erreurDePanne` exportée de nouveau, pour
+  les pannes d'une demande). Aucun service, contrat, script, skill ni version touché ;
+  aucune dépendance ajoutée.
+- Corrigé sur les captures : à 360 px, les deux boutons s'empilaient avec des largeurs
+  inégales (bord en dents de scie) ; ils ont désormais la même largeur (177 px mesurés),
+  et tiennent sur une ligne dès 480 px.
+- Vérifications : lint (code 0), `tsc --noEmit` (sans erreur), build ; `npm test` 181 sur
+  181 (19 nouveaux dans `tests/demandes.test.mjs`, 1 pour les badges dans
+  `tests/theme.test.mjs`). Sur le build de production (3000) et la passerelle simulée
+  isolée (8081, sans `.env`, traitement de 3 s), derrière un relais d'essai hors dépôt
+  (8082), avec un compte étudiant aux identifiants aléatoires jamais affichés : 25
+  vérifications sur 25 dans Chrome sans tête, dont :
+  - boutons sous l'ouverture, avant le texte, `lang="fr"` ; deux clés UUID distinctes,
+    nouvelles à chaque affichage ;
+  - résumé : `/demandes?nouvelle=<id>`, `aria-current`, focus sur son titre ;
+    « en_attente → en_cours → termine » sans recharger ; annonces « … : en cours. » puis
+    « … : terminée. » ; un seul POST ;
+  - double clic réel (deux pressions de souris) sur « Écouter ce chapitre » : une seule
+    demande d'audio dans la liste ; la passerelle n'a vu qu'un POST (202) ; même clé
+    envoyée deux fois directement : 202 puis 200, même demande ;
+  - suivi arrêté une fois tout terminé (aucun GET en 5 s) ; onglet caché : aucun
+    rafraîchissement ; retour : rafraîchissement immédiat ;
+  - échec par une requête directe (chapitre 99, jeton jamais affiché) : badge « Échec » ;
+  - champ caché falsifié : erreur, focus, aucun POST ; cookie refusé : pas de bouton, et
+    `/demandes` invite à se connecter ;
+  - journal du serveur Next.js : ni jeton, ni `Bearer`, ni clé d'idempotence.
+- Captures (12, dans le scratchpad `f4-lot1\`) : boutons de demande, `/demandes` avec les
+  quatre statuts, état vide ; clair et sombre, 360 et 1 440 px. Pour les quatre statuts à
+  la fois, la passerelle traitait en 90 s et le relais d'essai figeait une demande « en
+  attente » (la passerelle simulée la fait passer en cours après 500 ms) ; les trois
+  autres statuts sont réels.
+- Reste fragile : les dates sont rendues dans un fuseau supposé (`Africa/Casablanca`) ;
+  une demande créée ailleurs (autre onglet) n'apparaît qu'au prochain rendu si aucune
+  n'est active ; si la passerelle tombe pendant le suivi, l'état d'erreur remplace le
+  registre et le suivi s'arrête (« Réessayer ») ; l'annonce `aria-live` reste à écouter
+  avec NVDA (F6).
+- Processus arrêtés à la fin du lot : passerelles simulées, relais, `next start`, Chrome
+  sans tête ; identifiants d'essai disparus avec la passerelle (en mémoire).
+- Retouches demandées au point de contrôle :
+  - badge « En cours » : le texte paraissait clair sur l'orange à taille réelle. Couleur
+    calculée dans le DOM du build de production : texte `rgb(42, 18, 6)` (#2A1206,
+    `--mise-en-avant-foreground`) sur `rgb(232, 116, 59)` en clair, 5,89:1 ; sur
+    `rgb(245, 139, 75)` en sombre, 7,31:1. Un agrandissement de la capture montre bien
+    un texte d'encre : l'impression venait du lissage d'un texte de 13 px sur l'orange.
+    Couleur inchangée ; le test du thème la vérifie déjà dans les deux thèmes ;
+  - heures : « 22 h 24 », le « h » en minuscule. `dateDemande()` rend désormais le jour
+    et l'heure séparément ; l'heure porte `normal-case` et échappe aux capitales.
+  - Vérifications après retouche : lint, `tsc --noEmit`, build ; `npm test` 181 sur 181 ;
+    captures `demandes-statuts-*` refaites (clair et sombre, 360 et 1 440 px). Texte
+    relevé dans le DOM : « 21 DÉC. · 22 h 40 ».
+
+### Lot 2 · résumé, `/medias/[id]`, lecteur audio et échec (21 décembre)
+
+- Fait :
+  - `lib/api` : `estResultatDe(requete)` (le résultat de cette demande-là : identifiant,
+    demande, livre, chapitre, type ; `texte` pour un résumé, `mediaId` de 24 caractères
+    hexadécimaux pour un audio) ; `lireResultat` (`cache: 'no-store'`, pas de mémoire
+    serveur) ; `GATEWAY_URL` exportée pour la route ;
+  - `lib/demandes/charge.ts` : `chargerResultatsDe`, en parallèle avec les livres ;
+  - `lib/medias/relais.ts` (module pur, testé) et `app/medias/[id]/route.ts` : identifiant
+    mal formé → 404 sans appel ; sans cookie → 401 sans appel (Problem Details) ; jeton et
+    `Range` (de forme `bytes=…`) relayés ; statut et en-têtes `content-type`,
+    `content-range`, `accept-ranges` (et `x-request-id`) renvoyés, aucun autre ; corps
+    **en flux** (`new Response(amont.body)`, jamais lu en mémoire) ; délai de 5 s sur les
+    seuls en-têtes ; signal du navigateur relayé (un saut annule l'ancien flux) ; une ligne
+    de journal par relais, avec la plage et le statut, sans jeton ;
+  - `components/demandes/resultat-demande.tsx` : le résumé, le lecteur `<audio controls
+    preload="metadata">`, la raison d'un échec, un résultat illisible ; le registre et la
+    page les branchent ;
+  - badges de statut en graisse 600 (demande du point de contrôle) ; charte, section 14.
+- Autres jalons touchés : aucun en dehors de F4 (seul `lib/api/client.ts` exporte
+  désormais `GATEWAY_URL`). Aucun service, contrat, script, skill ni version touché ;
+  aucune dépendance ajoutée.
+- **Écart à signaler (le cadre contre le skill)** : le skill demande de renvoyer
+  `content-length`. Next.js 16.5 le retire de toute réponse d'un Route Handler
+  (`node_modules/next/dist/server/send-response.js`, liste `FORBIDDEN_HEADERS` :
+  `content-length`, `content-encoding`, `transfer-encoding`, parce que `fetch` peut avoir
+  décompressé le corps). Le relais le pose bien sur sa `Response` (test unitaire), mais le
+  navigateur reçoit `transfer-encoding: chunked`. Conséquences mesurées : aucune sur
+  l'écoute, l'avance ni le retour (le navigateur connaît la taille par `content-range`, et
+  une réponse 206 la porte toujours) ; sans `Range`, la taille totale n'est pas annoncée
+  d'avance. Rien n'a été contourné (ni écriture directe dans la réponse Node, ni
+  modification de Next.js). Corrections possibles, à décider : accepter l'écart et le noter
+  dans le skill ; ou servir l'audio par une réécriture de `next.config.ts` vers la
+  passerelle, qui ne pourrait plus ajouter le jeton du cookie (donc non conforme).
+- Vérifications : lint (code 0), `tsc --noEmit` (sans erreur), build (`ƒ /medias/[id]`) ;
+  `npm test` 194 sur 194 (13 nouveaux dans `tests/medias.test.mjs`). Sur le build de
+  production (3000) et la passerelle simulée isolée (8081, sans `.env`, traitement de 3 s),
+  compte étudiant aux identifiants aléatoires jamais affichés, 26 vérifications sur 26
+  dans Chrome sans tête et par `fetch` :
+  - démonstration du professeur : « Résumer ce chapitre » → `en_attente → en_cours →
+    termine` → le résumé affiché (Newsreader, `lang` du livre), lu par
+    `GET /api/v1/resultats/{id}` ; double clic réel sur « Écouter ce chapitre » → une
+    seule demande d'audio (la passerelle n'a vu qu'un POST, 202) → « Terminée » → lecteur
+    `<audio controls preload="metadata" src="/medias/{mediaId}">` ; même clé envoyée deux
+    fois directement : 202 puis 200, même demande ;
+  - écoute : durée connue avant la lecture (6,80 s) ; la position avance (0,32 s) ; avance
+    à 75 % (5,39 s), retour à 20 % (1,66 s), aucune erreur du lecteur ; le navigateur a lu
+    le fichier par `Range: bytes=0-` (206) ;
+  - route en direct : sans `Range`, 200 et les 108 844 octets en flux ;
+    `bytes=0-1023` → 206, `content-range: bytes 0-1023/108844` ; avance `bytes=54422-` →
+    206, `bytes 54422-108843/108844` ; plage impossible → 416, `bytes */108844` ; sans
+    session → 401 (Problem Details, pas de redirection) ; identifiants mal formés → 404 ;
+    média inconnu → 404 relayé ; ni `set-cookie` ni en-tête interne relayé ;
+  - échec par une requête directe (chapitre 99, jeton jamais affiché) : `en_attente →
+    en_cours → echec`, « Raison : Chapitre introuvable. » ;
+  - plus aucune relecture des résultats une fois tout terminé ; journal du serveur
+    Next.js sans jeton ni `Bearer` ;
+  - recette du lot 1 relancée sur ce build : 25 sur 25.
+- Corrigé pendant la recette (outils d'essai, pas l'application) : la taille du fichier
+  est lue dans `content-range` (voir l'écart) ; le Chrome sans tête met environ 1 s à
+  ouvrir sa sortie audio avant que la position n'avance.
+- Captures (4, dans le scratchpad `f4-lot2\`) : un résumé terminé, un audio terminé, un
+  échec, sur une même page ; clair et sombre, 360 et 1 440 px ; colonne des résultats de
+  328 et 560 px, `color-scheme` du lecteur clair puis sombre, badges en 600, aucun
+  défilement horizontal (mesurés).
+- Reste fragile : l'écart `content-length` ; le fichier audio d'essai (108 Ko) est chargé
+  d'un coup, si bien que l'avance dans le navigateur ne produit pas de nouvelle requête
+  206 (elle est montrée par la route en direct) ; un long résumé allonge beaucoup le
+  registre (50 demandes au plus) ; les résultats sont relus toutes les 2 s tant qu'une
+  demande avance.
+- Processus arrêtés à la fin du lot : passerelle simulée, `next start`, Chrome sans tête ;
+  identifiants d'essai disparus avec la passerelle (en mémoire).
+
+### Revue indépendante de F4 (21 décembre)
+
+- Rien de bloquant ; corrigé :
+  - `lib/session/formulaires.ts` : l'ancien commentaire JSDoc d'`erreurDePanne`, en double,
+    supprimé ;
+  - **décision qui remplace une précision du plan** : le plan accepté disait « pas de
+    relecture de tous les résultats à chaque rafraîchissement » (section « Plan de
+    l'agent », point `/demandes`). Elle est remplacée par : « relire les résultats à chaque
+    rafraîchissement », imposé par `cache: 'no-store'` (skill), sans mémoire serveur ; ces
+    lectures cessent avec le suivi, dès qu'aucune demande n'est active ;
+  - EF-05 (changement visible en moins de 2 s) : `chargerResultatsDe` lance les lectures
+    sans les attendre ; chaque entrée terminée attend la sienne sous un `Suspense`
+    (« Chargement du résumé… » ou « Chargement de la version audio… » en attendant), et
+    la raison d'un échec, qui ne demande aucun appel, s'affiche tout de suite ;
+  - `relais.ts` : la réponse 499 (abandon du navigateur) porte le `x-request-id` ; tests
+    du délai dépassé (504, Problem Details, avant le délai de la passerelle muette) et de
+    l'abandon (499, sans corps) ;
+  - `tests/theme.test.mjs` : contraste non textuel (3:1, WCAG 1.4.11) du filet du badge
+    « En attente » (`currentColor`, donc `--muted-foreground`) sur le papier et la
+    feuille, dans les deux thèmes.
+- Vérifié avec un résultat lent (relais d'essai, 4 s par `GET /api/v1/resultats/{id}`,
+  build de production, passerelle simulée isolée) :
+  - premier affichage : badge à 382 ms, « Chargement du résumé… » au même instant, résumé
+    à 4,2 s, à sa place ;
+  - suivi (traitement de 12 s) : « Terminée » 0,9 à 1,3 s après la passerelle, sans les
+    4 s des résultats (avant ce changement, chaque rafraîchissement attendait tous les
+    résultats) ;
+  - **limite constatée** : un résultat plus lent que la période du suivi (2 s) est relancé
+    par chaque rafraîchissement et n'apparaît qu'une fois le suivi arrêté (ici 4,3 s après
+    « Terminée ») ; il ne repasse jamais par « Chargement… » une fois affiché. Avec la
+    passerelle simulée sans retard, il paraît au premier rendu ;
+  - recettes rejouées sur ce build : lot 1, 25 sur 25 ; lot 2, 26 sur 26.
+- Bouton Retour : revenir sur la page de lecture après un envoi peut réafficher le
+  formulaire avec la même clé (page restaurée du cache du navigateur) ; un nouvel envoi
+  renvoie alors la demande existante en 200, sans en créer une seconde, ce qui est conforme
+  au contrat (`Idempotency-Key`, même clé → même demande).
+- Pour F6 : vérifier l'audio sur Safari (lecture par `Range`, avance et retour, sans
+  `content-length` sur la réponse 200, voir l'écart du lot 2) ; seul Chrome a été essayé.
+- Vérifications : lint (code 0), `tsc --noEmit` (sans erreur), build ; `npm test` 197 sur
+  197. Processus arrêtés (passerelle, relais, `next start`, Chrome sans tête), ports 3000,
+  8081, 8082 et 9333 libres. Skills non touchés.

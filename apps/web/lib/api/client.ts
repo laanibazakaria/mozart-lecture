@@ -8,9 +8,12 @@ import { appelerJson, type EntreeJournal } from "@/lib/api/http";
 import type {
   Chapitre,
   ChapitreTexte,
+  CorpsRequete,
   CriteresLivres,
   Livre,
   Page,
+  Requete,
+  Resultat,
   Session,
   Utilisateur,
 } from "@/lib/api/types";
@@ -20,6 +23,8 @@ import {
   estListe,
   estLivre,
   estPage,
+  estRequete,
+  estResultatDe,
   estSession,
   estUtilisateur,
 } from "@/lib/api/validation";
@@ -27,7 +32,7 @@ import { estErreurApi } from "@/lib/api/erreur-api";
 import { NOM_COOKIE_SESSION } from "@/lib/session/protection";
 
 /** Adresse de la passerelle ; variable serveur, jamais préfixée par NEXT_PUBLIC_. */
-const GATEWAY_URL = process.env.GATEWAY_URL ?? "http://localhost:8080";
+export const GATEWAY_URL = process.env.GATEWAY_URL ?? "http://localhost:8080";
 
 export interface OptionsClient {
   /** x-request-id reçu, à propager ; un nouveau est créé sinon. */
@@ -178,3 +183,70 @@ export const utilisateurCourant = cache(async (): Promise<Utilisateur | null> =>
     throw erreur;
   }
 });
+
+// Demandes (F4). Elles sont personnelles : le jeton du cookie accompagne chaque appel, et la
+// passerelle répond 401 sans lui (ErreurApi « non-connecte »).
+
+/**
+ * POST /api/v1/requetes : demande le résumé ou l'audio d'un chapitre. La clé
+ * d'idempotence, créée au rendu du formulaire, part dans l'en-tête Idempotency-Key : la même
+ * clé renvoie la demande déjà enregistrée (200) au lieu d'en créer une autre (202).
+ */
+export async function creerRequete(
+  corps: CorpsRequete,
+  cle: string,
+  options: OptionsClient = {},
+): Promise<{ requete: Requete; statut: number }> {
+  const jeton = await jetonSession();
+  const { donnees, statut } = await appelerJson({
+    base: GATEWAY_URL,
+    chemin: "/api/v1/requetes",
+    methode: "POST",
+    corps,
+    entetes: { "idempotency-key": cle },
+    jeton,
+    requestId: options.requestId,
+    valider: estRequete,
+    journal: journaliser,
+  });
+  return { requete: donnees, statut };
+}
+
+const estListeRequetes = (donnees: unknown): donnees is Requete[] => estListe(donnees, estRequete);
+
+/** GET /api/v1/requetes : les 50 demandes les plus récentes de l'utilisateur. */
+export async function listerRequetes(options: OptionsClient = {}): Promise<Requete[]> {
+  const jeton = await jetonSession();
+  const { donnees } = await appelerJson({
+    base: GATEWAY_URL,
+    chemin: "/api/v1/requetes",
+    jeton,
+    requestId: options.requestId,
+    valider: estListeRequetes,
+    journal: journaliser,
+  });
+  return donnees;
+}
+
+/**
+ * GET /api/v1/resultats/{resultatId} : le résultat d'une demande terminée (le résumé, ou le
+ * mediaId de l'audio). Relu à chaque rendu (cache: 'no-store', sans mémoire serveur) ; le
+ * suivi de /demandes s'arrête dès qu'aucune demande n'est active, ce qui borne les lectures.
+ * Le résultat doit être celui de cette demande, sinon « reponse-invalide ».
+ */
+export async function lireResultat(
+  requete: Pick<Requete, "id" | "resultatId" | "livreId" | "chapitre" | "type">,
+  options: OptionsClient = {},
+): Promise<Resultat> {
+  if (!requete.resultatId) throw new Error("lireResultat : demande sans resultatId");
+  const jeton = await jetonSession();
+  const { donnees } = await appelerJson({
+    base: GATEWAY_URL,
+    chemin: `/api/v1/resultats/${encodeURIComponent(requete.resultatId)}`,
+    jeton,
+    requestId: options.requestId,
+    valider: estResultatDe(requete),
+    journal: journaliser,
+  });
+  return donnees;
+}

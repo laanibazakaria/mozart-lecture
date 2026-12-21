@@ -8,7 +8,8 @@ Le livre est un objet, et l'interface le traite comme tel : les filets, les marg
 couvertures et le signet structurent la page au lieu de la décorer. En clair, un papier
 chaud et une encre pétrole ; en sombre, « la lecture du soir » : une nuit d'encre et un
 texte couleur de papier sous la lampe. L'orange est le ruban du marque-page : il dit
-**où l'on est**, et rien d'autre.
+**où l'on est** et, depuis F4, **ce qui est en cours** (le badge « En cours » d'une
+demande, section 14), et rien d'autre.
 
 À éviter : sur-titres, icônes cerclées, pointillés, dégradés et ombres décoratives, shadcn brut.
 
@@ -55,8 +56,11 @@ Jetons dans `app/globals.css`, en OKLCH ; contrastes vérifiés par `tests/theme
 - Texte : 4,5:1 au moins sur son fond ; focus, bords de champ, icônes : 3:1 au moins.
   Texte de lecture (le lecteur) : **7:1 au moins**, dans les deux thèmes (testé) ; en
   sombre, un papier moins éclatant que l'encre de l'interface, contre le halo des lettres.
-- **Orange** : la position courante (signet, élément actif, recherche en cours) et, au survol,
-  l'élément pointé ; jamais un décor. À 2,8:1 sur le papier en clair, il ne porte jamais seul
+- **Orange** : la position courante (signet, élément actif, recherche en cours), **ce qui est
+  en cours** (badge « En cours » d'une demande, F4 : le skill du professeur réserve
+  `--mise-en-avant` aux « badges, statuts », et il prime) et, au survol, l'élément pointé ;
+  jamais un décor. En plein, il porte un texte d'encre très sombre
+  (`--mise-en-avant-foreground`, 4,5:1 au moins, testé), jamais de texte orange sur le papier. À 2,8:1 sur le papier en clair, il ne porte jamais seul
   une information (l'actif a aussi l'encre pleine, une graisse plus forte et `aria-current`) ;
   texte : `--mise-en-avant-texte`, 5,3:1 en clair.
 - **Focus** : contour sarcelle plein de 2 px, décalé de 2 px, jamais atténué. Le sarcelle
@@ -355,3 +359,111 @@ son titre et de son auteur (`lib/couverture.ts`, `components/couverture-livre.ts
 - **Déconnexion** : « Se déconnecter » est un bouton qui soumet le formulaire de
   déconnexion de l'en-tête (attribut `form`), placé hors du portail du menu ; jamais un
   lien, que le préchargement suivrait. Elle supprime le cookie et mène à l'accueil.
+
+## 14. Les demandes : résumé et audio (F4)
+
+### Boutons de demande (page de lecture)
+
+- **Place** : sous l'ouverture du chapitre (titre, durée), avant le texte : on résume ou
+  on écoute *au lieu* de lire. Rien de collant ni de flottant, rien dans le texte ou la
+  marge : une fois la lecture commencée, ils sortent de l'écran. Ils n'apparaissent qu'une
+  fois le texte arrivé (pas de demande sur un jeton refusé ou un texte injoignable).
+- **Forme** : deux boutons secondaires, « Résumer ce chapitre » et « Écouter ce
+  chapitre » : 44 px de haut, filet `--input` (3:1), sans fond, Instrument Sans 500 à
+  15 px, rayon de contrôle (6 px) ; survol sur `--accent`. Le pétrole plein reste à l'action
+  principale d'une page (« Commencer la lecture », « Se connecter »). Sous 480 px, ils
+  s'empilent, de même largeur (celle du plus long) ; au-dessus, sur une ligne.
+- **Deux formulaires**, une clé d'idempotence chacun, créée par le serveur au rendu
+  (`crypto.randomUUID()`, champ caché), jamais au clic. Pendant l'envoi : « Envoi de la
+  demande… » sur le bouton, `aria-disabled` sur les deux, un nouveau clic ignoré, la même
+  phrase dans une zone `role="status"` ; pas de spinner.
+- **Erreurs** : le bloc d'erreur de formulaire de la section 13, sous les boutons, sans
+  filet ; le focus va sur son titre. 401 : « Votre session a expiré. » et « Se
+  connecter » (retour au chapitre) ; 400 : « La demande n’a pas été acceptée. » ; champ
+  caché falsifié : « La demande n’a pas pu être envoyée. », sans appel ; panne : son titre,
+  son message et la référence.
+- Après l'envoi : `/demandes?nouvelle=<id>`.
+
+### `/demandes` : un registre, pas un tableau de bord
+
+- **Page** : le conteneur et la marge haute du catalogue ; titre « Mes demandes »
+  (Newsreader 500, 2 rem, puis 3 rem) ; une phrase, « Résumés et versions audio de vos
+  chapitres, du plus récent au plus ancien. » ; tant qu'une demande avance, une ligne en
+  14 px, encre douce : « Cette page se met à jour seule tant qu’une demande avance. »
+- **Registre** (`.registre`) : une liste ordonnée de 56 rem au plus, ouverte par le filet
+  d'encre de 2 px des états ; une entrée par demande, séparée par un filet fin. Ni carte,
+  ni ombre, ni icône, ni compteur.
+- **Entrée** (`.demande`) : la **date** en capitales (une métadonnée), chiffres
+  tabulaires, « 21 DÉC. · 22 h 24 » : le « h » de l'heure échappe aux capitales
+  (`normal-case`), comme le veut l'usage français ; dans une colonne de marge de 9,5 rem à 1 024 px,
+  au-dessus du titre en mobile (fuseau supposé : `Africa/Casablanca`, celui de l'école,
+  `lib/demandes/statut.ts`) ; le **titre** (`h2`) : le livre en Newsreader italique
+  1,25 rem (lien vers la fiche, souligné d'orange au survol, `lang` du livre), puis
+  « Chapitre 2 · Résumé » en Instrument Sans 15 px, encre douce (« Chapitre 2 » souligné à
+  l'encre, lien vers le chapitre) ; le **badge** à droite.
+- **Livre introuvable** : « Livre introuvable », en Instrument Sans, encre douce, sans
+  lien ; passerelle en panne pour ce livre : « Titre indisponible », lien vers la fiche.
+  La page tient dans les deux cas.
+- **Demande envoyée** (`?nouvelle=<id>`) : `aria-current="true"`, un **trait d'encre** de
+  3 px à gauche (pas d'orange : c'est un repère de lecture, pas un statut), la mention
+  « Demande envoyée » en encre, graisse 600, et le focus sur son titre, une seule fois.
+- **États** : vide, « Aucune demande pour le moment », une phrase qui dit où en faire une
+  et « Parcourir le catalogue » ; jeton refusé, « Connectez-vous pour voir vos demandes » ;
+  panne, l'état d'erreur avec la référence et « Réessayer » ; chargement
+  (`loading.tsx`), trois entrées en squelette. Un rafraîchissement du suivi ne montre pas
+  le squelette.
+
+### Badges de statut : un tampon
+
+- Le `Badge` de shadcn, composé (`.badge-statut`, hors `@layer`) : rectangle au rayon de
+  2 px (jamais une pastille), 24 px de haut, Instrument Sans **600** à 13 px (lisibilité sur
+  les pleins orange et pétrole), **toujours avec
+  son mot** ; un lecteur d'écran entend « Statut : En cours ». L'avancement se lit aussi
+  au remplissage, jamais à la seule couleur :
+
+  | Statut | Mot | Forme |
+  |---|---|---|
+  | `en_attente` | En attente | filet et texte encre douce, sans fond |
+  | `en_cours` | En cours | plein orange `--mise-en-avant`, texte `--mise-en-avant-foreground` |
+  | `termine` | Terminée | plein `--primary`, texte `--primary-foreground` |
+  | `echec` | Échec | filet et texte `--destructive` (rouge brique), sans fond |
+
+- Contrastes des quatre badges testés dans les deux thèmes (`tests/theme.test.mjs`).
+
+### Suivi et annonces
+
+- `router.refresh()` toutes les 2 s, seulement tant qu'une demande est en attente ou en
+  cours (décidé par le serveur à chaque rendu) ; jamais deux à la fois ; rien quand
+  l'onglet est caché, un rafraîchissement dès son retour.
+- Une zone `role="status"` permanente n'annonce que les **changements de statut** entre
+  deux rendus : « Demande de résumé du chapitre 1, « Carnets d’un herboriste » :
+  terminée. » Rien au premier affichage, rien pour toute la liste.
+
+### Sous l'entrée : résumé, audio, échec (lot 2)
+
+- **Place** : sous la ligne de l'entrée, alignés sur la colonne du titre (à 1 024 px, la
+  colonne de date reste vide à leur gauche) ; 35 rem au plus. Une entrée en attente ou en
+  cours n'a rien dessous.
+- **Résumé** : composé comme un texte de lecture, comme le résumé de la fiche :
+  Newsreader 1,125 rem (1,6), puis 1,1875 rem (1,65) dès 640 px, encre de lecture
+  (`--lecture-encre`, 7:1), fer à gauche, chiffres elzéviriens, `lang` du livre, césure,
+  `composerSelonLangue()` ; paragraphes par `paragraphes()` (`lib/lecture.ts`), séparés par
+  0,9 em. Ni cadre, ni guillemets, ni mise en citation : c'est un texte, pas un encart.
+- **Audio** : le lecteur natif demandé par le professeur, `<audio controls
+  preload="metadata">` sur `/medias/{mediaId}`, pleine largeur de la colonne (328 px à
+  360 px, 560 px à 1 440 px, mesurés). Il est posé sur la feuille (`--card`), avec un filet
+  fin, un rayon de panneau (8 px) et 12 px d'air, sous une étiquette visible « Écouter le
+  chapitre n » (14 px, encre douce), qui est aussi son nom accessible
+  (`aria-labelledby`). `color-scheme` suit le thème : commandes claires sur le papier,
+  sombres la nuit. Sans prise en charge de l'audio : un lien de téléchargement.
+- **Échec** : « Raison : » en encre, graisse 500, puis le champ `erreur` de la demande,
+  typographié, en encre douce, 15 px ; « La demande n’a pas abouti. » sans message. Pas de
+  rouge en plus du badge.
+- **Résultat illisible** (404 ou panne de `GET /api/v1/resultats/{id}`) : une phrase en
+  encre douce (« Le résultat est indisponible pour le moment… »), la référence pour une
+  panne ; la demande reste « Terminée », le registre tient.
+- **En attendant le résultat** (un `Suspense` par entrée) : une ligne d'encre douce,
+  « Chargement du résumé… » ou « Chargement de la version audio… », à la place du
+  résultat ; le badge, lui, n'attend pas. La raison d'un échec s'affiche tout de suite.
+- Les résultats sont relus à chaque rendu (`cache: 'no-store'`, pas de mémoire serveur) ;
+  le suivi s'arrête dès qu'aucune demande n'est active, ce qui borne ces lectures.
