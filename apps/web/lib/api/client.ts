@@ -6,7 +6,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { appelerJson, type EntreeJournal } from "@/lib/api/http";
 import type { Chapitre, ChapitreTexte, CriteresLivres, Livre, Page } from "@/lib/api/types";
-import { estChapitre, estChapitreTexte, estListe, estLivre, estPage } from "@/lib/api/validation";
+import { estChapitre, estChapitreTexteDe, estListe, estLivre, estPage } from "@/lib/api/validation";
 
 /** Adresse de la passerelle ; variable serveur, jamais préfixée par NEXT_PUBLIC_. */
 const GATEWAY_URL = process.env.GATEWAY_URL ?? "http://localhost:8080";
@@ -83,7 +83,8 @@ export const listerChapitres = cache(async (id: string): Promise<Chapitre[]> => 
 /**
  * GET /api/v1/livres/{id}/chapitres/{numero} : le texte d'un chapitre, réservé aux
  * utilisateurs connectés. Envoie le jeton du cookie de session s'il existe ; sans lui, la
- * passerelle répond 401 (ErreurApi « non-connecte »).
+ * passerelle répond 401 (ErreurApi « non-connecte »). Un texte d'un autre livre ou d'un autre
+ * chapitre que celui demandé est hors contrat (ErreurApi « reponse-invalide »).
  */
 export const lireChapitre = cache(async (id: string, numero: number): Promise<ChapitreTexte> => {
   const jeton = (await cookies()).get(COOKIE_SESSION)?.value;
@@ -91,7 +92,7 @@ export const lireChapitre = cache(async (id: string, numero: number): Promise<Ch
     base: GATEWAY_URL,
     chemin: `/api/v1/livres/${encodeURIComponent(id)}/chapitres/${numero}`,
     jeton,
-    valider: estChapitreTexte,
+    valider: estChapitreTexteDe(id, numero),
     journal: journaliser,
   });
   return donnees;

@@ -61,6 +61,18 @@ export function estChapitreTexte(valeur: unknown): valeur is ChapitreTexte {
   );
 }
 
+/**
+ * Validateur du texte d'un chapitre précis : la réponse doit avoir la forme du contrat et
+ * porter le livre et le numéro demandés (identifiant comparé sans tenir compte de la casse).
+ * Un autre chapitre est une réponse hors contrat : rien ne doit s'afficher à sa place.
+ */
+export function estChapitreTexteDe(livreId: string, numero: number) {
+  return (valeur: unknown): valeur is ChapitreTexte =>
+    estChapitreTexte(valeur) &&
+    valeur.livreId.toLowerCase() === livreId.toLowerCase() &&
+    valeur.numero === numero;
+}
+
 /** Une liste dont chaque élément est conforme. */
 export function estListe<T>(
   valeur: unknown,

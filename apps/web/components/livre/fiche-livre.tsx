@@ -53,7 +53,7 @@ export function FicheLivre({ livre, commencer, table }: FicheProps) {
         >
           {composer(titre)}
         </h1>
-        <p lang={langue} className="mt-2 font-serif text-lg italic text-muted-foreground sm:mt-4 sm:text-2xl">
+        <p lang={langue} className="mt-2 font-serif text-lg italic text-muted-foreground hyphens-auto sm:mt-4 sm:text-2xl">
           {composer(auteur)}
         </p>
       </header>

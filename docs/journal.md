@@ -232,9 +232,11 @@ Sous Windows, `core.autocrlf=true` extrayait `globals.css` en CRLF et le test du
 ## Jalon F2 — La fiche du livre et le lecteur
 
 - Date : 20 décembre 2026, début à 12 h 31
-- Durée : en cours
+- Durée : environ 3 h, sur 2 jours (estimation d'après le journal, les commits et
+  l'horodatage des échanges avec l'agent)
 - Pilote : Zakaria Laaniba
-- Reviewer : revue indépendante de tout F2 avant la PR (session Claude Code distincte)
+- Reviewer : revue indépendante de tout F2 avant la PR (session Claude Code distincte) ;
+  voir « Revue indépendante finale »
 - Agent utilisé : Claude Code 2.1.353 (modèle Claude Opus 5.5)
 - Branche : feat/f2-fiche-lecteur, créée depuis `main` à `4e41e93` (F1 et le journal de
   F0 et F1 fusionnés)
@@ -339,3 +341,38 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
   navigation de fin : un seul composant pour les deux sens, titre voisin en Newsreader
   1,25 rem, blocs de 94 px (64 au moins). Mesure après retouche : médiane 67 signes à
   1 440 px (moyenne 66,9). Lint, build, `npm test` 88 sur 88.
+
+### Revue indépendante finale (21 décembre)
+
+- Aucun point bloquant. Quatre corrections faites :
+  - césure sur l'auteur de la fiche (`hyphens-auto`), comme le dit la charte ;
+  - `lireChapitre` : un texte dont `livreId` ou `numero` diffère de la demande est une
+    réponse hors contrat (`ErreurApi` « reponse-invalide ») ; validateur
+    `estChapitreTexteDe`, testé (UUID comparé sans tenir compte de la casse) ;
+  - texte en 404 alors que la table annonce le chapitre : titre « Le texte de ce chapitre
+    est indisponible », distinct de la vraie page 404 « Ce chapitre est introuvable » ;
+  - ce journal (durée, revue, recette, PR).
+- Trois suggestions écartées :
+  - séquencer le texte après la table : l'appel parallèle est gardé, car le texte part en
+    même temps que le livre et sa table, et un numéro hors table répond 404 avant que son
+    résultat ne serve (il ne laisse aucun rejet non traité, `lib/livre-charge.ts`) ;
+  - un test unitaire de la lecture de `cookies()` : elle dépend du contexte de requête de
+    Next.js ; vérifiée plutôt par la recette en direct ci-dessous ;
+  - modifier les skills du professeur (`.agents/skills/`, `.claude/skills/`) : ce sont des
+    consignes du cours, laissées telles quelles.
+
+### Recette de la session (21 décembre)
+
+- Build de production, passerelle simulée isolée (8081, sans `.env`), compte étudiant
+  d'essai aux identifiants aléatoires jamais affichés. Le contrôle est fait par la page
+  locale du port 3999, qui garde le jeton en mémoire et ne renvoie que des booléens :
+  - avec le cookie `mozart_session` : chapitre lu (200, texte affiché) ;
+  - sans cookie : état « Connectez-vous pour lire ce chapitre » (200, aucune redirection) ;
+  - jeton absent de la page HTML, du flux RSC et du journal du serveur Next.js (14 lignes,
+    où l'appel au texte paraît en 200 avec session, en 401 sans).
+- Lint, `tsc --noEmit`, build ; `npm test` 89 sur 89.
+
+### PR
+
+- `feat/f2-fiche-lecteur` vers `main` : la fiche (lot 1), le lecteur (lot 2), les
+  corrections de la revue et ce journal.

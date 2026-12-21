@@ -37,7 +37,8 @@ export function ConnexionRequise({ livreId, adresse }: { livreId: string; adress
 }
 
 const TITRES_TEXTE: Partial<Record<GenreErreur, string>> = {
-  introuvable: "Ce chapitre est introuvable",
+  // La table annonce le chapitre, mais son texte manque : distinct de la vraie page 404.
+  introuvable: "Le texte de ce chapitre est indisponible",
   delai: "Le texte tarde à venir",
   injoignable: "Le texte est injoignable",
   "trop-de-requetes": "Le service des textes est très sollicité",
@@ -48,7 +49,11 @@ export function ErreurTexte({ erreur, livreId }: { erreur: ErreurApi; livreId: s
   return (
     <div lang="fr">
       <Etat role="alert" className="mt-10 sm:mt-12" titre={TITRES_TEXTE[erreur.genre] ?? "Le texte est indisponible"}>
-        <p className="mt-3 text-muted-foreground">{erreur.messageUtilisateur}</p>
+        <p className="mt-3 text-muted-foreground">
+          {erreur.genre === "introuvable"
+            ? "La table des matières annonce ce chapitre, mais son texte n’a pas été trouvé. Réessayez plus tard, ou revenez à la fiche."
+            : erreur.messageUtilisateur}
+        </p>
         <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
           {erreur.reessayable && <BoutonReessayer cible={["titre-etat", "titre-chapitre"]} />}
           <Link href={`/livres/${livreId}`} className={classeLienSortie}>

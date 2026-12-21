@@ -14,6 +14,7 @@ import { appelerJson, estIdentifiantRequete, niveauEchec } from "../lib/api/http
 import {
   estChapitre,
   estChapitreTexte,
+  estChapitreTexteDe,
   estListe,
   estLivre,
   estPage,
@@ -155,6 +156,17 @@ describe("validation des réponses", () => {
     assert.equal(estChapitreTexte(chapitre), false);
     assert.equal(estChapitreTexte({ ...chapitre, livreId: livre.id, texte: 42 }), false);
     assert.equal(estChapitreTexte(null), false);
+  });
+
+  it("refuse le texte d'un autre livre ou d'un autre chapitre que celui demandé", () => {
+    const texte = { numero: 3, titre: "Le cadastre", nbMots: 80, livreId: livre.id, texte: "…" };
+    const valider = estChapitreTexteDe(livre.id, 3);
+    assert.ok(valider(texte));
+    assert.ok(valider({ ...texte, livreId: livre.id.toUpperCase() }), "casse de l'UUID indifférente");
+    assert.equal(valider({ ...texte, numero: 4 }), false);
+    assert.equal(valider({ ...texte, livreId: "00000000-0000-4000-8000-000000000000" }), false);
+    assert.equal(valider({ ...texte, texte: 42 }), false);
+    assert.equal(valider(null), false);
   });
 
   it("reconnaît un identifiant UUID, et rien d'autre", () => {
