@@ -300,3 +300,42 @@ Sous Windows, `core.autocrlf=true` extrayait `globals.css` en CRLF et le test du
 
 Pause le 20 décembre à 13 h 25 : lot 1 (fiche) commité ; reste le lot 2 (lecteur), la
 revue indépendante et la PR.
+
+Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
+
+### Lot 2 · le lecteur (21 décembre)
+
+- Fait : `lib/lecture.ts` (paragraphes, lettrine, voisins d'un chapitre, adresses), testé ;
+  `chargerTexte` dans `lib/livre-charge.ts` ; la page `/livres/[id]/lire/[numero]`, son
+  `not-found.tsx`, `generateMetadata` ; `components/lecteur` (texte, fin de chapitre,
+  états, squelette) ; le jeton `--lecture-encre` et son test à 7:1 ; la mise en page de
+  lecture dans `globals.css` ; les règles du lecteur dans la section 12 de la charte.
+- Aucun service, contrat, script ni version touché ; aucune dépendance ajoutée.
+- Écart au plan : la barre de progression suit le défilement de la page
+  (`scroll(root)`), et non celui du seul texte : sur un chapitre court, une chronologie
+  liée au texte se remplissait à rebours (58 % alors que tout le texte était visible).
+- Corrigé sur les captures : mesure de 76 signes à 1 440 px, ramenée à 67 (colonne de
+  35,5 rem à 21 px ; 31,75 rem à 19 px, sans quoi 768 px aurait dépassé 80) ; filet
+  vertical orphelin à côté de « Chapitre suivant » au premier chapitre ; séparateur
+  « · » trop serré dans la ligne de durée.
+- Vérifications : lint, `tsc --noEmit`, build ; `npm test` 88 sur 88 (72 + 14 pour
+  `lib/lecture.ts` + 2 pour l'encre de lecture). Sur le build de production et la
+  passerelle simulée isolée (8081, sans `.env`) : chapitres 1 et 4 en 200 ; numéro hors
+  table, `0`, `01`, `abc`, `1.5`, brouillon, UUID inconnu, identifiant mal formé en 404.
+  Sans session : l'état « Connectez-vous pour lire ce chapitre », lien
+  `/connexion?suivant=%2Flivres%2F…%2Flire%2F1`, ni barre ni navigation. Avec le compte
+  étudiant d'essai (identifiants aléatoires jamais affichés, cookie `HttpOnly` posé par la
+  page locale du port 3999) : `rel="prev"` et `rel="next"`, clic sur le suivant puis le
+  précédent (adresse, titre du document, retour en haut), pas de lettrine sur un chapitre
+  ouvert par un dialogue, barre masquée en mouvement réduit. Mesure : médiane 67 signes à
+  1 440 px (moyenne 66,4).
+- Reste fragile : la césure n'a pas pu être vue (Chrome sans profil, sans dictionnaires) ;
+  les guillemets droits de l'anglais ; le fondu enchaîné entre chapitres n'est pas visible
+  sur une capture fixe, à regarder dans un vrai navigateur ; `/connexion` répond 404
+  jusqu'à F3.
+- Retouches demandées au point de contrôle : paragraphes aérés (blanc de 0,9 em, sans
+  alinéa ; exigence du sujet), lettrine gardée ; marge haute de 2,5 rem en mobile, comme le
+  catalogue, pour que la queue du signet ne touche plus le repère (12 px d'air à 360 px) ;
+  navigation de fin : un seul composant pour les deux sens, titre voisin en Newsreader
+  1,25 rem, blocs de 94 px (64 au moins). Mesure après retouche : médiane 67 signes à
+  1 440 px (moyenne 66,9). Lint, build, `npm test` 88 sur 88.

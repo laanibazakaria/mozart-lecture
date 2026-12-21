@@ -161,6 +161,15 @@ describe("thème MOZART", () => {
       }
     });
 
+    it(`donne au texte de lecture 7:1 au moins en ${nom} (niveau AAA)`, () => {
+      // Un chapitre se lit longtemps : le texte du lecteur vise le niveau AAA (7:1).
+      for (const fond of ["background", "card"]) {
+        assert.ok(theme["lecture-encre"], `--lecture-encre manquante en ${nom}`);
+        const r = contraste(theme["lecture-encre"], theme[fond]);
+        assert.ok(r >= 7, `lecture-encre sur ${fond} : ${r.toFixed(2)}:1 < 7:1`);
+      }
+    });
+
     it(`respecte les contrastes WCAG AA en ${nom}`, () => {
       for (const [texte, fond] of couplesTexte) {
         const r = contraste(theme[texte], theme[fond]);
