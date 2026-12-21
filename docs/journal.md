@@ -491,3 +491,48 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
     de l'inscription, en clair et en sombre, à 360 et 1 440 px.
 - Processus arrêtés à la fin du lot : passerelle simulée (8081), `next start` (3000),
   Chrome sans tête ; identifiants d'essai supprimés.
+
+### Lot 2 · l'en-tête connecté, le menu et la déconnexion (21 décembre)
+
+- Fait :
+  - `components/en-tete.tsx` : composant serveur asynchrone ; `utilisateurCourant()`
+    (`/auth/moi`, une fois par requête) ; le nom et son menu, ou « Connexion » (section
+    courante aussi sur `/inscription`, `aria-current="true"`) ; le formulaire de
+    déconnexion (`seDeconnecter`), hors du portail du menu ;
+  - `components/session/menu-utilisateur.tsx` : le DropdownMenu Radix de `components/ui`,
+    composé (« Mes demandes », « Espace enseignant » pour un enseignant seulement,
+    « Se déconnecter » en bouton de formulaire) ; le panneau pend sous le double filet,
+    aligné sur la marge du contenu ;
+  - `globals.css` : le panneau du menu (fiche, sans ombre, fondu sans zoom ni glissement) ;
+    la charte (sections 5 et 13).
+- Aucun service, contrat, script, skill ni version touché ; aucune dépendance ajoutée. La
+  page 404 générique devient dynamique (l'en-tête lit le cookie) : attendu, les pages
+  dépendent de la session.
+- Corrigé sur les captures : le panneau recouvrait le double filet de l'en-tête (il pend
+  désormais dessous, 2 px d'air) ; en mobile, il touchait le bord gauche de l'écran
+  (16 px de marge) ; à 1 440 px, il débordait de 12 px la marge droite du contenu (aligné).
+- Vérifications : lint (code 0), `tsc --noEmit`, build ; `npm test` 161 sur 161. Sur le
+  build de production (3000) et la passerelle simulée isolée (8081, sans `.env`, compte
+  enseignant aux identifiants aléatoires passés par l'environnement), 29 vérifications sur
+  29 dans Chrome sans tête :
+  - démonstration du professeur : créer un compte (l'en-tête montre le nom sans recharger),
+    se connecter (`suivant` = chapitre), lire le chapitre, se déconnecter (l'accueil, le
+    cookie a disparu, « Connexion » revient, la page protégée redirige de nouveau) ;
+  - menu étudiant (« Mes demandes », « Se déconnecter ») et menu enseignant (avec
+    « Espace enseignant », vers `/enseignant/livres`, et la mention « Enseignant ») ;
+  - clavier : Entrée, Espace et flèche bas ouvrent le menu ; flèches ; Échap ferme et rend
+    le focus au déclencheur ; Entrée sur « Se déconnecter » déconnecte ;
+  - cookie refusé (passerelle redémarrée, nouvelle clé) : la page répond 200, l'en-tête
+    affiche « Connexion » ; passerelle arrêtée : « Connexion » et l'état d'erreur du
+    catalogue ;
+  - recette du lot 1 relancée : 36 sur 36 ; journal du serveur Next.js (157 lignes) sans
+    jeton, `Bearer`, mot de passe ni adresse d'essai.
+- Captures (en-tête connecté, menus étudiant et enseignant ouverts, `/inscription` avec
+  « Connexion » actif ; clair et sombre, 360 et 1 440 px) : 16 fichiers.
+- Reste fragile : l'en-tête d'une page déjà affichée ne voit pas l'expiration du jeton
+  avant la navigation suivante ; le menu ne s'ouvre pas sans JavaScript (le formulaire de
+  déconnexion reste dans la page) ; le jeton reste valable jusqu'à son expiration après la
+  déconnexion (pas de révocation dans le contrat) ; « Mes demandes » et « Espace
+  enseignant » répondent 404 jusqu'en F4 et F5.
+- Processus arrêtés à la fin du lot : passerelles simulées, `next start`, Chrome sans tête ;
+  identifiants d'essai supprimés.

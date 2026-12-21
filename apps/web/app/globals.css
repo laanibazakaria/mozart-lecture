@@ -590,6 +590,40 @@
   --tw-ring-shadow: 0 0 #0000;
 }
 
+/*
+ * Menu de l'utilisateur (F3, components/session/menu-utilisateur.tsx) : une petite fiche,
+ * comme un état : filet d'encre de 2 px en haut, filet fin autour, rayon de panneau (8 px),
+ * pas d'ombre (seules les couvertures en ont). Un fondu de 150 ms, sans zoom ni glissement
+ * (section 9). Hors de tout @layer, ces règles l'emportent sur les utilitaires du
+ * DropdownMenu de shadcn, qui reste composé, jamais réécrit.
+ */
+.menu-utilisateur[data-slot="dropdown-menu-content"] {
+  width: 16rem;
+  min-width: 16rem;
+  padding: 0.25rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  border-top: 2px solid color-mix(in oklch, var(--foreground) 85%, transparent);
+  box-shadow: none;
+  --tw-enter-scale: 1;
+  --tw-exit-scale: 1;
+  --tw-enter-translate-x: 0;
+  --tw-enter-translate-y: 0;
+  --tw-exit-translate-x: 0;
+  --tw-exit-translate-y: 0;
+  animation-duration: 150ms;
+  animation-timing-function: ease-out;
+}
+@media (prefers-color-scheme: dark) {
+  .menu-utilisateur[data-slot="dropdown-menu-content"] {
+    border-top-color: color-mix(in oklch, var(--foreground) 60%, transparent);
+  }
+}
+/* Le contour de focus d'un élément reste dans le panneau. */
+.menu-utilisateur [data-slot="dropdown-menu-item"]:focus-visible {
+  outline-offset: -2px;
+}
+
 /* Transitions de vue : les clics passent, même pendant une animation. */
 ::view-transition {
   pointer-events: none;

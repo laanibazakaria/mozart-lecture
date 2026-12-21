@@ -81,7 +81,9 @@ Jetons dans `app/globals.css`, en OKLCH ; contrastes vérifiés par `tests/theme
   contenu, plutôt que d'être comprimée. Cibles tactiles de 44 px de haut en mobile.
 - **Lien actif** : la page courante (`aria-current="page"`) et la **section courante**
   (`aria-current="true"`) ont le même repère : encre pleine, graisse plus forte, trait
-  orange. « Catalogue » est la section courante sur `/livres/*` (fiche et lecteur).
+  orange. « Catalogue » est la section courante sur `/livres/*` (fiche et lecteur) ;
+  « Connexion », sur `/inscription` (F3). Connecté, « Connexion » cède la place au nom et à
+  son menu (section 13).
 - **Sous 640 px**, l'en-tête de page se compacte (titre à 2 rem, description masquée, espaces
   resserrés) : la première couverture paraît au premier écran. Le `label` du champ reste.
 - Pied de page : un colophon, avec le double filet inversé.
@@ -321,3 +323,35 @@ son titre et de son auteur (`lib/couverture.ts`, `components/couverture-livre.ts
 - Bouton pétrole de 44 px, pleine largeur en mobile, largeur naturelle au-dessus ; pendant
   l'envoi : « Connexion en cours… », « Création du compte… », `aria-disabled`, un second
   clic ignoré, et la même phrase dans une zone `role="status"`. Pas de spinner.
+
+### En-tête connecté et menu de l'utilisateur
+
+- **Sans session**, l'en-tête reste celui d'un visiteur : « Catalogue », « Connexion ».
+  Avec une session confirmée par `/auth/moi`, « Connexion » cède la place au **nom**, suivi
+  d'un chevron de 16 px qui se retourne à l'ouverture : même style qu'un lien de
+  navigation (encre douce, encre pleine au survol ou menu ouvert, 40 px de haut, 44 en
+  mobile), ellipse à 14 rem (11 rem sous 640 px). Ni avatar ni pastille d'initiales. Un
+  lecteur d'écran entend « Compte : nom ». Jeton refusé ou passerelle en panne :
+  l'en-tête redevient celui d'un visiteur, la page s'affiche.
+- **Section courante** : sur `/demandes` (et `/enseignant/*` pour un enseignant), le
+  déclencheur porte `aria-current="true"` et le repère de la section 5 (encre, graisse,
+  trait orange).
+- **Mobile** : le nom prend place sur la seconde ligne, après « Catalogue », au même écart.
+- **Panneau** (`components/session/menu-utilisateur.tsx`, règles hors `@layer` dans
+  `globals.css`) : une petite fiche de 16 rem, sur la feuille (`--popover`) ; filet d'encre
+  de 2 px en haut, filet fin autour, rayon de panneau (8 px), **aucune ombre**. Il **pend
+  sous le double filet** de l'en-tête (2 px d'air), comme le signet, sans le recouvrir ;
+  aligné sur la marge droite du contenu au-dessus de 640 px, et à 16 px au moins des bords
+  de l'écran en mobile. Un fondu de 150 ms, sans zoom ni glissement ; rien en mouvement
+  réduit.
+- **Contenu** : en tête, le nom (Newsreader 1,125 rem), l'adresse (14 px, encre douce) et,
+  pour un enseignant, « Enseignant » en capitales (une métadonnée) ; un filet fin ;
+  « Mes demandes », « Espace enseignant » (enseignant seulement) ; un filet fin ;
+  « Se déconnecter », en encre, pas en rouge (on ne détruit rien). Chaque élément : 44 px,
+  15 px ; survol et focus sur `--accent`, contour de focus à l'intérieur du panneau ; la page
+  courante : `aria-current="page"`, graisse plus forte et un trait orange à gauche.
+- **Clavier** (Radix) : Entrée, Espace ou flèche bas ouvrent le menu et donnent le focus au
+  premier élément ; flèches haut et bas ; Échap ferme et rend le focus au déclencheur.
+- **Déconnexion** : « Se déconnecter » est un bouton qui soumet le formulaire de
+  déconnexion de l'en-tête (attribut `form`), placé hors du portail du menu ; jamais un
+  lien, que le préchargement suivrait. Elle supprime le cookie et mène à l'accueil.
