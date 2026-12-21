@@ -416,7 +416,8 @@ son titre et de son auteur (`lib/couverture.ts`, `components/couverture-livre.ts
 ### Badges de statut : un tampon
 
 - Le `Badge` de shadcn, composé (`.badge-statut`, hors `@layer`) : rectangle au rayon de
-  2 px (jamais une pastille), 24 px de haut, Instrument Sans 500 à 13 px, **toujours avec
+  2 px (jamais une pastille), 24 px de haut, Instrument Sans **600** à 13 px (lisibilité sur
+  les pleins orange et pétrole), **toujours avec
   son mot** ; un lecteur d'écran entend « Statut : En cours ». L'avancement se lit aussi
   au remplissage, jamais à la seule couleur :
 
@@ -438,6 +439,28 @@ son titre et de son auteur (`lib/couverture.ts`, `components/couverture-livre.ts
   deux rendus : « Demande de résumé du chapitre 1, « Carnets d’un herboriste » :
   terminée. » Rien au premier affichage, rien pour toute la liste.
 
-### À venir (lot 2)
+### Sous l'entrée : résumé, audio, échec (lot 2)
 
-- Résumé, lecteur audio et message d'échec sous l'entrée : règles ajoutées au lot 2.
+- **Place** : sous la ligne de l'entrée, alignés sur la colonne du titre (à 1 024 px, la
+  colonne de date reste vide à leur gauche) ; 35 rem au plus. Une entrée en attente ou en
+  cours n'a rien dessous.
+- **Résumé** : composé comme un texte de lecture, comme le résumé de la fiche :
+  Newsreader 1,125 rem (1,6), puis 1,1875 rem (1,65) dès 640 px, encre de lecture
+  (`--lecture-encre`, 7:1), fer à gauche, chiffres elzéviriens, `lang` du livre, césure,
+  `composerSelonLangue()` ; paragraphes par `paragraphes()` (`lib/lecture.ts`), séparés par
+  0,9 em. Ni cadre, ni guillemets, ni mise en citation : c'est un texte, pas un encart.
+- **Audio** : le lecteur natif demandé par le professeur, `<audio controls
+  preload="metadata">` sur `/medias/{mediaId}`, pleine largeur de la colonne (328 px à
+  360 px, 560 px à 1 440 px, mesurés). Il est posé sur la feuille (`--card`), avec un filet
+  fin, un rayon de panneau (8 px) et 12 px d'air, sous une étiquette visible « Écouter le
+  chapitre n » (14 px, encre douce), qui est aussi son nom accessible
+  (`aria-labelledby`). `color-scheme` suit le thème : commandes claires sur le papier,
+  sombres la nuit. Sans prise en charge de l'audio : un lien de téléchargement.
+- **Échec** : « Raison : » en encre, graisse 500, puis le champ `erreur` de la demande,
+  typographié, en encre douce, 15 px ; « La demande n’a pas abouti. » sans message. Pas de
+  rouge en plus du badge.
+- **Résultat illisible** (404 ou panne de `GET /api/v1/resultats/{id}`) : une phrase en
+  encre douce (« Le résultat est indisponible pour le moment… »), la référence pour une
+  panne ; la demande reste « Terminée », le registre tient.
+- Les résultats sont relus à chaque rendu (`cache: 'no-store'`, pas de mémoire serveur) ;
+  le suivi s'arrête dès qu'aucune demande n'est active, ce qui borne ces lectures.

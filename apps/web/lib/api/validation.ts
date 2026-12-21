@@ -6,6 +6,7 @@ import type {
   Livre,
   Page,
   Requete,
+  Resultat,
   Session,
   StatutRequete,
   TypeRequete,
@@ -153,4 +154,33 @@ export function estRequete(valeur: unknown): valeur is Requete {
     estTexte(valeur.creeLe) &&
     estTexte(valeur.majLe)
   );
+}
+
+/**
+ * Validateur du résultat d'une demande terminée : la forme du contrat, et le résultat de
+ * cette demande-là (même identifiant, même demande, même livre, même chapitre, même type).
+ * Un résumé porte son texte ; un audio, son mediaId (24 caractères hexadécimaux).
+ * Identifiants comparés sans tenir compte de la casse.
+ */
+export function estResultatDe(requete: Pick<Requete, "id" | "resultatId" | "livreId" | "chapitre" | "type">) {
+  const egaux = (a: string, b: string | null) => b !== null && a.toLowerCase() === b.toLowerCase();
+  return (valeur: unknown): valeur is Resultat => {
+    if (!estObjet(valeur)) return false;
+    const contenu =
+      valeur.type === "RESUME"
+        ? estTexte(valeur.texte)
+        : valeur.type === "AUDIO" && estTexte(valeur.mediaId) && estIdMongo(valeur.mediaId);
+    return (
+      estTexte(valeur.id) &&
+      egaux(valeur.id, requete.resultatId) &&
+      estTexte(valeur.requeteId) &&
+      egaux(valeur.requeteId, requete.id) &&
+      estTexte(valeur.livreId) &&
+      egaux(valeur.livreId, requete.livreId) &&
+      valeur.chapitre === requete.chapitre &&
+      valeur.type === requete.type &&
+      contenu &&
+      estTexte(valeur.creeLe)
+    );
+  };
 }

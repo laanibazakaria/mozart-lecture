@@ -771,7 +771,8 @@
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "date date"
-      "corps statut";
+      "corps statut"
+      "resultat resultat";
     column-gap: 1rem;
     padding-block: 1.25rem;
     border-bottom: 1px solid var(--border);
@@ -851,6 +852,75 @@
     justify-self: end;
     padding-top: 0.125rem;
   }
+  /* Sous l'entrée, aligné sur la colonne du titre : le résumé, l'audio ou l'échec. */
+  .demande-resultat {
+    grid-area: resultat;
+    min-width: 0;
+  }
+  .demande-resultat:empty {
+    display: none;
+  }
+  /* Résumé : composé comme un texte de lecture (le résumé de la fiche, section 12). */
+  .demande-resume {
+    max-width: 35rem;
+    margin-top: 1rem;
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    line-height: 1.6;
+    color: var(--lecture-encre);
+    hyphens: auto;
+    hyphenate-limit-chars: 7 3 3;
+    font-variant-numeric: oldstyle-nums proportional-nums;
+    overflow-wrap: break-word;
+  }
+  .demande-resume p {
+    margin: 0;
+  }
+  .demande-resume p + p {
+    margin-top: 0.9em;
+  }
+  /* Audio : le lecteur natif, posé sur la feuille, avec un filet fin et une étiquette. */
+  .demande-audio {
+    max-width: 35rem;
+    margin-top: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background-color: var(--card);
+    padding: 0.75rem;
+  }
+  .demande-audio-etiquette {
+    margin-bottom: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--muted-foreground);
+  }
+  .demande-audio audio {
+    display: block;
+    width: 100%;
+    height: 2.5rem;
+    color-scheme: light;
+  }
+  /* Échec : la raison, en encre douce ; le badge porte déjà le rouge. */
+  .demande-echec {
+    max-width: 35rem;
+    margin-top: 0.75rem;
+    font-size: 0.9375rem;
+    color: var(--muted-foreground);
+  }
+  .demande-echec-raison {
+    font-weight: 500;
+    color: var(--foreground);
+  }
+  .demande-note {
+    max-width: 35rem;
+    margin-top: 0.75rem;
+    font-size: 0.9375rem;
+    color: var(--muted-foreground);
+  }
+  .demande-note > section,
+  .demande-note > p + p {
+    margin-top: 0.5rem;
+  }
   @media (min-width: 640px) {
     .page-demandes {
       padding: 4rem 1.5rem 2rem;
@@ -865,7 +935,9 @@
     }
     .demande {
       grid-template-columns: 9.5rem minmax(0, 1fr) auto;
-      grid-template-areas: "date corps statut";
+      grid-template-areas:
+        "date corps statut"
+        ". resultat resultat";
       column-gap: 1.5rem;
     }
     .demande-date {
@@ -874,9 +946,19 @@
       padding-top: 0.3rem;
     }
   }
+  @media (min-width: 640px) {
+    .demande-resume {
+      font-size: 1.1875rem;
+      line-height: 1.65;
+    }
+  }
   @media (prefers-color-scheme: dark) {
     .registre {
       border-top-color: color-mix(in oklch, var(--foreground) 60%, transparent);
+    }
+    /* Les commandes natives du lecteur passent en sombre avec la page. */
+    .demande-audio audio {
+      color-scheme: dark;
     }
   }
 }
@@ -918,7 +1000,8 @@
   border: 1px solid currentColor;
   background-color: transparent;
   font-size: 0.8125rem;
-  font-weight: 500;
+  /* 600 : lisible à 13 px, surtout sur l'orange et le pétrole pleins. */
+  font-weight: 600;
   letter-spacing: 0.01em;
 }
 .badge-statut[data-statut="en_attente"] {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BadgeStatut } from "@/components/demandes/badge-statut";
-import type { Livre, Requete } from "@/lib/api/types";
+import { ResultatDemande } from "@/components/demandes/resultat-demande";
+import type { Livre, Requete, Resultat as ResultatRequete } from "@/lib/api/types";
 import { dateDemande, LIBELLES_TYPE } from "@/lib/demandes/statut";
 import { adresseChapitre } from "@/lib/lecture";
 import type { Resultat } from "@/lib/livre-charge";
@@ -9,6 +10,7 @@ import { composerSelonLangue } from "@/lib/typographie";
 // Le registre des demandes (section 14 de la charte) : une liste ordonnée, plus récente
 // d'abord, ouverte par le filet d'encre des états ; une entrée par demande, séparée par un
 // filet fin. Ni carte, ni ombre, ni compteur : un registre, pas un tableau de bord.
+// Sous l'entrée : le résumé, le lecteur audio ou la raison de l'échec (lot 2).
 
 /** Identifiant du titre d'une entrée : cible du focus pour la demande envoyée. */
 export const idTitreDemande = (id: string) => `titre-demande-${id}`;
@@ -17,6 +19,8 @@ type Props = {
   requetes: Requete[];
   /** Livre de chaque demande, par identifiant en minuscules ; lu une fois par livre. */
   livres: ReadonlyMap<string, Resultat<Livre>>;
+  /** Résultat de chaque demande terminée, par identifiant de demande. */
+  resultats: ReadonlyMap<string, Resultat<ResultatRequete>>;
   nouvelle: string | null;
 };
 
@@ -41,7 +45,14 @@ function TitreLivre({ livreId, livre }: { livreId: string; livre: Resultat<Livre
   );
 }
 
-function Entree({ requete, livre, envoyee }: { requete: Requete; livre: Resultat<Livre> | undefined; envoyee: boolean }) {
+type EntreeProps = {
+  requete: Requete;
+  livre: Resultat<Livre> | undefined;
+  resultat: Resultat<ResultatRequete> | undefined;
+  envoyee: boolean;
+};
+
+function Entree({ requete, livre, resultat, envoyee }: EntreeProps) {
   const date = dateDemande(requete.creeLe);
   return (
     <li className="demande" aria-current={envoyee ? "true" : undefined}>
@@ -72,11 +83,14 @@ function Entree({ requete, livre, envoyee }: { requete: Requete; livre: Resultat
       <div className="demande-statut">
         <BadgeStatut statut={requete.statut} />
       </div>
+      <div className="demande-resultat">
+        <ResultatDemande requete={requete} resultat={resultat} langue={livre?.ok ? livre.donnees.langue : "fr"} />
+      </div>
     </li>
   );
 }
 
-export function Registre({ requetes, livres, nouvelle }: Props) {
+export function Registre({ requetes, livres, resultats, nouvelle }: Props) {
   return (
     <ol className="registre" aria-label="Mes demandes, de la plus récente à la plus ancienne">
       {requetes.map((requete) => (
@@ -84,6 +98,7 @@ export function Registre({ requetes, livres, nouvelle }: Props) {
           key={requete.id}
           requete={requete}
           livre={livres.get(requete.livreId.toLowerCase())}
+          resultat={resultats.get(requete.id)}
           envoyee={nouvelle !== null && requete.id.toLowerCase() === nouvelle}
         />
       ))}

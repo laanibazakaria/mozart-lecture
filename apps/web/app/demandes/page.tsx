@@ -3,13 +3,14 @@
 // récente d'abord) ; le titre de chaque livre, lu une fois par livre, en parallèle.
 // Tant qu'une demande est en attente ou en cours, SuiviDemandes rafraîchit la page toutes
 // les 2 s et annonce les changements de statut. `?nouvelle=<id>` désigne la demande qu'on
-// vient d'envoyer : aria-current, repère d'encre, focus.
+// vient d'envoyer : aria-current, repère d'encre, focus. Une demande terminée montre son
+// résultat (GET /api/v1/resultats/{id}) : le résumé ou le lecteur audio ; un échec, sa raison.
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { AucuneDemande, ConnexionRequiseDemandes, ErreurDemandes } from "@/components/demandes/etats";
 import { idTitreDemande, Registre } from "@/components/demandes/registre";
 import { SuiviDemandes } from "@/components/demandes/suivi-demandes";
-import { chargerLivresDe, chargerRequetes } from "@/lib/demandes/charge";
+import { chargerLivresDe, chargerRequetes, chargerResultatsDe } from "@/lib/demandes/charge";
 import { aDesDemandesActives, lireNouvelle, objetDemande, type Suivi } from "@/lib/demandes/statut";
 import { composerSelonLangue } from "@/lib/typographie";
 
@@ -47,7 +48,8 @@ export default async function PageDemandes({ searchParams }: PageProps<"/demande
     contenu = <AucuneDemande />;
   } else {
     const liste = requetes.donnees;
-    const livres = await chargerLivresDe(liste);
+    // Livres et résultats en parallèle ; les résultats sont relus à chaque rendu.
+    const [livres, resultats] = await Promise.all([chargerLivresDe(liste), chargerResultatsDe(liste)]);
     suivis = liste.map((r) => {
       const livre = livres.get(r.livreId.toLowerCase());
       const titre = livre?.ok ? composerSelonLangue(livre.donnees.titre, livre.donnees.langue) : null;
@@ -56,7 +58,7 @@ export default async function PageDemandes({ searchParams }: PageProps<"/demande
     actif = aDesDemandesActives(liste);
     const envoyee = nouvelle ? liste.find((r) => r.id.toLowerCase() === nouvelle) : undefined;
     cibleFocus = envoyee ? idTitreDemande(envoyee.id) : null;
-    contenu = <Registre requetes={liste} livres={livres} nouvelle={nouvelle} />;
+    contenu = <Registre requetes={liste} livres={livres} resultats={resultats} nouvelle={nouvelle} />;
   }
 
   return (

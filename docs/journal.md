@@ -682,3 +682,76 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
   - Vérifications après retouche : lint, `tsc --noEmit`, build ; `npm test` 181 sur 181 ;
     captures `demandes-statuts-*` refaites (clair et sombre, 360 et 1 440 px). Texte
     relevé dans le DOM : « 21 DÉC. · 22 h 40 ».
+
+### Lot 2 · résumé, `/medias/[id]`, lecteur audio et échec (21 décembre)
+
+- Fait :
+  - `lib/api` : `estResultatDe(requete)` (le résultat de cette demande-là : identifiant,
+    demande, livre, chapitre, type ; `texte` pour un résumé, `mediaId` de 24 caractères
+    hexadécimaux pour un audio) ; `lireResultat` (`cache: 'no-store'`, pas de mémoire
+    serveur) ; `GATEWAY_URL` exportée pour la route ;
+  - `lib/demandes/charge.ts` : `chargerResultatsDe`, en parallèle avec les livres ;
+  - `lib/medias/relais.ts` (module pur, testé) et `app/medias/[id]/route.ts` : identifiant
+    mal formé → 404 sans appel ; sans cookie → 401 sans appel (Problem Details) ; jeton et
+    `Range` (de forme `bytes=…`) relayés ; statut et en-têtes `content-type`,
+    `content-range`, `accept-ranges` (et `x-request-id`) renvoyés, aucun autre ; corps
+    **en flux** (`new Response(amont.body)`, jamais lu en mémoire) ; délai de 5 s sur les
+    seuls en-têtes ; signal du navigateur relayé (un saut annule l'ancien flux) ; une ligne
+    de journal par relais, avec la plage et le statut, sans jeton ;
+  - `components/demandes/resultat-demande.tsx` : le résumé, le lecteur `<audio controls
+    preload="metadata">`, la raison d'un échec, un résultat illisible ; le registre et la
+    page les branchent ;
+  - badges de statut en graisse 600 (demande du point de contrôle) ; charte, section 14.
+- Autres jalons touchés : aucun en dehors de F4 (seul `lib/api/client.ts` exporte
+  désormais `GATEWAY_URL`). Aucun service, contrat, script, skill ni version touché ;
+  aucune dépendance ajoutée.
+- **Écart à signaler (le cadre contre le skill)** : le skill demande de renvoyer
+  `content-length`. Next.js 16.5 le retire de toute réponse d'un Route Handler
+  (`node_modules/next/dist/server/send-response.js`, liste `FORBIDDEN_HEADERS` :
+  `content-length`, `content-encoding`, `transfer-encoding`, parce que `fetch` peut avoir
+  décompressé le corps). Le relais le pose bien sur sa `Response` (test unitaire), mais le
+  navigateur reçoit `transfer-encoding: chunked`. Conséquences mesurées : aucune sur
+  l'écoute, l'avance ni le retour (le navigateur connaît la taille par `content-range`, et
+  une réponse 206 la porte toujours) ; sans `Range`, la taille totale n'est pas annoncée
+  d'avance. Rien n'a été contourné (ni écriture directe dans la réponse Node, ni
+  modification de Next.js). Corrections possibles, à décider : accepter l'écart et le noter
+  dans le skill ; ou servir l'audio par une réécriture de `next.config.ts` vers la
+  passerelle, qui ne pourrait plus ajouter le jeton du cookie (donc non conforme).
+- Vérifications : lint (code 0), `tsc --noEmit` (sans erreur), build (`ƒ /medias/[id]`) ;
+  `npm test` 194 sur 194 (13 nouveaux dans `tests/medias.test.mjs`). Sur le build de
+  production (3000) et la passerelle simulée isolée (8081, sans `.env`, traitement de 3 s),
+  compte étudiant aux identifiants aléatoires jamais affichés, 26 vérifications sur 26
+  dans Chrome sans tête et par `fetch` :
+  - démonstration du professeur : « Résumer ce chapitre » → `en_attente → en_cours →
+    termine` → le résumé affiché (Newsreader, `lang` du livre), lu par
+    `GET /api/v1/resultats/{id}` ; double clic réel sur « Écouter ce chapitre » → une
+    seule demande d'audio (la passerelle n'a vu qu'un POST, 202) → « Terminée » → lecteur
+    `<audio controls preload="metadata" src="/medias/{mediaId}">` ; même clé envoyée deux
+    fois directement : 202 puis 200, même demande ;
+  - écoute : durée connue avant la lecture (6,80 s) ; la position avance (0,32 s) ; avance
+    à 75 % (5,39 s), retour à 20 % (1,66 s), aucune erreur du lecteur ; le navigateur a lu
+    le fichier par `Range: bytes=0-` (206) ;
+  - route en direct : sans `Range`, 200 et les 108 844 octets en flux ;
+    `bytes=0-1023` → 206, `content-range: bytes 0-1023/108844` ; avance `bytes=54422-` →
+    206, `bytes 54422-108843/108844` ; plage impossible → 416, `bytes */108844` ; sans
+    session → 401 (Problem Details, pas de redirection) ; identifiants mal formés → 404 ;
+    média inconnu → 404 relayé ; ni `set-cookie` ni en-tête interne relayé ;
+  - échec par une requête directe (chapitre 99, jeton jamais affiché) : `en_attente →
+    en_cours → echec`, « Raison : Chapitre introuvable. » ;
+  - plus aucune relecture des résultats une fois tout terminé ; journal du serveur
+    Next.js sans jeton ni `Bearer` ;
+  - recette du lot 1 relancée sur ce build : 25 sur 25.
+- Corrigé pendant la recette (outils d'essai, pas l'application) : la taille du fichier
+  est lue dans `content-range` (voir l'écart) ; le Chrome sans tête met environ 1 s à
+  ouvrir sa sortie audio avant que la position n'avance.
+- Captures (4, dans le scratchpad `f4-lot2\`) : un résumé terminé, un audio terminé, un
+  échec, sur une même page ; clair et sombre, 360 et 1 440 px ; colonne des résultats de
+  328 et 560 px, `color-scheme` du lecteur clair puis sombre, badges en 600, aucun
+  défilement horizontal (mesurés).
+- Reste fragile : l'écart `content-length` ; le fichier audio d'essai (108 Ko) est chargé
+  d'un coup, si bien que l'avance dans le navigateur ne produit pas de nouvelle requête
+  206 (elle est montrée par la route en direct) ; un long résumé allonge beaucoup le
+  registre (50 demandes au plus) ; les résultats sont relus toutes les 2 s tant qu'une
+  demande avance.
+- Processus arrêtés à la fin du lot : passerelle simulée, `next start`, Chrome sans tête ;
+  identifiants d'essai disparus avec la passerelle (en mémoire).
