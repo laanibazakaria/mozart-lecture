@@ -203,7 +203,8 @@ son titre et de son auteur (`lib/couverture.ts`, `components/couverture-livre.ts
   (section 1). Toute la ligne est le lien, 48 px de haut au moins ; au survol, le titre se
   souligne en orange, comme une carte. Un lecteur d'écran entend « Chapitre 1 : titre,
   lecture : 2 min ».
-- **États** : livre inconnu, mal formé ou brouillon (EF-07, à revoir en F5) → la page
+- **États** : livre inconnu, mal formé ou brouillon (EF-07 ; le brouillon se voit dans
+  l'espace enseignant, section 15) → la page
   « Ce livre est introuvable », en vrai 404. Fiche injoignable → l'état tient lieu de page,
   avec la référence. Chapitres injoignables → la fiche reste, l'état remplace la table.
   Aucun chapitre → une phrase sous le titre de la table. Chargement : la page attend le
@@ -467,3 +468,80 @@ son titre et de son auteur (`lib/couverture.ts`, `components/couverture-livre.ts
   résultat ; le badge, lui, n'attend pas. La raison d'un échec s'affiche tout de suite.
 - Les résultats sont relus à chaque rendu (`cache: 'no-store'`, pas de mémoire serveur) ;
   le suivi s'arrête dès qu'aucune demande n'est active, ce qui borne ces lectures.
+
+## 15. L'espace enseignant (F5)
+
+Un atelier d'édition, pas une console d'administration : la grammaire des pages existantes
+(une colonne, le filet d'encre, les états, le tampon de statut), sans tableau ni carte.
+
+### Repère et folio
+
+- **Repère** (`components/enseignant/repere.tsx`, `.atelier-repere`), comme celui du
+  lecteur : à gauche, le retour (« ← Catalogue » sur la création, « ← Ajouter un livre »
+  sur la fiche de travail) ; à droite, le **folio** « Étape 1 sur 2 » ou « Étape 2 sur 2 »,
+  en capitales, encre douce : une métadonnée de position, comme « Chapitre 3 sur 12 ».
+- **Jamais un sur-titre** : le folio a sa propre ligne, au-dessus de la page, séparée du
+  titre par un grand blanc (`.atelier-ouverture` : 2,5 rem, puis 3,5 rem dès 1 024 px ;
+  40 px mesurés à 360 px, 56 px à 1 440 px). Rien ne le colle au `h1`.
+- Conteneur `.atelier-page` : celui du catalogue (72 rem au plus, 2,5 rem de marge haute
+  en mobile, 3 rem au-dessus).
+
+### `/enseignant/livres` : « Ajouter un livre »
+
+- Une colonne de **36 rem**, alignée à gauche, comme les pages de session (section 13) :
+  le repère, le titre (Newsreader 500, 2 rem puis 3 rem), une phrase qui annonce les deux
+  étapes et le brouillon, puis le formulaire sous le filet d'encre de 2 px.
+- **Champs du contrat seulement** : Titre, Auteur, Année, Langue, Résumé ; les règles de
+  champ, d'erreur, de focus et d'envoi de la section 13. Le caractère facultatif est dit
+  par l'aide (« Facultative. En chiffres, par exemple 1862. »), jamais par un astérisque.
+- **Année et Langue** côte à côte dès 480 px (`.champs-paire`), empilées en dessous. Langue
+  pré-remplie à « fr », aide « Code à deux lettres, par exemple fr ou en. »
+- **Résumé** : le `Textarea` de shadcn, composé comme un champ (feuille, bord `--input`,
+  rayon de contrôle, 16 px, interligne aéré), 6 lignes, extensible verticalement.
+- Envoi : « Créer la fiche », « Création de la fiche… » pendant l'envoi.
+- **Textes** : « Indiquez le titre du livre. », « Indiquez l’auteur du livre. »,
+  « Saisissez l’année en chiffres, par exemple 1862. », « Indiquez la langue du livre,
+  par exemple fr. », « Saisissez un code de langue à deux lettres, par exemple fr ou
+  en. » ; 400 de la passerelle, « Certains champs n’ont pas été acceptés. » ; 401, « Votre
+  session a expiré. » et « Se connecter » ; 403, « Cet espace est réservé aux
+  enseignants. » ; panne, son titre et la référence.
+
+### Accès refusé
+
+- Un étudiant (rôle lu par `/auth/moi`) voit l'état de la section 7, en `h1` : « Cet
+  espace est réservé aux enseignants », une phrase qui dit ce qu'il peut faire, et deux
+  sorties (« Parcourir le catalogue », « Mes demandes »). Aucun formulaire. La passerelle
+  reste seule juge : une 403 à l'envoi donne le même message dans le bloc d'erreur.
+- Jeton refusé : « Connectez-vous pour ajouter un livre », avec « Se connecter ». Panne :
+  l'état d'erreur avec la référence et « Réessayer ».
+
+### `/enseignant/livres/[id]` : la fiche de travail
+
+- **Composition** (`.atelier`) : la couverture générée, en aperçu de ce que verra le
+  catalogue (6,5 rem, 8 rem dès 640 px, 10 rem dès 1 024 px, non collante) ; le titre
+  (Newsreader 500, 1,75 rem, 2,5 rem puis 3 rem) et l'auteur en italique ; le colophon ; le
+  résumé ; l'étape du texte dessous, sur toute la largeur (lot 2). Colonne de 56 rem au plus.
+- **Colophon** : celui de la fiche publique, ouvert par le **statut** ; puis année, langue,
+  chapitres et longueur (seulement s'il y a un texte : rien n'annonce une absence chiffrée),
+  « Créée le » et « Modifiée le » (seulement après une modification), dans le fuseau de
+  l'école : « 21 déc. 2026, 23 h 58 ».
+- **Phrase de statut**, sous le colophon, encre douce : brouillon, « Ce livre est un
+  brouillon : il n’apparaît pas encore dans le catalogue. Il y entrera quelques secondes
+  après l’import de son texte. » ; disponible, « Ce livre est disponible dans le
+  catalogue. ». Après la création (`?cree=1`), « **Fiche créée.** » en tête, en encre,
+  graisse 600, et le focus sur le titre du livre, une seule fois.
+- Livre inconnu ou identifiant mal formé : « Ce livre est introuvable », en vrai 404.
+
+### Statut d'un livre : le tampon
+
+- Le tampon des demandes (section 14, `.badge-statut`), qui écrit toujours son mot ; un
+  lecteur d'écran entend « Statut : Brouillon ». Il se lit **sans la couleur** : le mot et
+  le remplissage portent le sens.
+
+  | Statut | Mot | Forme |
+  |---|---|---|
+  | `brouillon` | Brouillon | filet et texte encre douce, sans fond (pas encore publié) |
+  | `disponible` | Disponible | plein `--primary`, texte `--primary-foreground` |
+
+- **Pas d'orange** : un statut stable n'est pas « en cours ». Contrastes testés dans les
+  deux thèmes (`tests/theme.test.mjs`).

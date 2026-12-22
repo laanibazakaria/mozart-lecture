@@ -222,4 +222,24 @@ describe("thème MOZART", () => {
       }
     }
   });
+
+  it("rend lisibles les statuts d'un livre, sans orange, dans les deux thèmes (F5)", () => {
+    // Brouillon : filet et texte d'encre douce, sans fond (4,5:1 pour le texte, 3:1 pour le
+    // filet, sur le papier et la feuille) ; disponible : plein pétrole (4,5:1).
+    const brouillon = blocApres('.badge-statut[data-statut="brouillon"] {');
+    assert.match(brouillon, /color:\s*var\(--muted-foreground\)/);
+    assert.doesNotMatch(brouillon, /background-color|border-color|mise-en-avant/);
+    const disponible = blocApres('.badge-statut[data-statut="disponible"] {');
+    assert.match(disponible, /background-color:\s*var\(--primary\)/);
+    assert.match(disponible, /color:\s*var\(--primary-foreground\)/);
+    assert.doesNotMatch(disponible, /mise-en-avant/);
+    for (const [nom, theme] of [["clair", clair], ["sombre", sombre]]) {
+      for (const fond of ["background", "card"]) {
+        const r = contraste(theme["muted-foreground"], theme[fond]);
+        assert.ok(r >= 4.5, `${nom} : brouillon sur ${fond} : ${r.toFixed(2)}:1 < 4,5:1`);
+      }
+      const r = contraste(theme["primary-foreground"], theme.primary);
+      assert.ok(r >= 4.5, `${nom} : disponible : ${r.toFixed(2)}:1 < 4,5:1`);
+    }
+  });
 });

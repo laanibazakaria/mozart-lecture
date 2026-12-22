@@ -797,3 +797,115 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
 - Vérifications : lint (code 0), `tsc --noEmit` (sans erreur), build ; `npm test` 197 sur
   197. Processus arrêtés (passerelle, relais, `next start`, Chrome sans tête), ports 3000,
   8081, 8082 et 9333 libres. Skills non touchés.
+
+
+## Jalon F5 — L'espace enseignant
+
+- Date : 21 décembre 2026, début à 23 h 39
+- Durée : en cours
+- Pilote : Zakaria Laaniba
+- Reviewer : revue indépendante de tout F5 avant la PR (session Claude Code distincte)
+- Agent utilisé : Claude Code 2.1.353 (modèle Claude Opus 5.5)
+- Branche : feat/f5-espace-enseignant, créée depuis `main` à `56068c3` (fusion de F4, PR #8)
+- Prompt : `docs/META_PROMPT.md`, puis le prompt F5 de `docs/prompts-jalons.md`, avec nos
+  précisions :
+  - le professeur d'abord : son prompt, `AGENTS.md`, le skill et les contrats priment sur
+    nos précisions et sur la charte ; tout écart est signalé ; une table de conformité à
+    chaque point de contrôle et à la fin ;
+  - accès refusé : proposer l'interprétation la plus fidèle (rôle lu par `/auth/moi` pour
+    l'affichage, 403 de la passerelle comme autorité à l'envoi) et signaler l'écart ;
+    aucune liste ni route inventée pour les livres d'un enseignant ;
+  - création : champs du contrat seulement (titre, auteur, année facultative, langue,
+    résumé facultatif), validation limitée au contrat ; 400, 401 et 403 dans la charte ;
+  - import : type et taille vérifiés dans le navigateur et dans la Server Action, avant
+    tout appel, 2 Mo comptés comme le contrat et la passerelle ; multipart, champ
+    `fichier`, sans `content-type` fixé à la main ; 400, 413, 401 et 403 ;
+    `bodySizeLimit: '3mb'` vérifié avant de toucher `next.config.ts` ; un nouvel import
+    remplace l'ancien, l'utilisateur en est prévenu ;
+  - statut rafraîchi jusqu'à « disponible » avec le mécanisme de F4 ; rappel du format
+    près du formulaire, montré comme un exemple ;
+  - design : charte prolongée (espace enseignant, champ de fichier, statut d'un livre,
+    rappel du format) ; un vrai `<input type="file">` accessible au clavier, le
+    glisser-déposer en plus ; statut lisible sans la couleur ;
+  - lot 1 (création, accès refusé, page du livre), lot 2 (import, suivi, lien vers la fiche
+    publique), revue indépendante, PR ; passerelle simulée isolée (port 8081, sans `.env`),
+    compte enseignant par défaut du script et compte étudiant d'essai ; à chaque point de
+    contrôle : lint, `tsc`, build, tests, captures en clair et en sombre à 360 et 1 440 px,
+    critique de designer, charte et journal, message de commit, arrêt ;
+  - rien de F6.
+- Plan de l'agent : rendu le 21 décembre, accepté avec ses sept décisions :
+  - accès refusé : le rôle lu par `/auth/moi` décide de l'affichage (l'état « Cet espace
+    est réservé aux enseignants », en 200) ; la 403 de la passerelle, à l'envoi, donne le
+    même message et reste l'autorité. **Écart signalé** : la page ne répond pas 403, car
+    `forbidden()` exigerait le drapeau expérimental `authInterrupts` dans `next.config.ts` ;
+  - la fiche publique d'un brouillon reste en 404 (EF-07) : la page enseignant montre tous
+    les statuts, ce qui règle le point « à revoir en F5 » de F2 ;
+  - langue : un champ texte pré-rempli à « fr », code de deux lettres (`estCodeLangue`,
+    comme le filtre de F1) ; interprétation du contrat (`"fr", "en"…`), signalée ;
+  - année : facultative ; saisie, elle doit être un entier (elle part en nombre), sans
+    borne ;
+  - suivi : le crochet de F4 extrait et partagé ; actif tant que le livre est en brouillon
+    ou que `majLe` n'a pas changé depuis l'import ; arrêt après 60 s, avec un message ;
+  - remplacement : un avertissement et le libellé « Remplacer le texte », sans fenêtre de
+    confirmation ;
+  - statut d'un livre : le tampon de F4 (Brouillon en filet, Disponible en plein pétrole),
+    sans orange.
+  - Vigilance demandée : le folio « Étape 1 sur 2 » ne doit pas devenir un sur-titre ; il
+    est placé comme le folio du lecteur, sur sa ligne de repère, nettement séparé du titre.
+  - Fichiers d'autres jalons touchés, signalés : `lib/api/http.ts` (F1, PUT multipart, lot
+    2), `components/demandes/suivi-demandes.tsx` (F4, lot 2). `badge-statut.tsx` (F4) n'a
+    finalement pas été touché : un composant propre au livre reprend la même classe.
+
+### Lot 1 · la fiche, l'accès refusé et la page du livre (21 et 22 décembre)
+
+- Fait :
+  - `lib/api` : `CorpsLivre` ; `creerLivre` (POST, jeton du cookie) ; `lireSession`
+    (`/auth/moi` une fois par requête, qui distingue l'absence de cookie, le jeton refusé
+    et la panne), dont `utilisateurCourant` dérive désormais, sans second appel ;
+  - `lib/enseignant/formulaire-livre.ts` (validation limitée au contrat, erreurs 400, 401,
+    403 et panne), `statut.ts` (libellés, date, `?cree=1`), `actions.ts` (Server Action
+    `creerFiche`, `redirect()` hors du `try`) ;
+  - `components/enseignant/` : repère et folio, formulaire de la fiche (avec le résumé),
+    tampon de statut d'un livre, fiche de travail, états (accès refusé, connexion requise,
+    panne), garde d'accès, focus au montage ;
+  - `app/enseignant/livres/page.tsx`, `app/enseignant/livres/[id]/page.tsx` et son
+    `not-found.tsx` ; `globals.css` (`.atelier*`, `.champs-paire`, tampons `brouillon` et
+    `disponible`) ; `components/ui/textarea.tsx` ajouté par `npx shadcn add textarea` (un
+    fichier, sans paquet npm ; le registre n'a répondu qu'au second essai) ;
+  - la section 15 de la charte, et la section 12 mise à jour (le brouillon se voit dans
+    l'espace enseignant).
+- Autres jalons touchés (signalés) : `lib/api/client.ts` (F3, `utilisateurCourant` dérive
+  de `lireSession`, même comportement pour l'en-tête). Aucun service, contrat, script,
+  skill, version ni `next.config.ts` touché (`bodySizeLimit: "3mb"` y est déjà) ; aucune
+  dépendance ajoutée.
+- Vérifications : lint (code 0), `tsc --noEmit` (sans erreur), build (`ƒ /enseignant/livres`,
+  `ƒ /enseignant/livres/[id]`) ; `npm test` 213 sur 213 (15 nouveaux dans
+  `tests/enseignant.test.mjs`, 1 dans `tests/theme.test.mjs`). Sur le build de production
+  (port 3005 : le port 3000 était pris par un processus antérieur à la session, laissé tel
+  quel) et la passerelle simulée isolée (8081, sans `.env`), avec le compte enseignant par
+  défaut du script et un étudiant d'essai aux identifiants aléatoires jamais affichés,
+  37 vérifications sur 37 dans Chrome sans tête, dont :
+  - sans cookie : `/enseignant/livres` → 307 vers `/connexion?suivant=%2Fenseignant%2Flivres` ;
+  - folio séparé du titre : 40 px à 360 px, 56 px à 1 440 px ;
+  - erreurs de champ (titre, auteur, année « vers 1862 », langue « fra ») : focus sur le
+    titre, `aria-invalid`, valeurs gardées ; 400 de la passerelle (titre de 201
+    caractères) : bloc d'erreur et focus sur son titre ;
+  - création : 201, `/enseignant/livres/{id}?cree=1`, focus sur le titre, « Brouillon »,
+    « Fiche créée. » ; la passerelle a reçu `langue: "fr"` (saisie « FR »), `annee: 2026`
+    et le résumé ; fiche publique du brouillon en 404 ; UUID inconnu et `abc` en 404 ;
+  - 401 à l'envoi (cookie refusé) : « Votre session a expiré. » et le lien de connexion ;
+    401 à l'ouverture : « Connectez-vous pour ajouter un livre » ;
+  - étudiant : « Cet espace est réservé aux enseignants » sur les deux pages, sans
+    formulaire ; POST direct à la passerelle avec son jeton → 403 ; formulaire ouvert en
+    enseignant puis envoyé avec le jeton étudiant → la 403 de la passerelle donne « Cet
+    espace est réservé aux enseignants. », focus sur ce titre ;
+  - aucun défilement horizontal à 360 et 1 440 px ; journal du serveur Next.js (38 lignes)
+    sans jeton, `Bearer`, mot de passe ni adresse d'essai.
+- Captures (16, dans le scratchpad `f5-lot1\`) : création, erreurs de champ, accès refusé
+  (étudiant), fiche de travail d'un brouillon ; clair et sombre, 360 et 1 440 px.
+- Reste fragile : la page refusée répond 200 (écart accepté) ; le fuseau des dates est
+  supposé (`Africa/Casablanca`) ; aucun moyen de retrouver un livre créé sinon par son
+  adresse (le contrat n'a pas de liste des livres d'un enseignant).
+- Processus arrêtés à la fin du lot : passerelle simulée (8081), `next start` (3005),
+  Chrome sans tête (profil d'essai supprimé) ; identifiants d'essai disparus avec la
+  passerelle (en mémoire).

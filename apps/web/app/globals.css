@@ -1020,3 +1020,128 @@
 .badge-statut[data-statut="echec"] {
   color: var(--destructive);
 }
+/* Statut d'un livre (F5, section 15) : le même tampon. Brouillon, comme « en attente » : un
+   filet et un texte d'encre douce, sans fond ; disponible, comme « terminée » : plein
+   pétrole. Pas d'orange : un statut stable n'est pas « en cours ». */
+.badge-statut[data-statut="brouillon"] {
+  color: var(--muted-foreground);
+}
+.badge-statut[data-statut="disponible"] {
+  border-color: var(--primary);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/*
+ * Espace enseignant (F5, section 15 de la charte) : un atelier d'édition, pas une console.
+ * Un repère (retour à gauche, folio « Étape 1 sur 2 » à droite), comme celui du lecteur,
+ * séparé du titre par un grand blanc ; puis la page. Fiche de travail : la couverture en
+ * aperçu, le titre, le colophon ouvert par le statut, le résumé ; l'étape du texte dessous.
+ */
+@layer components {
+  .atelier-page {
+    width: 100%;
+    max-width: 72rem;
+    margin-inline: auto;
+    padding: 2.5rem 1rem 4rem;
+  }
+  .atelier-repere {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  /* Le folio n'est pas un sur-titre : 2,5 rem d'air (3,5 rem à 1 024 px) le séparent du titre. */
+  .atelier-ouverture {
+    margin-top: 2.5rem;
+  }
+  @media (min-width: 640px) {
+    .atelier-page {
+      padding: 3rem 1.5rem 5rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    .atelier-page {
+      padding-inline: 2rem;
+    }
+    .atelier-ouverture {
+      margin-top: 3.5rem;
+    }
+  }
+
+  /* Deux champs courts côte à côte (année, langue) dès 480 px ; empilés en dessous. */
+  .champs-paire {
+    display: grid;
+    gap: 1.25rem;
+    margin-top: 1.25rem;
+  }
+  .champs-paire .champ + .champ {
+    margin-top: 0;
+  }
+  .champs-paire + .champ {
+    margin-top: 1.25rem;
+  }
+  @media (min-width: 480px) {
+    .champs-paire {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+
+  .atelier {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    grid-template-areas:
+      "couverture titre"
+      "infos infos"
+      "resume resume"
+      "suite suite";
+    column-gap: 1rem;
+    row-gap: 2rem;
+  }
+  .atelier-couverture {
+    grid-area: couverture;
+  }
+  .atelier-titre {
+    grid-area: titre;
+    align-self: center;
+  }
+  .atelier-infos {
+    grid-area: infos;
+    margin-top: -0.5rem;
+  }
+  .atelier-resume {
+    grid-area: resume;
+  }
+  .atelier-suite {
+    grid-area: suite;
+  }
+  @media (min-width: 640px) {
+    .atelier {
+      grid-template-columns: 8rem minmax(0, 1fr);
+      column-gap: 2rem;
+      row-gap: 2.5rem;
+    }
+    .atelier-titre {
+      align-self: end;
+    }
+  }
+  @media (min-width: 1024px) {
+    .atelier {
+      grid-template-columns: 10rem minmax(0, 1fr);
+      grid-template-areas:
+        "couverture titre"
+        "couverture infos"
+        "couverture resume"
+        "suite suite";
+      grid-template-rows: auto auto 1fr;
+      column-gap: 3rem;
+      row-gap: 2rem;
+    }
+    .atelier-titre {
+      align-self: start;
+    }
+    .atelier-infos {
+      margin-top: 0;
+    }
+  }
+}

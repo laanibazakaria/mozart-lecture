@@ -34,6 +34,16 @@ export interface Livre {
   majLe: string;
 }
 
+/** Corps de POST /api/v1/livres (F5) : `annee` et `resume` sont facultatifs. */
+export interface CorpsLivre {
+  titre: string;
+  auteur: string;
+  annee?: number;
+  /** Code ISO 639-1 : « fr », « en »… */
+  langue: string;
+  resume?: string;
+}
+
 export interface Page<T> {
   elements: T[];
   total: number;

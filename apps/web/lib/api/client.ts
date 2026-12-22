@@ -8,6 +8,7 @@ import { appelerJson, type EntreeJournal } from "@/lib/api/http";
 import type {
   Chapitre,
   ChapitreTexte,
+  CorpsLivre,
   CorpsRequete,
   CriteresLivres,
   Livre,
@@ -28,7 +29,7 @@ import {
   estSession,
   estUtilisateur,
 } from "@/lib/api/validation";
-import { estErreurApi } from "@/lib/api/erreur-api";
+import { estErreurApi, type ErreurApi } from "@/lib/api/erreur-api";
 import { NOM_COOKIE_SESSION } from "@/lib/session/protection";
 
 /** Adresse de la passerelle ; variable serveur, jamais préfixée par NEXT_PUBLIC_. */
@@ -160,15 +161,21 @@ export async function connecter(
   return donnees;
 }
 
+/** La session de la requête : l'utilisateur, ou pourquoi il n'y en a pas. */
+export type EtatSession =
+  | { connecte: true; utilisateur: Utilisateur }
+  /** `erreur` : null sans cookie ; « non-connecte » pour un jeton refusé ; sinon une panne. */
+  | { connecte: false; erreur: ErreurApi | null };
+
 /**
- * GET /api/v1/auth/moi : l'utilisateur de la session, une fois par requête (cache de React).
- * Le jeton n'est jamais décodé ici : la passerelle seule en juge. Sans cookie, aucun appel.
- * Jeton refusé (401) ou passerelle en panne : null, et la page reste affichée sans session
- * (l'appel est journalisé par appelerJson).
+ * GET /api/v1/auth/moi : la session, une fois par requête (cache de React). Le jeton n'est
+ * jamais décodé ici : la passerelle seule en juge. Sans cookie, aucun appel. L'espace
+ * enseignant (F5) distingue un jeton refusé d'une panne ; l'en-tête, lui, passe par
+ * utilisateurCourant(). Les deux partagent le même appel.
  */
-export const utilisateurCourant = cache(async (): Promise<Utilisateur | null> => {
+export const lireSession = cache(async (): Promise<EtatSession> => {
   const jeton = await jetonSession();
-  if (!jeton) return null;
+  if (!jeton) return { connecte: false, erreur: null };
   try {
     const { donnees } = await appelerJson({
       base: GATEWAY_URL,
@@ -177,12 +184,40 @@ export const utilisateurCourant = cache(async (): Promise<Utilisateur | null> =>
       valider: estUtilisateur,
       journal: journaliser,
     });
-    return donnees;
+    return { connecte: true, utilisateur: donnees };
   } catch (erreur) {
-    if (estErreurApi(erreur)) return null;
+    if (estErreurApi(erreur)) return { connecte: false, erreur };
     throw erreur;
   }
 });
+
+/**
+ * L'utilisateur de la session, ou null : jeton refusé (401) ou passerelle en panne, et la
+ * page reste affichée sans session (l'appel est journalisé par appelerJson).
+ */
+export const utilisateurCourant = cache(async (): Promise<Utilisateur | null> => {
+  const session = await lireSession();
+  return session.connecte ? session.utilisateur : null;
+});
+
+// Espace enseignant (F5). Réservé aux enseignants : la passerelle répond 401 sans jeton et
+// 403 à un étudiant (ErreurApi « non-connecte », « interdit ») ; elle seule en juge.
+
+/** POST /api/v1/livres : crée la fiche d'un livre, en brouillon ; 400, 401, 403 en ErreurApi. */
+export async function creerLivre(corps: CorpsLivre, options: OptionsClient = {}): Promise<Livre> {
+  const jeton = await jetonSession();
+  const { donnees } = await appelerJson({
+    base: GATEWAY_URL,
+    chemin: "/api/v1/livres",
+    methode: "POST",
+    corps,
+    jeton,
+    requestId: options.requestId,
+    valider: estLivre,
+    journal: journaliser,
+  });
+  return donnees;
+}
 
 // Demandes (F4). Elles sont personnelles : le jeton du cookie accompagne chaque appel, et la
 // passerelle répond 401 sans lui (ErreurApi « non-connecte »).
