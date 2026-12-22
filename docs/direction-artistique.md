@@ -673,8 +673,15 @@ Un atelier d'édition, pas une console d'administration : la grammaire des pages
 - `components/erreur-imprevue.tsx`, partagé par `app/error.tsx`, `livres/[id]/error.tsx`,
   `demandes/error.tsx` et `enseignant/error.tsx` : l'état de la section 7 en `h1`, un titre
   par contexte (« Cette page du livre n’a pas pu s’afficher »…), « Réessayer », une sortie,
-  et la référence (le `digest` de Next.js), jamais le message ni la pile. Le focus va au
-  titre ; le titre du document est imposé tant que l'état est affiché.
+  et la référence (le `digest` de Next.js), jamais le message ni la pile ; sans digest, la
+  phrase ne demande pas de signaler l'erreur, et la consigne n'est jamais dite deux fois.
+  Le focus va au titre.
+- Titre du document d'une erreur : un `error.tsx` ne peut exporter de metadata, d'où un
+  `<title>` de React 19 ; mais celui des metadata de Next.js reste dans `<head>`, dans un
+  ordre qui varie, et arrive parfois après le montage (segment en streaming, `/demandes`).
+  Un `MutationObserver` sur `<head>` réimpose le titre tant que l'état est affiché, et se
+  débranche au démontage, quand Next.js reprend la main. Un contournement assumé, à revoir
+  si Next.js ouvre les metadata aux `error.tsx`.
 - `app/global-error.tsx` : la panne du layout racine ; son propre `<html>`, la marque seule
   en tête, « Le site n’a pas pu s’afficher ».
 
@@ -686,8 +693,10 @@ Un atelier d'édition, pas une console d'administration : la grammaire des pages
 ### Écarts et constats
 
 - La redirection d'un utilisateur déjà connecté sur `/connexion` et `/inscription` est
-  diffusée sous le `loading.tsx` (réponse 200, puis navigation) : un 307 demanderait de
-  lire la session dans `proxy.ts`, hors du jalon.
+  diffusée sous le `loading.tsx` (réponse 200, puis navigation). `proxy.ts` ne voit que la
+  présence du cookie, pas sa validité : un 307 sur cette seule présence renverrait hors de
+  `/connexion` un utilisateur dont le cookie a expiré, qui ne pourrait plus se reconnecter.
+  Seule la page, après `/auth/moi`, sait que la session est valide.
 - Limite de Next.js 16 (préexistante, déjà sur `main`) : la réponse 404 d'un `notFound()`
   lancé avant le streaming est une coquille vide (`<html id="__next_error__">`), que le
   client remplit avec la page introuvable ; sans JavaScript, la page est blanche, et le

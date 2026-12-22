@@ -1017,12 +1017,14 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
 ## Jalon F6 — La qualité de l'interface
 
 - Date : 22 décembre 2026, début à 8 h 38
-- Durée : en cours
+- Durée : environ 1 h 45 de travail, de 8 h 38 au commit de la revue (12 h 16, soit
+  3 h 38), moins quatre pauses visibles dans la session (lecture du plan, reprise après
+  une erreur, relecture du lot 1, revue indépendante : environ 1 h 55)
 - Pilote : Zakaria Laaniba
 - Reviewer : revue indépendante de tout F6 avant la PR (session Claude Code distincte)
 - Agent utilisé : Claude Code 2.1.353 (modèle Claude Opus 5.5)
 - Branche : feat/f6-qualite-interface, créée depuis `main` à `d1e6021` (fusion de F5, PR #9)
-- PR : de `feat/f6-qualite-interface` vers `main`, ouverte après la revue indépendante
+- PR : de `feat/f6-qualite-interface` vers `main`, ouverte après le commit de la revue
 - Prompt : `docs/META_PROMPT.md`, puis le prompt F6 de `docs/prompts-jalons.md`, avec nos
   précisions :
   - le professeur d'abord : son prompt, `AGENTS.md`, le skill et les contrats priment sur
@@ -1196,7 +1198,33 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
 - Problèmes trouvés et corrigés : titre « Ajouter un livre » sur un refus, squelette du
   formulaire vu par un étudiant, titres « Fiche du livre » et « Lecture » en panne,
   tampon décalé (P8), cible de la marque à 22 px, export inutile.
-- Tests manuels laissés au pilote : NVDA (menu, annonces de statut, résultats, champ de
-  fichier, focus après erreur), Safari (audio, lettrine, zoom iOS), césure, fondu entre
-  chapitres, zoom à 200 % et contraste élevé de Windows, page introuvable sans JavaScript.
+- Tests manuels (NVDA : menu, annonces de statut, résultats, champ de fichier, focus après
+  erreur ; Safari : audio, lettrine, zoom iOS ; césure ; fondu entre chapitres ; zoom à
+  200 % et contraste élevé de Windows ; page introuvable sans JavaScript) : confiés au
+  pilote, non vérifiés à ce jour.
 - Processus : passerelle simulée, sessions d'essai et `next start` arrêtés.
+
+### Revue indépendante finale (22 décembre)
+
+- Aucun bloquant ; corrigé (commit `f149936`, puis la charte et ce journal) :
+  - `TexteVoile` porte lui-même `aria-hidden="true"` ; `SqueletteCriteres` est caché aux
+    lecteurs d'écran (la zone de chargement annonce le chargement) ;
+  - commentaires périmés de `app/livres/not-found.tsx` et
+    `app/livres/[id]/lire/not-found.tsx` ; commentaire de `lire/[numero]/layout.tsx` sur
+    l'appel du texte en trop, gardé volontairement (il gagne un appel à la page normale) ;
+  - `ErreurImprevue` : sans `digest`, la phrase ne demande plus de signaler l'erreur ; la
+    prop de `Reference` devient `reference` (elle porte un `x-request-id` ou un `digest`),
+    et `consigne={false}` retire la phrase répétée ;
+  - `tests/structure.test.mjs` : la liste attendue des `error.tsx` (racine, livre,
+    demandes, enseignant) ;
+  - charte, section 16 : la raison réelle de l'écart D2 (un 307 sur la seule présence du
+    cookie renverrait hors de `/connexion` un utilisateur au cookie expiré) et le
+    `MutationObserver` du titre des erreurs.
+- Vérifications : lint, `tsc --noEmit`, build, `npm test` (250 sur 250).
+- Tests manuels : confiés au pilote, non vérifiés à ce jour.
+
+### PR
+
+- `feat/f6-qualite-interface` vers `main` : les quatre états et les titres (lot 1),
+  l'accessibilité, les largeurs et la passerelle arrêtée (lot 2), les corrections de la
+  revue, la charte et ce journal.
