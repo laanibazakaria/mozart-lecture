@@ -2,7 +2,9 @@
 // sur 2) : la fiche et son statut, quel que soit ce statut (GET /api/v1/livres/{id}). La
 // fiche publique d'un brouillon, elle, reste introuvable (EF-07). Réservée aux enseignants,
 // comme /enseignant/livres. `?cree=1` : la fiche vient d'être créée (mention et focus).
-// L'import du texte et le suivi jusqu'à « disponible » viennent au lot 2.
+// Dessous, l'étape du texte : l'import (PUT multipart), puis le suivi jusqu'à
+// « disponible » (router.refresh() toutes les 2 s, qui relit la fiche) et le lien vers la
+// fiche publique.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { etatAccesEnseignant } from "@/components/enseignant/acces";
@@ -10,6 +12,7 @@ import { ErreurEnseignant } from "@/components/enseignant/etats";
 import { FicheTravail, ID_TITRE_LIVRE } from "@/components/enseignant/fiche-travail";
 import { FocusAuMontage } from "@/components/enseignant/focus-au-montage";
 import { RepereEnseignant } from "@/components/enseignant/repere";
+import { SectionTexte } from "@/components/enseignant/section-texte";
 import { estUuid } from "@/lib/api/validation";
 import { ADRESSE_ESPACE_ENSEIGNANT, adresseLivreEnseignant } from "@/lib/enseignant/formulaire-livre";
 import { lireCree } from "@/lib/enseignant/statut";
@@ -49,7 +52,7 @@ export default async function PageLivreEnseignant({
       <div className="max-w-[56rem]">
         <RepereEnseignant retour={{ href: ADRESSE_ESPACE_ENSEIGNANT, libelle: "Ajouter un livre" }} etape={2} />
         <div className="atelier-ouverture">
-          <FicheTravail livre={resultat.donnees} cree={cree} />
+          <FicheTravail livre={resultat.donnees} cree={cree} suite={<SectionTexte livre={resultat.donnees} />} />
         </div>
         {cree && <FocusAuMontage id={ID_TITRE_LIVRE} />}
       </div>

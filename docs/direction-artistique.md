@@ -545,3 +545,72 @@ Un atelier d'édition, pas une console d'administration : la grammaire des pages
 
 - **Pas d'orange** : un statut stable n'est pas « en cours ». Contrastes testés dans les
   deux thèmes (`tests/theme.test.mjs`).
+
+### L'étape du texte (lot 2)
+
+- **Section « Le texte »** (`components/enseignant/section-texte.tsx`, `.import`), sous la
+  fiche de travail, après le filet d'encre de 2 px : le `h2`, une phrase (brouillon :
+  « Choisissez le fichier du livre, puis importez-le. » ; disponible : « Vous pouvez
+  importer une nouvelle version du texte. »), le formulaire, et le **rappel du format**
+  tout près : à droite dès 1 024 px (19 rem, 3 rem de gouttière), dessous en mobile.
+- **Champ de fichier** : un vrai `<input type="file" accept=".txt,text/plain">`, masqué à
+  la vue (`sr-only`) mais pas au clavier ni aux lecteurs d'écran ; son libellé « Fichier
+  texte ». La **zone de dépôt** (`.zone-depot`) est son `<label>` : feuille, **filet plein
+  `--input`** (jamais de pointillés), rayon de panneau ; un faux bouton secondaire
+  « Choisir un fichier » (« Choisir un autre fichier » une fois choisi) et « ou déposez-le
+  ici », encre douce, effacé sur un écran tactile (`pointer: coarse`). Pendant un
+  glisser : fond `--accent`, filet d'encre (contrastes testés). Le focus du champ se voit
+  sur le bouton : contour plein de 2 px (section 3). Le glisser-déposer remplit le vrai
+  champ : c'est un plus, jamais le seul chemin.
+- **Sous la zone** : notre propre ligne, « exemple-livre.txt · 869 octets » ou « Aucun
+  fichier choisi. » (le texte natif du navigateur n'est jamais montré), puis l'aide « Un
+  texte .txt en UTF-8, de 2 Mo au plus. » et le lien « Voir le format attendu » vers le
+  rappel. Tailles en octets, Ko et Mo à la française (1 Ko = 1 024 octets, arrondi au
+  dixième supérieur : 2 097 153 octets donnent « 2,1 Mo », jamais « 2 Mo »).
+- **Vérification au choix et à l'envoi**, dans le navigateur (rien ne part) puis dans la
+  Server Action : « Choisissez un fichier texte (.txt). », « Le fichier doit être un texte
+  au format .txt. », « Le fichier pèse 2,5 Mo : la limite est de 2 Mo. » ; filet
+  `--destructive` sur la zone, `aria-invalid`, focus sur le champ. 413 de la passerelle :
+  « Le fichier dépasse la taille autorisée de 2 Mo. », au même endroit. 400 : « Le texte
+  n’a pas été accepté. », « Vérifiez qu’il s’agit d’un texte enregistré en UTF-8, qui
+  contient au moins un mot. », dans le bloc d'erreur.
+- **Remplacement** : si le livre a déjà un texte, une phrase en encre, graisse 500, avant
+  le champ : « Ce livre a déjà un texte : 3 chapitres. Un nouvel import le remplacera
+  entièrement. » Le bouton devient « Remplacer le texte » (sinon « Importer le texte » ;
+  « Import en cours… » pendant l'envoi). Pas de dialogue de confirmation, pas de rouge :
+  l'action est voulue et se refait.
+
+### Rappel du format
+
+- Un **extrait de manuscrit annoté** (`components/enseignant/rappel-format.tsx`,
+  `<figure>`), tiré de `docs/exemple-livre.txt`, sur la feuille, en Newsreader : la page
+  de titre en encre douce, notée « ignorée » en marge ; chaque ligne « ## » en encre, le
+  `##` en Instrument Sans 600 suivi d'une **espace rendue visible** (un petit crochet
+  couché, comme ␣ ; un lecteur d'écran entend « suivi d’une espace »), notée « → chapitre
+  n » ; une ligne de texte courte entre deux. **Ni chasse fixe, ni bloc de code.**
+- Titre « Le format du texte » (`h3`), une phrase, puis les règles du contrat en quatre
+  phrases : page de titre ignorée, « Texte intégral » sans aucun « ## », UTF-8 et 2 Mo,
+  remplacement complet.
+
+### Suivi jusqu'à « disponible »
+
+- Après la 202, une **zone `role="status"`** permanente, au-dessus du formulaire,
+  annonce « Texte reçu : 3 chapitres, 127 mots. », dans un panneau (feuille, filet fin,
+  rayon de panneau), puis :
+  - en cours : le tampon orange « En cours » (le seul orange de la page, celui des
+    demandes : la publication est bien « ce qui est en cours »), « Publication dans le
+    catalogue… » et « Cette page se met à jour seule. » ;
+  - publié : « Le livre est disponible dans le catalogue. » et le bouton plein pétrole
+    « Voir la fiche publique » ;
+  - au bout de 60 s : « La publication tarde. Rechargez la page dans un instant. »
+- La page se relit toutes les 2 s (le mécanisme de F4, `rafraichissement-periodique.ts`),
+  jamais dans un onglet caché, jamais deux fois à la fois ; elle s'arrête dès la
+  publication ou au bout de 60 s. La publication se juge sur la fiche relue : un
+  brouillon devenu disponible, ou un livre disponible dont `majLe` a changé.
+- Le colophon et le tampon de statut se mettent à jour sans recharger.
+
+### Lien vers la fiche publique
+
+- Livre disponible : « Voir la fiche publique », lien souligné sous la phrase de statut,
+  vers `/livres/{id}`. Juste après une publication, le bouton de l'avis le remplace : le
+  lien du colophon s'efface (`:has()`), jamais deux fois sur le même écran.

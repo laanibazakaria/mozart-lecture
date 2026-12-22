@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { CouvertureLivre } from "@/components/couverture-livre";
 import { BadgeStatutLivre } from "@/components/enseignant/badge-statut-livre";
 import type { Livre } from "@/lib/api/types";
@@ -79,6 +80,14 @@ export function FicheTravail({ livre, cree, suite }: FicheTravailProps) {
               )
             : typographier("Ce livre est disponible dans le catalogue.")}
         </p>
+        {statut === "disponible" && (
+          <Link
+            href={`/livres/${livre.id}`}
+            className="lien-fiche-publique mt-2 inline-flex h-11 items-center rounded-sm text-[0.9375rem] font-medium text-foreground underline decoration-muted-foreground decoration-1 underline-offset-4 hover:decoration-foreground hover:decoration-2 sm:h-9"
+          >
+            Voir la fiche publique
+          </Link>
+        )}
       </div>
 
       {resume && (

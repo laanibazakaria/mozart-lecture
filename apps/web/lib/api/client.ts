@@ -11,6 +11,7 @@ import type {
   CorpsLivre,
   CorpsRequete,
   CriteresLivres,
+  Import,
   Livre,
   Page,
   Requete,
@@ -21,6 +22,7 @@ import type {
 import {
   estChapitre,
   estChapitreTexteDe,
+  estImportDe,
   estListe,
   estLivre,
   estPage,
@@ -214,6 +216,34 @@ export async function creerLivre(corps: CorpsLivre, options: OptionsClient = {})
     jeton,
     requestId: options.requestId,
     valider: estLivre,
+    journal: journaliser,
+  });
+  return donnees;
+}
+
+/**
+ * PUT /api/v1/livres/{id}/contenu : importe le texte d'un livre, en multipart/form-data, dans
+ * le champ « fichier ». Le content-type n'est pas fixé à la main : fetch pose celui du
+ * FormData, avec sa frontière. Un nouvel import remplace l'ancien. 400 (texte refusé), 401,
+ * 403 et 413 (plus de 2 Mo) en ErreurApi. Le fichier est vérifié avant l'appel par l'appelant.
+ */
+export async function importerContenu(
+  livreId: string,
+  fichier: Blob,
+  nomFichier: string,
+  options: OptionsClient = {},
+): Promise<Import> {
+  const jeton = await jetonSession();
+  const formulaire = new FormData();
+  formulaire.append("fichier", fichier, nomFichier);
+  const { donnees } = await appelerJson({
+    base: GATEWAY_URL,
+    chemin: `/api/v1/livres/${encodeURIComponent(livreId)}/contenu`,
+    methode: "PUT",
+    formulaire,
+    jeton,
+    requestId: options.requestId,
+    valider: estImportDe(livreId),
     journal: journaliser,
   });
   return donnees;

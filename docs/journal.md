@@ -903,9 +903,82 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
     sans jeton, `Bearer`, mot de passe ni adresse d'essai.
 - Captures (16, dans le scratchpad `f5-lot1\`) : création, erreurs de champ, accès refusé
   (étudiant), fiche de travail d'un brouillon ; clair et sombre, 360 et 1 440 px.
+- Écart au plan, signalé et accepté au point de contrôle : le plan disait « aucune
+  dépendance ». Le champ « Résumé » emploie le composant `Textarea` de shadcn, ajouté par
+  `npx shadcn@latest add textarea` : un seul fichier, `components/ui/textarea.tsx`, sans
+  paquet npm (`package.json` et `package-lock.json` inchangés). Il est composé, pas réécrit
+  (section 7 de la charte).
+- Commit : `75f4512` `web: créer la fiche d'un livre et ouvrir l'espace enseignant (F5,
+  lot 1)`.
 - Reste fragile : la page refusée répond 200 (écart accepté) ; le fuseau des dates est
   supposé (`Africa/Casablanca`) ; aucun moyen de retrouver un livre créé sinon par son
   adresse (le contrat n'a pas de liste des livres d'un enseignant).
 - Processus arrêtés à la fin du lot : passerelle simulée (8081), `next start` (3005),
   Chrome sans tête (profil d'essai supprimé) ; identifiants d'essai disparus avec la
   passerelle (en mémoire).
+
+### Lot 2 · l'import du texte, le suivi et le lien public (22 décembre)
+
+- Fait :
+  - `lib/api/http.ts` : option `formulaire` (un `FormData`), exclusive de `corps`, méthode
+    `PUT` ; sans `content-type` posé à la main, pour que `fetch` écrive la frontière du
+    multipart ; `lib/api/validation.ts` : `estImportDe(livreId)` ; `lib/api/client.ts` :
+    `importerContenu` (PUT multipart, champ `fichier`, jeton du cookie) ;
+  - `lib/enseignant/fichier.ts` (vérification du fichier : `.txt`, `text/plain` ou type
+    vide, 2 097 152 octets au plus ; tailles à la française), `formulaire-import.ts`
+    (lecture du formulaire, erreurs 400, 401, 403, 413 et panne, état de la publication),
+    `actions-import.ts` (Server Action `importerTexte`, qui revérifie le fichier avant tout
+    appel) ;
+  - `components/rafraichissement-periodique.ts` : le rafraîchissement de F4 extrait en
+    crochet (`useRafraichissementPeriodique`), partagé par `/demandes` et la fiche de
+    travail ;
+  - `components/enseignant/` : `formulaire-import.tsx` (zone de dépôt, vérification au
+    choix et à l'envoi, avertissement de remplacement, suivi et avis `role="status"`),
+    `rappel-format.tsx`, `section-texte.tsx` ; le lien « Voir la fiche publique » dans la
+    fiche de travail ; `globals.css` (`.import`, `.zone-depot`, `.rappel-*`, `.avis-*`) ;
+  - la section 15 de la charte complétée (étape du texte, rappel du format, suivi, lien
+    public).
+- Autres jalons touchés (signalés) : `lib/api/http.ts` (F1, option `formulaire` ; les
+  appels JSON sont inchangés et leurs tests passent) ; `components/demandes/suivi-demandes.tsx`
+  (F4, son intervalle remplacé par le crochet partagé, même comportement, vérifié dans la
+  recette). Aucun service, contrat, script, skill, version ni `next.config.ts` touché ;
+  aucune dépendance ajoutée.
+- Vérifications : lint (code 0), `tsc --noEmit` (sans erreur), build ; `npm test` 232 sur
+  232 (19 nouveaux : fichier, import, publication, PUT multipart, zone de dépôt). Sur le
+  build de production (3005) → un relais d'essai hors dépôt (8082, qui peut figer la fiche
+  pour simuler un catalogue lent et compte les appels) → la passerelle simulée isolée
+  (8081, sans `.env`), compte enseignant par défaut du script et étudiant d'essai aux
+  identifiants aléatoires, **53 vérifications sur 53** dans Chrome sans tête, dont :
+  - démonstration du professeur : `docs/exemple-livre.txt` (869 octets) importé en
+    enseignant → 202, « Texte reçu : 3 chapitres, 127 mots. », « En cours » puis
+    « Disponible » sans recharger ; le livre apparaît dans le catalogue (« 3 chapitres ») ;
+    sa fiche publique et la passerelle donnent 1. Le départ, 2. La traversée, 3. L'arrivée ;
+  - `livre.pdf` : refusé au choix et à l'envoi, focus sur le champ ; 2,5 Mo et 2 097 153
+    octets : refusés (« 2,1 Mo ») ; aucun PUT envoyé ; 2 097 152 octets : acceptés de bout
+    en bout (202) ;
+  - sans JavaScript : la Server Action refuse `livre.pdf` et 2,5 Mo, sans PUT ;
+  - texte en Latin-1 et texte de blancs : 400 de la passerelle, « Le texte n’a pas été
+    accepté. », focus sur ce titre ; 413 de la passerelle par un PUT direct de 2,5 Mo ;
+  - glisser-déposer : le vrai champ est rempli ; Tab mène au champ, contour de 2 px ;
+  - suivi : fiche relue toutes les 2 s, arrêt dès la publication, et au bout de 60 s
+    (« La publication tarde. ») ; remplacement d'un livre disponible : avertissement,
+    « Remplacer le texte », publié quand `majLe` change ;
+  - 401 à l'import : « Votre session a expiré. » et « Se connecter » ; 403 (jeton
+    étudiant) : « Cet espace est réservé aux enseignants. » ;
+  - F4 : une demande de résumé passe encore à « Terminée » sans recharger ;
+  - aucun défilement horizontal ; journal du serveur Next.js (217 lignes, 9 PUT) sans
+    jeton, `Bearer`, mot de passe ni adresse d'essai.
+- Captures (24, dans le scratchpad `f5-lot2\`) : import avec le rappel du format, erreur
+  de fichier, publication en cours, livre disponible, catalogue avec le nouveau livre,
+  fiche publique ; clair et sombre, 360 et 1 440 px.
+- Corrigé après les premières captures : le lien public donné deux fois après une
+  publication (celui du colophon s'efface, règle hors couche pour l'emporter sur
+  l'utilitaire) ; « 2 Mo » coupé en fin de ligne (espace insécable) ; extraits du rappel
+  coupés deux fois (raccourcis) ; « ou déposez-le ici » sur écran tactile (effacé).
+- Reste fragile : sans JavaScript, un fichier de plus de 3 Mo dépasse `bodySizeLimit`
+  et donne la page d'erreur de Next.js au lieu de notre message (aucun PUT ne part ; avec
+  JavaScript, le navigateur l'arrête avant) ; le suivi suppose que le catalogue publie en
+  moins de 60 s ; le nombre de mots annoncé est celui de la passerelle (127 pour
+  l'exemple).
+- Processus arrêtés à la fin du lot : passerelle simulée (8081), relais d'essai (8082),
+  `next start` (3005), Chrome sans tête (profil d'essai supprimé).

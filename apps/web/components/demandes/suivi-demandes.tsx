@@ -1,19 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { useRafraichissementPeriodique } from "@/components/rafraichissement-periodique";
 import { annonces, type Suivi } from "@/lib/demandes/statut";
 
 // Suivi des demandes de /demandes (F4), sans rien rendre de visible hors d'une phrase :
 // - toutes les 2 s, router.refresh() redemande la page au serveur, seulement tant qu'une
 //   demande est en attente ou en cours (`actif`, calculé par le serveur à chaque rendu) ;
-//   un rafraîchissement ne part pas tant que le précédent n'est pas fini ;
-// - onglet caché : rien ne part ; à son retour, un rafraîchissement part tout de suite ;
+//   le mécanisme, partagé avec l'import d'un livre (F5), est dans
+//   components/rafraichissement-periodique.ts (onglet caché, un seul à la fois) ;
 // - la zone role="status" (aria-live polite), toujours présente, n'annonce que les
 //   changements de statut entre deux rendus, jamais toute la liste ;
 // - la demande qu'on vient d'envoyer (`nouvelle`) reçoit le focus, une seule fois.
-
-export const INTERVALLE_SUIVI_MS = 2000;
 
 type Props = {
   actif: boolean;
@@ -23,31 +21,7 @@ type Props = {
 };
 
 export function SuiviDemandes({ actif, suivis, cibleFocus }: Props) {
-  const router = useRouter();
-  const [enCours, demarrer] = useTransition();
-  const occupe = useRef(false);
-
-  useEffect(() => {
-    occupe.current = enCours;
-  }, [enCours]);
-
-  useEffect(() => {
-    if (!actif) return;
-    const rafraichir = () => {
-      if (document.visibilityState !== "visible" || occupe.current) return;
-      occupe.current = true;
-      demarrer(() => router.refresh());
-    };
-    const minuterie = window.setInterval(rafraichir, INTERVALLE_SUIVI_MS);
-    const surVisibilite = () => {
-      if (document.visibilityState === "visible") rafraichir();
-    };
-    document.addEventListener("visibilitychange", surVisibilite);
-    return () => {
-      window.clearInterval(minuterie);
-      document.removeEventListener("visibilitychange", surVisibilite);
-    };
-  }, [actif, router]);
+  useRafraichissementPeriodique(actif);
 
   // Annonces : on compare les statuts reçus à ceux du rendu précédent, pendant le rendu
   // (état dérivé des props, sans effet), et on ne garde que la dernière phrase.

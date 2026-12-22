@@ -1,5 +1,6 @@
-// Transport vers la passerelle : un appel GET ou POST qui renvoie du JSON, avec délai,
-// x-request-id et journal. Le journal ne garde jamais le corps envoyé ni le jeton.
+// Transport vers la passerelle : un appel GET, POST ou PUT qui renvoie du JSON, avec délai,
+// x-request-id et journal. Le corps part en JSON, ou en multipart/form-data (import d'un
+// texte, F5). Le journal ne garde jamais le corps envoyé ni le jeton.
 // Module pur (sans « server-only »), testé par node --test contre un serveur local ; les
 // pages n'y touchent pas : elles passent par lib/api/client.ts.
 import { ErreurApi, erreurDepuisEchec, erreurDepuisReponse } from "./erreur-api.ts";
@@ -24,7 +25,7 @@ export function niveauEchec(erreur: ErreurApi): EntreeJournal["niveau"] {
   return statut !== null && statut >= 400 && statut < 500 ? "info" : "erreur";
 }
 
-export type Methode = "GET" | "POST";
+export type Methode = "GET" | "POST" | "PUT";
 
 export interface EntreeJournal {
   niveau: "info" | "erreur";
@@ -45,6 +46,11 @@ export interface OptionsAppel<T> {
   methode?: Methode;
   /** Corps JSON d'un POST (identifiants compris) : envoyé, jamais journalisé. */
   corps?: unknown;
+  /**
+   * Corps multipart/form-data (import d'un texte, F5), exclusif de `corps` : envoyé, jamais
+   * journalisé. Le content-type n'est pas fixé ici : fetch le pose, avec sa frontière.
+   */
+  formulaire?: FormData;
   parametres?: URLSearchParams;
   /** x-request-id à propager ; un nouveau est créé s'il manque ou s'il est invalide. */
   requestId?: string;
@@ -80,8 +86,11 @@ export async function appelerJson<T>(options: OptionsAppel<T>): Promise<ReponseJ
   for (const [nom, valeur] of Object.entries(options.entetes ?? {})) entetes.set(nom, valeur);
   if (options.jeton) entetes.set("authorization", `Bearer ${options.jeton}`);
   const methode = options.methode ?? "GET";
-  const corps = options.corps === undefined ? undefined : JSON.stringify(options.corps);
-  if (corps !== undefined) entetes.set("content-type", "application/json");
+  if (options.corps !== undefined && options.formulaire !== undefined) {
+    throw new TypeError("appelerJson : corps et formulaire sont exclusifs");
+  }
+  const corps = options.formulaire ?? (options.corps === undefined ? undefined : JSON.stringify(options.corps));
+  if (typeof corps === "string") entetes.set("content-type", "application/json");
 
   const debut = performance.now();
   let statut: number | null = null;
