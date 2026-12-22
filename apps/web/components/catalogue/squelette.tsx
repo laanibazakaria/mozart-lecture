@@ -33,11 +33,13 @@ export function SqueletteCatalogue() {
  * Chargement de la ligne des critères (loading.tsx du catalogue, F6) : la recherche et le
  * filtre de langue, à leur taille, sans les critères de l'adresse (le loading.tsx ne les
  * connaît pas). Libellés réels ; le champ et le bouton en barres ; les langues en encre douce.
+ * Caché aux lecteurs d'écran : ce n'est pas encore un formulaire, la zone de chargement de
+ * la page annonce le chargement.
  */
 export function SqueletteCriteres() {
   return (
     <>
-      <div className="w-full max-w-xl">
+      <div aria-hidden="true" className="w-full max-w-xl">
         <p className="mb-2 text-[0.9375rem] font-medium">Rechercher un titre ou un auteur</p>
         <div className="flex gap-2">
           <Barre className="h-11 flex-1 rounded-md" />
@@ -46,7 +48,7 @@ export function SqueletteCriteres() {
           </Barre>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-4">
+      <div aria-hidden="true" className="flex flex-wrap items-center gap-x-4">
         <span className="capitales text-muted-foreground">Langue</span>
         <ul className="flex flex-wrap items-center gap-x-3">
           {[null, ...languesDuFiltre(null)].map((code) => (

@@ -25,7 +25,7 @@ export function BlocErreur({ erreur, children }: { erreur: ErreurFormulaire; chi
       </p>
       <p className="mt-1 text-[0.9375rem] text-muted-foreground">{erreur.message}</p>
       {children}
-      {erreur.reference && <Reference requestId={erreur.reference} />}
+      {erreur.reference && <Reference reference={erreur.reference} />}
     </div>
   );
 }

@@ -66,7 +66,7 @@ export function ErreurTexte({ erreur, livreId }: { erreur: ErreurApi; livreId: s
             Revenir à la fiche
           </Link>
         </div>
-        <Reference requestId={erreur.requestId} />
+        <Reference reference={erreur.requestId} />
       </Etat>
     </div>
   );
@@ -91,7 +91,7 @@ export function ErreurLecteur({ erreur }: { erreur: ErreurApi }) {
           Revenir au catalogue
         </Link>
       </div>
-      <Reference requestId={erreur.requestId} />
+      <Reference reference={erreur.requestId} />
     </Etat>
   );
 }

@@ -63,7 +63,7 @@ export function ErreurDemandes({ erreur }: { erreur: ErreurApi }) {
           Revenir au catalogue
         </Link>
       </div>
-      <Reference requestId={erreur.requestId} />
+      <Reference reference={erreur.requestId} />
     </Etat>
   );
 }

@@ -4,7 +4,8 @@
 // elle-même) : le contenu des error.tsx et de global-error.tsx (F6, section 7 de la charte).
 // L'état de la charte (filet d'encre, titre, phrase), « Réessayer » (retry : Next.js relit et
 // rend de nouveau le segment), une sortie, et la référence : le `digest` que Next.js joint à
-// l'erreur en production et qui la relie au journal du serveur. Jamais le message ni la pile
+// l'erreur en production et qui la relie au journal du serveur ; sans digest, la phrase ne
+// demande pas de signaler l'erreur. Jamais le message ni la pile
 // d'appels. Le focus va au titre, pour qu'un lecteur d'écran entende ce qui s'est passé.
 import Link from "next/link";
 import { useEffect, useTransition } from "react";
@@ -58,9 +59,12 @@ export function ErreurImprevue({
       {/* Le titre du document (React 19) : les error.tsx ne peuvent exporter de metadata. */}
       <title>{titreDocument}</title>
       <Etat niveau="h1" role="alert" className="mt-0" titre={titre}>
+        {/* Signaler l'erreur n'a de sens qu'avec sa référence (le digest, absent en
+            développement ou pour une erreur du navigateur). */}
         <p className="mt-3 text-muted-foreground">
-          Une erreur inattendue s’est produite. Réessayez ; si elle revient, signalez-la avec
-          sa référence.
+          {reference
+            ? "Une erreur inattendue s’est produite. Réessayez ; si elle revient, signalez-la avec sa référence."
+            : "Une erreur inattendue s’est produite. Réessayez dans un instant."}
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
           <Button
@@ -78,7 +82,7 @@ export function ErreurImprevue({
             {sortie.libelle}
           </Link>
         </div>
-        {reference && <Reference requestId={reference} />}
+        {reference && <Reference reference={reference} consigne={false} />}
       </Etat>
     </div>
   );

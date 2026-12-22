@@ -1,6 +1,7 @@
 // Structure de app/ (F6) : les quatre états de chaque page et les vrais 404.
 // - chaque page.tsx a son loading.tsx, dans son dossier ;
-// - chaque page est sous un error.tsx (le sien ou celui d'un dossier parent) ;
+// - chaque page est sous un error.tsx (le sien ou celui d'un dossier parent), et la liste
+//   des error.tsx est celle de la charte (section 16) : racine, livre, demandes, enseignant ;
 // - aucun loading.tsx n'enveloppe un layout qui appelle notFound() : un loading.tsx
 //   enveloppe les layouts des dossiers enfants, et le flux partirait avant la vérification
 //   (une page introuvable répondrait 200). Documentation de Next.js 16 : loading.md.
@@ -51,6 +52,13 @@ describe("structure de app/ (F6)", () => {
       assert.ok(trouve, `aucun error.tsx au-dessus de ${rel(page)}`);
     }
     assert.ok(existsSync(join(APP, "global-error.tsx")), "global-error.tsx manquant");
+  });
+
+  it("garde la liste attendue des error.tsx : racine, livre, demandes, enseignant", () => {
+    assert.deepEqual(
+      nommes("error.tsx").map(rel).sort(),
+      ["demandes/error.tsx", "enseignant/error.tsx", "error.tsx", "livres/[id]/error.tsx"],
+    );
   });
 
   it("n'enveloppe aucun layout de vérification dans un loading.tsx", () => {

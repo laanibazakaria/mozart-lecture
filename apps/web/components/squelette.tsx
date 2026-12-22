@@ -100,10 +100,11 @@ export function ColophonSquelette({ termes, className }: { termes: number; class
  * Un texte voilé : le texte, transparent, sur le voile, ligne par ligne
  * (box-decoration-clone). Pour une phrase dont la forme est connue mais pas le choix exact
  * (elle dépend de l'adresse) : les barres tombent aux mêmes coupures que le texte final.
+ * Caché aux lecteurs d'écran : un texte transparent n'est pas une information.
  */
 export function TexteVoile({ children }: { children: ReactNode }) {
   return (
-    <span className={cn("rounded-sm box-decoration-clone text-transparent select-none", VOILE)}>
+    <span aria-hidden="true" className={cn("rounded-sm box-decoration-clone text-transparent select-none", VOILE)}>
       {children}
     </span>
   );

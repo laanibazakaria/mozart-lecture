@@ -77,7 +77,7 @@ export function ErreurEnseignant({ erreur, titre }: { erreur: ErreurApi; titre: 
             Revenir au catalogue
           </Link>
         </div>
-        <Reference requestId={erreur.requestId} />
+        <Reference reference={erreur.requestId} />
       </Etat>
     </PageEtat>
   );

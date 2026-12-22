@@ -44,13 +44,17 @@ export function Etat({ titre, role, niveau = "h2", className, children }: EtatPr
   );
 }
 
-/** Référence d'une erreur (x-request-id), à donner si le problème persiste. */
-export function Reference({ requestId }: { requestId: string }) {
+/**
+ * Référence d'une erreur, à donner si le problème persiste : le `x-request-id` d'un appel à
+ * la passerelle, ou le `digest` d'une erreur imprévue (F6). `consigne={false}` quand la
+ * phrase de l'état demande déjà de la donner.
+ */
+export function Reference({ reference, consigne = true }: { reference: string; consigne?: boolean }) {
   return (
     <p className="mt-6 text-sm text-muted-foreground">
       <span className="capitales mr-2">Référence</span>
-      <span className="tabular-nums text-foreground select-all">{requestId}</span>
-      <span className="mt-1 block">Donnez-la si le problème persiste.</span>
+      <span className="tabular-nums text-foreground select-all">{reference}</span>
+      {consigne && <span className="mt-1 block">Donnez-la si le problème persiste.</span>}
     </p>
   );
 }
