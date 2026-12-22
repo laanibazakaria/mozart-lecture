@@ -6,6 +6,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { ErreurApi, GenreErreur } from "@/lib/api/erreur-api";
 import { adresseConnexion } from "@/lib/session/suivant";
 import { cn } from "@/lib/utils";
+import { SqueletteDemandes } from "@/components/demandes/demandes-chapitre";
+import { Barre, VOILE, ZoneChargement } from "@/components/squelette";
 
 // États du lecteur (section 12 de la charte). Ils sont en français, même dans un livre
 // anglais : chacun porte lang="fr", car l'article du chapitre porte la langue du livre.
@@ -94,7 +96,6 @@ export function ErreurLecteur({ erreur }: { erreur: ErreurApi }) {
   );
 }
 
-const VOILE = "bg-foreground/[0.07] dark:bg-foreground/[0.09]";
 // Longueurs des lignes du squelette : deux paragraphes, la dernière ligne de chacun courte.
 const LIGNES = [[100, 100, 100, 100, 62], [100, 100, 100, 38]];
 
@@ -112,6 +113,36 @@ export function SqueletteTexte() {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Chargement du lecteur (loading.tsx, F6) : le repère (livre et folio), l'ouverture du
+ * chapitre (titre et durée, à leur interligne exact), la place des boutons de demande, puis
+ * le texte.
+ */
+export function SqueletteLecteur() {
+  return (
+    <div className="lecteur-page">
+      <ZoneChargement annonce="Chargement du chapitre…">
+        <div className="lecteur-repere">
+          <div className="flex min-h-11 items-center sm:min-h-9">
+            <Barre className="h-4 w-44" />
+          </div>
+          <Barre className="h-3 w-28 shrink-0" />
+        </div>
+        <div className="lecteur-ouverture">
+          <div className="text-[2rem] leading-[1.12] sm:text-[2.75rem] lg:text-[3.25rem]">
+            <Barre className="inline-block h-[0.75em] w-[min(100%,11ch)] align-middle" />
+          </div>
+          <p className="mt-3 text-[0.9375rem] sm:mt-4">
+            <Barre className="inline-block h-[0.8em] w-36 align-middle" />
+          </p>
+          <SqueletteDemandes />
+        </div>
+      </ZoneChargement>
+      <SqueletteTexte />
     </div>
   );
 }

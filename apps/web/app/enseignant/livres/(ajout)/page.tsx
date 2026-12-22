@@ -5,10 +5,9 @@
 // La fiche créée, la Server Action mène à /enseignant/livres/{id}.
 import type { Metadata } from "next";
 import { etatAccesEnseignant } from "@/components/enseignant/acces";
+import { EnTeteAjout } from "@/components/enseignant/en-tete-ajout";
 import { FormulaireLivre } from "@/components/enseignant/formulaire-livre";
-import { RepereEnseignant } from "@/components/enseignant/repere";
 import { ADRESSE_ESPACE_ENSEIGNANT } from "@/lib/enseignant/formulaire-livre";
-import { typographier } from "@/lib/typographie";
 
 export const metadata: Metadata = { title: "Ajouter un livre" };
 
@@ -19,17 +18,7 @@ export default async function PageAjouterLivre() {
   return (
     <div className="atelier-page">
       <div className="max-w-[36rem]">
-        <RepereEnseignant retour={{ href: "/", libelle: "Catalogue" }} etape={1} />
-        <header className="atelier-ouverture">
-          <h1 id="titre-page" className="text-[2rem] leading-tight sm:text-5xl">
-            Ajouter un livre
-          </h1>
-          <p className="mt-3 text-[1.0625rem] text-muted-foreground sm:mt-4 sm:text-lg">
-            {typographier(
-              "Créez la fiche, puis importez le texte. Le livre reste en brouillon, invisible dans le catalogue, jusqu’à l’import.",
-            )}
-          </p>
-        </header>
+        <EnTeteAjout />
         <div className="page-session-formulaire">
           <FormulaireLivre />
         </div>

@@ -4,26 +4,32 @@
 // comme /enseignant/livres. `?cree=1` : la fiche vient d'être créée (mention et focus).
 // Dessous, l'étape du texte : l'import (PUT multipart), puis le suivi jusqu'à
 // « disponible » (router.refresh() toutes les 2 s, qui relit la fiche) et le lien vers la
-// fiche publique.
+// fiche publique. L'accès et l'existence sont jugés par le layout, au-dessus du
+// loading.tsx (vrai 404) ; ici, la fiche (mémorisée) est déjà lue.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { etatAccesEnseignant } from "@/components/enseignant/acces";
 import { ErreurEnseignant } from "@/components/enseignant/etats";
 import { FicheTravail, ID_TITRE_LIVRE } from "@/components/enseignant/fiche-travail";
 import { FocusAuMontage } from "@/components/enseignant/focus-au-montage";
 import { RepereEnseignant } from "@/components/enseignant/repere";
 import { SectionTexte } from "@/components/enseignant/section-texte";
+import { lireSession } from "@/lib/api/client";
 import { estUuid } from "@/lib/api/validation";
-import { ADRESSE_ESPACE_ENSEIGNANT, adresseLivreEnseignant } from "@/lib/enseignant/formulaire-livre";
+import { ADRESSE_ESPACE_ENSEIGNANT } from "@/lib/enseignant/formulaire-livre";
 import { lireCree } from "@/lib/enseignant/statut";
 import { chargerLivre } from "@/lib/livre-charge";
 import { composerSelonLangue } from "@/lib/typographie";
 
 export async function generateMetadata({ params }: PageProps<"/enseignant/livres/[id]">): Promise<Metadata> {
   const { id } = await params;
+  // Un étudiant voit l'état « réservé aux enseignants » (layout), quel que soit le livre.
+  const session = await lireSession();
+  if (!session.connecte || session.utilisateur.role !== "enseignant") return { title: "Espace enseignant" };
   if (!estUuid(id)) return { title: "Livre introuvable" };
   const livre = await chargerLivre(id);
-  if (!livre.ok) return { title: "Espace enseignant" };
+  if (!livre.ok) {
+    return { title: livre.erreur.genre === "introuvable" ? "Livre introuvable" : "Espace enseignant" };
+  }
   return { title: `${composerSelonLangue(livre.donnees.titre, livre.donnees.langue)} · Espace enseignant` };
 }
 
@@ -34,13 +40,9 @@ export default async function PageLivreEnseignant({
   const { id } = await params;
   const { cree: brut } = await searchParams;
 
-  // La fiche part en même temps que la session ; l'accès est jugé d'abord.
-  const livre = estUuid(id) ? chargerLivre(id) : null;
-  const refus = await etatAccesEnseignant(adresseLivreEnseignant(id));
-  if (refus) return refus;
-  if (!livre) notFound();
-
-  const resultat = await livre;
+  // Garanti par le layout ; le garde reste pour le typage.
+  if (!estUuid(id)) notFound();
+  const resultat = await chargerLivre(id);
   if (!resultat.ok) {
     if (resultat.erreur.genre === "introuvable") notFound();
     return <ErreurEnseignant erreur={resultat.erreur} titre="La fiche de ce livre est indisponible" />;

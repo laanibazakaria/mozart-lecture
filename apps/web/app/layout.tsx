@@ -1,24 +1,9 @@
 import type { Metadata } from "next";
-import { Instrument_Sans, Newsreader } from "next/font/google";
 import { EnTete } from "@/components/en-tete";
 import { PiedDePage } from "@/components/pied-de-page";
 import { Toaster } from "@/components/ui/sonner";
+import { classePolices } from "./polices";
 import "./globals.css";
-
-// Polices auto-hébergées par next/font (aucune requête vers Google depuis le navigateur).
-// Newsreader : titres et livres, avec son axe optique ; Instrument Sans : l'interface.
-const newsreader = Newsreader({
-  variable: "--font-newsreader",
-  subsets: ["latin", "latin-ext"],
-  style: ["normal", "italic"],
-  axes: ["opsz"],
-});
-
-const instrumentSans = Instrument_Sans({
-  variable: "--font-instrument",
-  subsets: ["latin", "latin-ext"],
-  axes: ["wdth"],
-});
 
 export const metadata: Metadata = {
   title: {
@@ -33,7 +18,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="fr"
-      className={`${newsreader.variable} ${instrumentSans.variable} h-full antialiased`}
+      className={`${classePolices} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
         {/* Lien d'évitement : visible seulement au clavier. */}

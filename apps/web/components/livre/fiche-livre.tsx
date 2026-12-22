@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CouvertureLivre } from "@/components/couverture-livre";
+import { Barre, ColophonSquelette, TitreSquelette, ZoneChargement } from "@/components/squelette";
+import { SqueletteTable } from "@/components/livre/table-des-matieres";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Chapitre, Livre } from "@/lib/api/types";
@@ -112,5 +114,49 @@ export function SqueletteCommencer() {
       aria-hidden="true"
       className="mt-6 h-11 w-52 rounded-md bg-foreground/[0.07] dark:bg-foreground/[0.09]"
     />
+  );
+}
+
+/**
+ * Chargement de la fiche (loading.tsx, F6) : la même grille (.fiche), la couverture à son
+ * format, le titre et l'auteur sur une ligne chacun, à leur interligne exact, le colophon,
+ * le bouton et la table. Le résumé, qui peut manquer, n'est pas annoncé.
+ */
+export function SqueletteFiche() {
+  return (
+    <ZoneChargement annonce="Chargement de la fiche du livre…">
+      <div className="fiche">
+        <div className="fiche-couverture">
+          <Barre className="aspect-[2/3] w-full rounded-[2px_4px_4px_2px]" />
+        </div>
+        <div className="fiche-titre">
+          <TitreSquelette className="text-[1.75rem] leading-[1.1] sm:text-5xl lg:text-6xl lg:leading-[1.05]" />
+          <div className="mt-2 text-lg sm:mt-4 sm:text-2xl">
+            <Barre className="inline-block h-[0.7em] w-[min(100%,9ch)] align-middle" />
+          </div>
+        </div>
+        <div className="fiche-infos">
+          <ColophonSquelette termes={5} />
+          <SqueletteCommencer />
+        </div>
+        <div className="fiche-table">
+          <SqueletteTable />
+        </div>
+      </div>
+    </ZoneChargement>
+  );
+}
+
+/** Conteneur de la fiche et retour au catalogue, partagés par la page et son loading.tsx. */
+export const classeConteneurFiche = "mx-auto w-full max-w-6xl px-4 pt-6 pb-4 sm:px-6 sm:pt-10 lg:px-8";
+
+export function RetourCatalogue() {
+  return (
+    <Link
+      href="/"
+      className="-ml-1 inline-flex h-11 items-center gap-1.5 rounded-sm px-1 text-[0.9375rem] text-muted-foreground hover:text-foreground sm:h-9"
+    >
+      <span aria-hidden="true">←</span> Catalogue
+    </Link>
   );
 }

@@ -1,7 +1,9 @@
 // Lecteur : /livres/{id}/lire/{numero}. Le texte est réservé aux connectés.
-// La page attend le livre et sa table (appels publics) avant de répondre : un livre inconnu
-// ou brouillon, un numéro mal formé ou hors de la table donnent un vrai 404. Le texte,
-// demandé en même temps, arrive ensuite dans un Suspense local (pas de loading.tsx).
+// Le livre et le numéro sont vérifiés par les deux layouts du dessus, avant le loading.tsx :
+// un livre inconnu ou brouillon, un numéro mal formé ou hors de la table y donnent un vrai
+// 404. Ici, livre et table (mémorisés) sont déjà lus ; une panne tient lieu de page. Le
+// texte, déjà demandé, arrive dans un Suspense local. Next.js rend la page en même temps
+// que ses layouts : elle garde ses propres gardes (aucun appel avec un identifiant mal formé).
 // Sans cookie de session, proxy.ts renvoie vers /connexion avant la page. Avec un cookie que
 // la passerelle refuse (401), un état invite à se connecter, sans redirection.
 // Sous l'ouverture du chapitre, les demandes de résumé et d'audio (F4).
@@ -9,7 +11,7 @@ import { Suspense, ViewTransition } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DemandesChapitre } from "@/components/demandes/demandes-chapitre";
+import { DemandesChapitre, SqueletteDemandes } from "@/components/demandes/demandes-chapitre";
 import { ErreurLecteur, SqueletteTexte } from "@/components/lecteur/etats";
 import { FinDeChapitre, TexteChapitre } from "@/components/lecteur/texte-chapitre";
 import type { ErreurApi } from "@/lib/api/erreur-api";
@@ -32,11 +34,15 @@ function PageEnErreur({ erreur }: { erreur: ErreurApi }) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id, numero: brut } = await params;
   const numero = lireNumero(brut);
-  if (!estUuid(id) || numero === null) return { title: "Chapitre introuvable" };
+  // Le titre suit la page introuvable rendue : celle du livre d'abord (layout du livre).
+  if (!estUuid(id)) return { title: "Livre introuvable" };
   const [livre, chapitres] = await Promise.all([chargerLivre(id), chargerChapitres(id)]);
+  if (!livre.ok && livre.erreur.genre === "introuvable") return { title: "Livre introuvable" };
+  if (livre.ok && !estPublic(livre.donnees)) return { title: "Livre introuvable" };
+  if (numero === null) return { title: "Chapitre introuvable" };
   if (!livre.ok || !chapitres.ok) return { title: "Lecture" };
   const v = voisins(chapitres.donnees, numero);
-  if (!estPublic(livre.donnees) || !v) return { title: "Chapitre introuvable" };
+  if (!v) return { title: "Chapitre introuvable" };
   const composer = (texte: string) => composerSelonLangue(texte, livre.donnees.langue);
   return { title: `${composer(v.courant.titre)} — ${composer(livre.donnees.titre)}` };
 }
@@ -46,12 +52,11 @@ export default async function PageLecteur({ params }: Props) {
   const numero = lireNumero(brut);
   if (!estUuid(id) || numero === null) notFound();
 
-  // Les trois appels partent ensemble ; seuls le livre et sa table sont attendus ici.
+  // Mêmes appels mémorisés que les layouts : aucun second aller-retour.
   const texte = chargerTexte(id, numero);
   const [livre, chapitres] = await Promise.all([chargerLivre(id), chargerChapitres(id)]);
-
+  // Le layout du livre a déjà répondu 404 dans ces cas ; ces gardes ne servent qu'à la page.
   if (!livre.ok && livre.erreur.genre === "introuvable") notFound();
-  // Un brouillon n'est pas encore public (EF-07), comme sur la fiche. À revoir en F5.
   if (livre.ok && !estPublic(livre.donnees)) notFound();
 
   // Sans le livre ou sans sa table, impossible de dire si le chapitre existe : l'état
@@ -60,7 +65,7 @@ export default async function PageLecteur({ params }: Props) {
   if (!chapitres.ok) return <PageEnErreur erreur={chapitres.erreur} />;
 
   const position = voisins(chapitres.donnees, numero);
-  if (!position) notFound();
+  if (!position) notFound(); // déjà jugé par le layout du chapitre
 
   const { titre: titreLivre, langue } = livre.donnees;
   const { courant, total } = position;
@@ -108,8 +113,9 @@ export default async function PageLecteur({ params }: Props) {
                   {formaterMots(courant.nbMots)}
                 </p>
               )}
-              {/* Résumer ou écouter, avant le texte (F4) : seulement si le texte est arrivé. */}
-              <Suspense fallback={null}>
+              {/* Résumer ou écouter, avant le texte (F4) : seulement si le texte est arrivé ; leur
+                  place est gardée en attendant (F6), pour que le texte ne descende pas. */}
+              <Suspense fallback={<SqueletteDemandes />}>
                 <DemandesChapitre livreId={id} numero={numero} texte={texte} />
               </Suspense>
             </header>

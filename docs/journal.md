@@ -1012,3 +1012,130 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
   « La publication tarde. » après 60 s mesurées par le navigateur ; journal du serveur
   Next.js (218 lignes) sans jeton, `Bearer`, mot de passe ni adresse d'essai. Processus
   arrêtés (passerelle 8081, relais 8082, `next start` 3005, Chrome sans tête).
+
+
+## Jalon F6 — La qualité de l'interface
+
+- Date : 22 décembre 2026, début à 8 h 38
+- Durée : en cours
+- Pilote : Zakaria Laaniba
+- Reviewer : revue indépendante de tout F6 avant la PR (session Claude Code distincte)
+- Agent utilisé : Claude Code 2.1.353 (modèle Claude Opus 5.5)
+- Branche : feat/f6-qualite-interface, créée depuis `main` à `d1e6021` (fusion de F5, PR #9)
+- PR : de `feat/f6-qualite-interface` vers `main`, ouverte après la revue indépendante
+- Prompt : `docs/META_PROMPT.md`, puis le prompt F6 de `docs/prompts-jalons.md`, avec nos
+  précisions :
+  - le professeur d'abord : son prompt, `AGENTS.md`, le skill et les contrats priment sur
+    nos précisions et sur la charte ; tout écart est signalé ; une table de conformité à
+    chaque point de contrôle et à la fin (prompt F6, sa vérification, « Définition de
+    terminé ») ;
+  - inventaire de chaque page et de ses quatre états, de son titre de document et de ce
+    qui manque ; `/medias/[id]` à part ;
+  - `loading.tsx` sur chaque page, comme l'exige le prompt ; étudier d'abord, dans la
+    documentation livrée de Next.js 16, si une vérification « introuvable » faite dans un
+    `layout.tsx` du segment garde les vrais 404 ; sinon appliquer le professeur et noter
+    l'écart ;
+  - `error.tsx` par segment là où c'est utile : le message de la charte, « Réessayer » et
+    la référence, jamais de pile d'appels ;
+  - les points renvoyés à F6 par le journal et la charte, traités ou justifiés ; une liste
+    de tests manuels (NVDA, Safari) pour le pilote, sans prétendre les avoir faits ;
+  - squelettes de la forme exacte du contenu ; page introuvable et erreurs dans la
+    grammaire de la charte ; points ouverts de la charte fermés ou justifiés ;
+  - lot 1 (quatre états et titres), lot 2 (accessibilité, 360 à 1 440 px, passerelle
+    arrêtée), revue finale de `apps/web`, revue indépendante, PR ; passerelle simulée
+    isolée (port 8081, sans `.env`) ; à chaque point de contrôle : table de conformité,
+    lint, `tsc`, build, tests, captures du build de production en clair et en sombre à 360
+    et 1 440 px (`f6-lot1\`, puis `f6-lot2\`), critique, problèmes trouvés et corrigés,
+    charte et journal, message de commit, arrêt ; processus arrêtés à la fin de chaque lot ;
+  - rien de nouveau en fonctionnalités ; aucune modification des contrats, de la passerelle
+    simulée, de `compose.yaml`, des skills ni des versions ; aucune dépendance sans accord.
+- Plan de l'agent : rendu le 22 décembre, accepté avec ses huit décisions :
+  - D1 : vrais 404 gardés par des `layout.tsx` de vérification (livre, puis numéro du
+    chapitre, puis accès et existence dans l'espace enseignant), au-dessus des
+    `loading.tsx`, placés dans des groupes de routes pour ne jamais envelopper un layout de
+    vérification ; pages introuvables déplacées au segment parent. **Garde-fou
+    obligatoire** : une matrice `curl -I` sur le build de production ouvre le lot 1 ; si un
+    seul cas « introuvable » répond 200, le professeur s'applique (`loading.tsx` simple) et
+    l'écart est noté ;
+  - D2 : redirection canonique du catalogue déplacée dans `proxy.ts` (307 gardé) ;
+    redirection d'un utilisateur déjà connecté sur `/connexion` et `/inscription`
+    diffusée sous le `loading.tsx` (écart noté) ;
+  - D3 : un composant `ErreurImprevue` partagé par les `error.tsx` (racine, livre,
+    demandes, enseignant) et un `global-error.tsx` ; la référence est le `digest` ;
+  - D4 : `Toaster`, `sonner` et `next-themes` gardés (le skill les installe), signalés
+    dans la revue ; le paquet `cn` n'est pas touché, seulement signalé dans la revue finale ;
+  - D5 : guillemets droits des textes anglais redressés à l'affichage ;
+  - D6 : décision de l'en-tête extraite dans un module pur, testé ;
+  - D7 : titre « Catalogue », et « « phare » · Catalogue » pendant une recherche ;
+  - D8 : balisage d'`aria-current` et des annonces gardé ; écoute NVDA par le pilote.
+
+### Lot 1 · les quatre états de chaque page et leurs titres (22 décembre)
+
+- Fait :
+  - garde-fou de D1 d'abord : la matrice `curl -I` sur le build de production a rendu 404
+    (et `noindex`) pour chaque cas « introuvable » ; le professeur n'a pas eu à
+    s'appliquer en repli ;
+  - `layout.tsx` de vérification : `livres/[id]` (identifiant, livre, brouillon),
+    `livres/[id]/lire/[numero]` (numéro, présence dans la table),
+    `enseignant/livres/[id]` (accès, puis livre) ; groupes de routes `(catalogue)`,
+    `(fiche)`, `(ajout)` ; pages introuvables déplacées au segment parent ; les pages
+    gardent leurs gardes (rendues en parallèle de leurs layouts) ;
+  - `loading.tsx` sur les huit pages, chacun avec un squelette de la forme exacte :
+    `components/squelette.tsx` (pièces communes, `VOILE` centralisé), squelettes du
+    catalogue (critères), de la fiche, du lecteur (place des boutons de demande comprise,
+    aussi en repli du `Suspense`), des pages de session, de l'ajout et de la fiche de
+    travail (champ de fichier dans son état initial) ;
+  - erreurs : `components/erreur-imprevue.tsx` ; `error.tsx` à la racine, sous le livre,
+    `/demandes` et l'espace enseignant ; `app/global-error.tsx` (polices extraites dans
+    `app/polices.ts`) ; `app/not-found.tsx` dans la grammaire de la section 7 ;
+  - titres : « Catalogue » et « « phare » · Catalogue » (`titreCatalogue`) ; « Livre
+    introuvable », « Chapitre introuvable », « Page introuvable » ; titres des erreurs ;
+  - redirection canonique du catalogue déplacée dans `proxy.ts` (`redirectionCatalogue`,
+    307 gardé, la page garde la sienne en filet) ;
+  - tests : `parametresDe`, `redirectionCatalogue`, `titreCatalogue` ;
+    `tests/structure.test.mjs` (un `loading.tsx` et un `error.tsx` pour chaque page, aucun
+    `loading.tsx` au-dessus d'un layout qui appelle `notFound()`, vérifié en le faisant
+    échouer) ; 241 tests verts ;
+  - charte : sections 7, 11, 12 et 15 retouchées, section 16 nouvelle.
+- Autres jalons touchés (signalés) : `proxy.ts` et `page-session.tsx` (F3, `phrase` devient
+  un `ReactNode`), `lib/catalogue/parametres.ts` (F1), `app/layout.tsx` (polices), la fiche
+  et le lecteur (F2), `demandes-chapitre.tsx` (F4, `SqueletteDemandes`), les pages et
+  composants de l'espace enseignant (F5), les quatre fichiers qui définissaient `VOILE`.
+- Vérifié (build de production, passerelle simulée isolée sur 8081, relais lent sur 8082,
+  sessions d'essai aux identifiants aléatoires, jamais affichés) :
+  - matrice : 404 pour `/livres/{inconnu}`, `abc`, `{brouillon}`, `lire/99`, `0`, `01`,
+    `abc`, un chapitre d'un livre inconnu, mal formé ou brouillon, l'espace enseignant
+    `{inconnu}` et `abc`, `/page-inexistante` ; 307 pour les adresses non canoniques du
+    catalogue et les pages protégées sans session ; 200 et l'état « réservé aux
+    enseignants » pour un étudiant ;
+  - dans Chrome : chaque page introuvable affiche son `h1` et son titre ; chaque
+    `error.tsx` (provoqué par une sonde temporaire, retirée) affiche son titre, la
+    référence et « Réessayer », sans message ni pile, focus sur le titre ;
+  - décalage des squelettes (8 pages, 360 et 1 440 px, clair et sombre) : 0 px sur tout ce
+    qui précède la donnée ; décalage cumulé nul sauf lecteur (0,005) et `/demandes`
+    (0,021, longueur de la liste) ;
+  - 100 captures en clair et en sombre à 360 et 1 440 px (`f6-lot1\`).
+- Problèmes trouvés et corrigés :
+  - pages sans gardes : rendues en parallèle de leurs layouts, elles appelaient la
+    passerelle avec `abc` → gardes rétablies ;
+  - colophon en squelette de 3 px trop haut par rangée (capitales à 16 px d'interligne) ;
+    titre de livre d'une ligne là où le vrai en prend deux (360 px) ; libellé et compte
+    du catalogue à 15 et 20 px au lieu de 24 ; boutons de demande absents du squelette du
+    lecteur (texte décalé de 124 px) ; zone de dépôt approximée (56 px de trop) → tous
+    alignés sur la mesure ;
+  - titre de l'erreur de `/demandes` écrasé par les metadata diffusées après le montage →
+    titre imposé tant que l'état est affiché ;
+  - titre de `global-error` redondant (« MOZART Lecture n’a pas pu s’afficher · MOZART
+    Lecture ») → « Le site n’a pas pu s’afficher » ;
+  - chemin du test de structure faux sous Windows → `fileURLToPath`.
+- Écarts : redirection d'un utilisateur connecté sur `/connexion` et `/inscription`
+  diffusée (200 puis navigation, D2) ; un étudiant sur l'espace enseignant voit un instant
+  le squelette du formulaire avant le refus ; un `loading.tsx` ne se voit qu'à la
+  navigation dans l'application, le premier chargement attendant les layouts.
+- Constat préexistant (aussi sur `main`) : une 404 de `notFound()` arrive en coquille vide
+  (`__next_error__`), rendue par le client ; titre d'abord « MOZART Lecture ».
+- Reste fragile : un étudiant sur `/enseignant/livres` a le titre « Ajouter un livre » sous
+  l'état de refus (préexistant, lot 2) ; la mesure des squelettes suppose les données de
+  la passerelle simulée.
+- Processus : passerelle simulée, relais, sessions d'essai et `next start` arrêtés ;
+  worktree de comparaison de `main` retiré.
