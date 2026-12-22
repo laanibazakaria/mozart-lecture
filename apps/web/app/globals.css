@@ -1020,3 +1020,308 @@
 .badge-statut[data-statut="echec"] {
   color: var(--destructive);
 }
+/* Statut d'un livre (F5, section 15) : le même tampon. Brouillon, comme « en attente » : un
+   filet et un texte d'encre douce, sans fond ; disponible, comme « terminée » : plein
+   pétrole. Pas d'orange : un statut stable n'est pas « en cours ». */
+.badge-statut[data-statut="brouillon"] {
+  color: var(--muted-foreground);
+}
+.badge-statut[data-statut="disponible"] {
+  border-color: var(--primary);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/*
+ * Espace enseignant (F5, section 15 de la charte) : un atelier d'édition, pas une console.
+ * Un repère (retour à gauche, folio « Étape 1 sur 2 » à droite), comme celui du lecteur,
+ * séparé du titre par un grand blanc ; puis la page. Fiche de travail : la couverture en
+ * aperçu, le titre, le colophon ouvert par le statut, le résumé ; l'étape du texte dessous.
+ */
+@layer components {
+  .atelier-page {
+    width: 100%;
+    max-width: 72rem;
+    margin-inline: auto;
+    padding: 2.5rem 1rem 4rem;
+  }
+  .atelier-repere {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  /* Le folio n'est pas un sur-titre : 2,5 rem d'air (3,5 rem à 1 024 px) le séparent du titre. */
+  .atelier-ouverture {
+    margin-top: 2.5rem;
+  }
+  @media (min-width: 640px) {
+    .atelier-page {
+      padding: 3rem 1.5rem 5rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    .atelier-page {
+      padding-inline: 2rem;
+    }
+    .atelier-ouverture {
+      margin-top: 3.5rem;
+    }
+  }
+
+  /* Deux champs courts côte à côte (année, langue) dès 480 px ; empilés en dessous. */
+  .champs-paire {
+    display: grid;
+    gap: 1.25rem;
+    margin-top: 1.25rem;
+  }
+  .champs-paire .champ + .champ {
+    margin-top: 0;
+  }
+  .champs-paire + .champ {
+    margin-top: 1.25rem;
+  }
+  @media (min-width: 480px) {
+    .champs-paire {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+
+  .atelier {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    grid-template-areas:
+      "couverture titre"
+      "infos infos"
+      "resume resume"
+      "suite suite";
+    column-gap: 1rem;
+    row-gap: 2rem;
+  }
+  .atelier-couverture {
+    grid-area: couverture;
+  }
+  .atelier-titre {
+    grid-area: titre;
+    align-self: center;
+  }
+  .atelier-infos {
+    grid-area: infos;
+    margin-top: -0.5rem;
+  }
+  .atelier-resume {
+    grid-area: resume;
+  }
+  .atelier-suite {
+    grid-area: suite;
+  }
+  @media (min-width: 640px) {
+    .atelier {
+      grid-template-columns: 8rem minmax(0, 1fr);
+      column-gap: 2rem;
+      row-gap: 2.5rem;
+    }
+    .atelier-titre {
+      align-self: end;
+    }
+  }
+  /* L'étape du texte : sous le filet d'encre, le formulaire et le rappel du format ; côte à
+     côte dès 1 024 px (le rappel à droite, 19 rem), le rappel dessous en mobile. */
+  .import {
+    display: grid;
+    gap: 2.5rem;
+    margin-top: 0.5rem;
+    border-top: 2px solid color-mix(in oklch, var(--foreground) 85%, transparent);
+    padding-top: 1.5rem;
+  }
+  @media (prefers-color-scheme: dark) {
+    .import {
+      border-top-color: color-mix(in oklch, var(--foreground) 60%, transparent);
+    }
+  }
+  @media (min-width: 1024px) {
+    .import {
+      grid-template-columns: minmax(0, 1fr) 19rem;
+      column-gap: 3rem;
+      align-items: start;
+    }
+  }
+  .import-colonne form {
+    margin-top: 1.5rem;
+  }
+
+  /* Ce que le dernier import a donné : sur la feuille, un filet fin, rayon de panneau. */
+  .avis-import {
+    margin-top: 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background-color: var(--card);
+    padding: 1rem 1.125rem;
+  }
+  /* Un nouvel import remplace l'ancien : on le dit en encre, avant le champ, sans rouge. */
+  .avis-remplacement {
+    margin-top: 1.25rem;
+    max-width: 36rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--foreground);
+  }
+
+  /* Champ de fichier : le vrai <input type="file"> est masqué à la vue (sr-only), pas au
+     clavier ; la zone de dépôt est son <label>. Filet plein, jamais de pointillés. */
+  .zone-depot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    min-height: 5.5rem;
+    border: 1px solid var(--input);
+    border-radius: 0.5rem;
+    background-color: var(--card);
+    padding: 1.125rem 1rem;
+    cursor: pointer;
+    transition: background-color 150ms ease-out, border-color 150ms ease-out;
+  }
+  .zone-depot[data-survol] {
+    border-color: var(--foreground);
+    background-color: var(--accent);
+  }
+  .champ-fichier[aria-invalid="true"] + .zone-depot {
+    border-color: var(--destructive);
+  }
+  .bouton-fichier {
+    display: inline-flex;
+    align-items: center;
+    height: 2.75rem;
+    padding-inline: 1rem;
+    border: 1px solid var(--input);
+    border-radius: 0.375rem;
+    background-color: var(--background);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--foreground);
+    transition: background-color 150ms ease-out;
+  }
+  .zone-depot:hover .bouton-fichier {
+    background-color: var(--accent);
+  }
+  /* Le focus du champ masqué se voit sur son bouton : le contour plein de la section 3. */
+  .champ-fichier:focus-visible + .zone-depot .bouton-fichier {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .zone-depot-indication {
+    font-size: 0.9375rem;
+    color: var(--muted-foreground);
+  }
+  /* Un écran tactile ne dépose rien : l'indication disparaît, le bouton reste. */
+  @media (pointer: coarse) {
+    .zone-depot-indication {
+      display: none;
+    }
+  }
+  .champ-choix {
+    margin-top: 0.625rem;
+    font-size: 0.9375rem;
+    overflow-wrap: anywhere;
+  }
+
+  /* Rappel du format : un extrait de manuscrit annoté, sur la feuille. */
+  .rappel-format {
+    margin: 0;
+    scroll-margin-top: 1.5rem;
+  }
+  .rappel-exemple {
+    margin-top: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background-color: var(--card);
+    padding: 0.875rem 1rem;
+    font-family: var(--font-serif);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  .rappel-ligne {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 0.75rem;
+  }
+  .rappel-ligne + .rappel-ligne {
+    margin-top: 0.25rem;
+  }
+  .rappel-texte {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--foreground);
+  }
+  .rappel-ligne[data-discrete] .rappel-texte {
+    color: var(--muted-foreground);
+  }
+  .rappel-marque {
+    margin-right: 0.125rem;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    color: var(--foreground);
+  }
+  /* L'espace qui suit « ## », rendue visible : un petit crochet couché, comme ␣. */
+  .rappel-espace {
+    display: inline-block;
+    width: 0.55em;
+    height: 0.35em;
+    margin-inline: 0.15em 0.2em;
+    border: 1.5px solid var(--muted-foreground);
+    border-top: 0;
+    vertical-align: baseline;
+  }
+  .rappel-titre {
+    font-weight: 500;
+  }
+  .rappel-note {
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    color: var(--muted-foreground);
+    white-space: nowrap;
+  }
+  .rappel-regles {
+    margin-top: 1rem;
+    padding-left: 1.125rem;
+    list-style: disc;
+    font-size: 0.9375rem;
+    color: var(--muted-foreground);
+  }
+  .rappel-regles li + li {
+    margin-top: 0.375rem;
+  }
+  .rappel-regles li::marker {
+    color: var(--muted-foreground);
+  }
+
+  @media (min-width: 1024px) {
+    .atelier {
+      grid-template-columns: 10rem minmax(0, 1fr);
+      grid-template-areas:
+        "couverture titre"
+        "couverture infos"
+        "couverture resume"
+        "suite suite";
+      grid-template-rows: auto auto 1fr;
+      column-gap: 3rem;
+      row-gap: 2rem;
+    }
+    .atelier-titre {
+      align-self: start;
+    }
+    .atelier-infos {
+      margin-top: 0;
+    }
+  }
+}
+
+/* Juste après une publication, le lien vers la fiche publique est dans l'avis, en bouton :
+   celui du colophon s'efface, pour ne pas le donner deux fois sur le même écran. Hors des
+   couches, pour l'emporter sur l'utilitaire inline-flex du lien. */
+.atelier:has(.avis-import[data-publication="publiee"]) .lien-fiche-publique {
+  display: none;
+}

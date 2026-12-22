@@ -211,6 +211,19 @@ describe("transport vers la passerelle", () => {
           return envoyer(200, "application/json", "{");
         case "/lent":
           return void setTimeout(() => envoyer(200, "application/json", "{}"), 400);
+        case "/multipart": {
+          // Relit le corps reçu comme le ferait la passerelle : le champ « fichier ».
+          const morceaux = [];
+          req.on("data", (m) => morceaux.push(m));
+          return void req.on("end", async () => {
+            const corps = Buffer.concat(morceaux);
+            const lu = await new Response(corps, { headers: { "content-type": req.headers["content-type"] } }).formData();
+            const fichier = lu.get("fichier");
+            envoyer(202, "application/json", JSON.stringify({
+              methode: req.method, nom: fichier.name, texte: await fichier.text(), champs: [...lu.keys()],
+            }));
+          });
+        }
         default:
           return envoyer(404, "application/problem+json", "{}");
       }
@@ -243,6 +256,36 @@ describe("transport vers la passerelle", () => {
     assert.equal(journal[0].niveau, "info");
     assert.equal(journal[0].requestId, "essai_1-a");
     assert.equal(journal[0].chemin, "/ok");
+  });
+
+  it("envoie un PUT multipart avec le champ « fichier », la frontière posée par fetch", async () => {
+    const formulaire = new FormData();
+    formulaire.append("fichier", new Blob(["## Un\nTexte."], { type: "text/plain" }), "livre.txt");
+    const journal = [];
+    const { donnees, statut } = await appelerJson({
+      valider: toutObjet,
+      base,
+      chemin: "/multipart",
+      methode: "PUT",
+      formulaire,
+      jeton: "jeton-essai",
+      journal: (e) => journal.push(e),
+    });
+    assert.equal(statut, 202);
+    assert.deepEqual(donnees, { methode: "PUT", nom: "livre.txt", texte: "## Un\nTexte.", champs: ["fichier"] });
+    const entetes = recus.at(-1).entetes;
+    assert.match(entetes["content-type"], /^multipart\/form-data; boundary=/);
+    assert.equal(entetes.authorization, "Bearer jeton-essai");
+    // Le journal ne garde ni le corps ni le jeton.
+    assert.doesNotMatch(JSON.stringify(journal), /Texte|jeton-essai|livre\.txt/);
+    assert.equal(journal[0].methode, "PUT");
+  });
+
+  it("refuse un corps JSON et un formulaire à la fois", async () => {
+    await assert.rejects(
+      appelerJson({ valider: toutObjet, base, chemin: "/ok", corps: {}, formulaire: new FormData() }),
+      TypeError,
+    );
   });
 
   it("crée un x-request-id quand il manque ou qu'il est invalide", async () => {

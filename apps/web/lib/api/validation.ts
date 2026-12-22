@@ -3,6 +3,7 @@
 import type {
   Chapitre,
   ChapitreTexte,
+  Import,
   Livre,
   Page,
   Requete,
@@ -26,6 +27,19 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function estUuid(valeur: string | null | undefined): valeur is string {
   return typeof valeur === "string" && UUID.test(valeur);
+}
+
+/**
+ * Réponse 202 de PUT /api/v1/livres/{id}/contenu (F5) : l'Import du livre demandé (UUID
+ * comparé sans tenir compte de la casse), avec des compteurs entiers.
+ */
+export function estImportDe(livreId: string) {
+  return (valeur: unknown): valeur is Import =>
+    estObjet(valeur) &&
+    estTexte(valeur.livreId) &&
+    valeur.livreId.toLowerCase() === livreId.toLowerCase() &&
+    estEntierNaturel(valeur.nbChapitres) &&
+    estEntierNaturel(valeur.nbMots);
 }
 
 export function estLivre(valeur: unknown): valeur is Livre {

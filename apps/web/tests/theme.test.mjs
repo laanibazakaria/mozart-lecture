@@ -222,4 +222,40 @@ describe("thème MOZART", () => {
       }
     }
   });
+
+  it("garde lisible la zone de dépôt survolée, dans les deux thèmes (F5)", () => {
+    // Pendant un glisser, la zone prend --accent : l'indication (encre douce) et le bouton
+    // (encre) y restent à 4,5:1 ; le filet d'encre de la zone, à 3:1.
+    const zone = blocApres(".zone-depot[data-survol] {");
+    assert.match(zone, /background-color:\s*var\(--accent\)/);
+    assert.match(zone, /border-color:\s*var\(--foreground\)/);
+    for (const [nom, theme] of [["clair", clair], ["sombre", sombre]]) {
+      for (const texte of ["muted-foreground", "foreground"]) {
+        const r = contraste(theme[texte], theme.accent);
+        assert.ok(r >= 4.5, `${nom} : ${texte} sur accent : ${r.toFixed(2)}:1 < 4,5:1`);
+      }
+      const r = contraste(theme.input, theme.card);
+      assert.ok(r >= 3, `${nom} : filet de la zone sur la feuille : ${r.toFixed(2)}:1 < 3:1`);
+    }
+  });
+
+  it("rend lisibles les statuts d'un livre, sans orange, dans les deux thèmes (F5)", () => {
+    // Brouillon : filet et texte d'encre douce, sans fond (4,5:1 pour le texte, 3:1 pour le
+    // filet, sur le papier et la feuille) ; disponible : plein pétrole (4,5:1).
+    const brouillon = blocApres('.badge-statut[data-statut="brouillon"] {');
+    assert.match(brouillon, /color:\s*var\(--muted-foreground\)/);
+    assert.doesNotMatch(brouillon, /background-color|border-color|mise-en-avant/);
+    const disponible = blocApres('.badge-statut[data-statut="disponible"] {');
+    assert.match(disponible, /background-color:\s*var\(--primary\)/);
+    assert.match(disponible, /color:\s*var\(--primary-foreground\)/);
+    assert.doesNotMatch(disponible, /mise-en-avant/);
+    for (const [nom, theme] of [["clair", clair], ["sombre", sombre]]) {
+      for (const fond of ["background", "card"]) {
+        const r = contraste(theme["muted-foreground"], theme[fond]);
+        assert.ok(r >= 4.5, `${nom} : brouillon sur ${fond} : ${r.toFixed(2)}:1 < 4,5:1`);
+      }
+      const r = contraste(theme["primary-foreground"], theme.primary);
+      assert.ok(r >= 4.5, `${nom} : disponible : ${r.toFixed(2)}:1 < 4,5:1`);
+    }
+  });
 });
