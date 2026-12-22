@@ -40,7 +40,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!livre.ok && livre.erreur.genre === "introuvable") return { title: "Livre introuvable" };
   if (livre.ok && !estPublic(livre.donnees)) return { title: "Livre introuvable" };
   if (numero === null) return { title: "Chapitre introuvable" };
-  if (!livre.ok || !chapitres.ok) return { title: "Lecture" };
+  // Panne : le titre suit l'état affiché (F6).
+  if (!livre.ok || !chapitres.ok) return { title: "Chapitre indisponible" };
   const v = voisins(chapitres.donnees, numero);
   if (!v) return { title: "Chapitre introuvable" };
   const composer = (texte: string) => composerSelonLangue(texte, livre.donnees.langue);

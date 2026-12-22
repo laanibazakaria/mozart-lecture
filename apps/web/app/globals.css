@@ -1031,6 +1031,12 @@
   background-color: var(--primary);
   color: var(--primary-foreground);
 }
+/* Dans un colophon (F6, P8), le tampon a la hauteur de la ligne (24 px) : calé sur le haut
+   de la ligne plutôt que sur sa ligne de base, il ne descend plus de 0,7 px et ne grandit
+   plus sa rangée ; il est centré sur la valeur voisine. */
+dd > .badge-statut[data-slot="badge"] {
+  vertical-align: top;
+}
 
 /*
  * Espace enseignant (F5, section 15 de la charte) : un atelier d'édition, pas une console.

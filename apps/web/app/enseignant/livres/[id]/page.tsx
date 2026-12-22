@@ -8,12 +8,12 @@
 // loading.tsx (vrai 404) ; ici, la fiche (mémorisée) est déjà lue.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { titreRefusEnseignant } from "@/components/enseignant/acces";
 import { ErreurEnseignant } from "@/components/enseignant/etats";
 import { FicheTravail, ID_TITRE_LIVRE } from "@/components/enseignant/fiche-travail";
 import { FocusAuMontage } from "@/components/enseignant/focus-au-montage";
 import { RepereEnseignant } from "@/components/enseignant/repere";
 import { SectionTexte } from "@/components/enseignant/section-texte";
-import { lireSession } from "@/lib/api/client";
 import { estUuid } from "@/lib/api/validation";
 import { ADRESSE_ESPACE_ENSEIGNANT } from "@/lib/enseignant/formulaire-livre";
 import { lireCree } from "@/lib/enseignant/statut";
@@ -22,9 +22,10 @@ import { composerSelonLangue } from "@/lib/typographie";
 
 export async function generateMetadata({ params }: PageProps<"/enseignant/livres/[id]">): Promise<Metadata> {
   const { id } = await params;
-  // Un étudiant voit l'état « réservé aux enseignants » (layout), quel que soit le livre.
-  const session = await lireSession();
-  if (!session.connecte || session.utilisateur.role !== "enseignant") return { title: "Espace enseignant" };
+  // Un étudiant voit l'état « réservé aux enseignants » (layout), quel que soit le livre :
+  // le titre suit l'état affiché.
+  const refus = await titreRefusEnseignant();
+  if (refus) return { title: refus };
   if (!estUuid(id)) return { title: "Livre introuvable" };
   const livre = await chargerLivre(id);
   if (!livre.ok) {

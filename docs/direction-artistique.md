@@ -163,13 +163,18 @@ son titre et de son auteur (`lib/couverture.ts`, `components/couverture-livre.ts
 - [ ] Parcours complet au clavier ; focus visible partout ; un `label` par champ.
 - [ ] `npm test` : contrastes et couleurs imposées toujours vérifiés.
 - [ ] Textes passés par `typographier()` ; aucun orange portant seul une information.
+- [ ] Contrastes calculés dans le DOM du build, en clair et en sombre ; identifiants uniques ;
+  aucun défilement horizontal de 320 à 1 440 px ; cibles de 24 px au moins (F6, section 16).
 
 ## 11. Points ouverts
 
-- Toiles : l'amas de sarcelles (7 sur 12) est résolu ; deux voisins peuvent encore se ressembler.
+- Toiles : l'amas de sarcelles (7 sur 12) est résolu ; deux voisins peuvent encore se
+  ressembler. Gardé ouvert (F6) : c'est le hasard de l'empreinte du titre ; l'écarter
+  demanderait de connaître les voisins, donc une donnée que la couverture n'a pas.
 - Lecteur : la césure n'a pas pu être vue sur les captures, faites par un Chrome sans
-  profil, donc sans dictionnaires de césure ; à vérifier dans un navigateur ordinaire. Les
-  guillemets droits d'un texte anglais (`"`) ne sont pas encore redressés (F6, lot 2).
+  profil, donc sans dictionnaires de césure ; à vérifier dans un navigateur ordinaire (test
+  manuel de F6).
+- Fermé en F6 : les guillemets droits d'un texte anglais sont redressés (section 16).
 
 ## 12. La fiche et le lecteur (F2)
 
@@ -683,6 +688,51 @@ Un atelier d'édition, pas une console d'administration : la grammaire des pages
 - La redirection d'un utilisateur déjà connecté sur `/connexion` et `/inscription` est
   diffusée sous le `loading.tsx` (réponse 200, puis navigation) : un 307 demanderait de
   lire la session dans `proxy.ts`, hors du jalon.
-- Préexistant (déjà sur `main`) : la réponse 404 d'un `notFound()` arrive en coquille vide
-  (`__next_error__`), rendue par le client ; sans JavaScript, la page est blanche, et le
-  titre du document est d'abord « MOZART Lecture ».
+- Limite de Next.js 16 (préexistante, déjà sur `main`) : la réponse 404 d'un `notFound()`
+  lancé avant le streaming est une coquille vide (`<html id="__next_error__">`), que le
+  client remplit avec la page introuvable ; sans JavaScript, la page est blanche, et le
+  titre du document est d'abord « MOZART Lecture ». La documentation livrée n'offre aucune
+  option pour la rendre côté serveur ; le code de Next.js le confirme
+  (`server/app-render/app-render.js`, `getErrorRSCPayload`). Seule une page sans route
+  (`/nulle-part`) est rendue côté serveur. Contournement possible, non retenu : une
+  réécriture dans `proxy.ts`, qui demanderait un appel de plus à la passerelle par page.
+
+### Accessibilité (lot 2)
+
+- Mesuré dans le DOM du build de production, 16 pages en clair et en sombre : contraste de
+  chaque texte visible contre son fond composé (couleurs OKLCH converties en sRGB) ; plus
+  faible 5,28:1 (clair) et 8,06:1 (sombre), aucun sous 4,5:1. Identifiants uniques, un
+  `label` par champ, un nom pour chaque lien et bouton, un seul `h1`, pas de saut de niveau.
+- Clavier : chaque page s'ouvre sur « Aller au contenu » ; le focus est visible à chaque
+  arrêt (le champ de fichier le montre sur son bouton). Menu : Entrée l'ouvre, les flèches
+  le parcourent, Échap le ferme et rend le focus ; « Mes demandes » porte
+  `aria-current="page"`.
+- Titre du document : il suit l'état affiché. « Espace réservé aux enseignants » pour un
+  étudiant, « Connexion requise », « Espace enseignant indisponible » ; « Fiche
+  indisponible » et « Chapitre indisponible » en panne.
+- L'accès à l'ajout d'un livre est jugé dans un layout, au-dessus du `loading.tsx` : un
+  étudiant ne voit jamais le squelette du formulaire.
+
+### Largeurs (lot 2)
+
+- De 320 à 1 440 px (320, 360, 768, 1 024, 1 440) : aucun défilement horizontal, aucun
+  élément hors de la fenêtre, texte de 12 px au moins (les capitales), cibles de 24 px au
+  moins. La marque de l'en-tête a une cible de 46 px de haut (marge négative, la mise en
+  page ne bouge pas).
+
+### Typographie et en-tête (lot 2)
+
+- Guillemets anglais : `guillemetsAnglais()` tourne `"` en “ ou ” selon sa place, à
+  l'affichage seulement ; un guillemet ambigu reste droit.
+- La décision de l'en-tête (lien courant, section du menu, entrées selon le rôle) vit dans
+  `lib/navigation.ts`, pure et testée.
+- Tampon de statut dans un colophon : calé sur le haut de sa ligne (24 px), il est centré
+  sur les valeurs voisines (il descendait de 0,7 px).
+
+### Passerelle arrêtée (lot 2)
+
+- Aucune page blanche, aucune pile : chaque page montre son état (catalogue et `/demandes`
+  sous leur titre, la fiche, le lecteur et l'espace enseignant en `h1`), avec la référence
+  et « Réessayer » ; l'en-tête passe en visiteur (la session n'est plus confirmée). Un envoi
+  de connexion ou d'inscription donne « Le service est injoignable », le focus sur ce
+  titre, le mot de passe vidé. `/medias/{id}` répond 502 en Problem Details.

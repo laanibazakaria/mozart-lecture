@@ -19,7 +19,7 @@ export type ErreurImprevueProps = {
 };
 
 /** Référence d'une erreur : le digest de Next.js, s'il existe. */
-export function referenceErreur(error: unknown): string | null {
+function referenceErreur(error: unknown): string | null {
   return error instanceof Error && "digest" in error && typeof error.digest === "string"
     ? error.digest
     : null;

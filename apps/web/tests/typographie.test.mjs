@@ -1,12 +1,14 @@
 // Tests de la typographie française de l'interface (lib/typographie.ts).
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { apostrophes, composerSelonLangue, typographier } from "../lib/typographie.ts";
+import { apostrophes, composerSelonLangue, guillemetsAnglais, typographier } from "../lib/typographie.ts";
 
 // Les caractères attendus sont écrits ici en clair, sans les reprendre du module testé.
 const F = "\u202F"; // espace fine insécable
 const I = "\u00A0"; // espace insécable
 const A = "\u2019"; // apostrophe typographique
+const O = "\u201C"; // “
+const C = "\u201D"; // ”
 
 describe("typographie française", () => {
   it("remplace l'apostrophe droite par l'apostrophe typographique", () => {
@@ -51,5 +53,23 @@ describe("typographie française", () => {
     assert.equal(composerSelonLangue("L'Île : récit", "fr"), `L${A}Île${F}: récit`);
     assert.equal(composerSelonLangue("Who's there?", "en"), `Who${A}s there?`);
     assert.equal(composerSelonLangue("Was ist das?", "de"), "Was ist das?");
+  });
+});
+
+describe("guillemets anglais (F6)", () => {
+  it("tourne les guillemets droits selon leur place", () => {
+    assert.equal(guillemetsAnglais('"Ahoy," she said.'), `${O}Ahoy,${C} she said.`);
+    assert.equal(guillemetsAnglais('He wrote "home" twice.'), `He wrote ${O}home${C} twice.`);
+    assert.equal(guillemetsAnglais('("quiet")'), `(${O}quiet${C})`);
+    assert.equal(guillemetsAnglais('—"Who?"'), `—${O}Who?${C}`);
+    assert.equal(guillemetsAnglais('"Go."\n"Now."'), `${O}Go.${C}\n${O}Now.${C}`);
+  });
+  it("laisse droit un guillemet ambigu", () => {
+    assert.equal(guillemetsAnglais('a " b'), 'a " b');
+    assert.equal(guillemetsAnglais('5\'11"tall'), '5\'11"tall');
+  });
+  it("ne s'applique qu'à l'anglais", () => {
+    assert.equal(composerSelonLangue('Tom\'s "boat"', "en"), `Tom${A}s ${O}boat${C}`);
+    assert.equal(composerSelonLangue('Das "Boot"', "de"), 'Das "Boot"');
   });
 });

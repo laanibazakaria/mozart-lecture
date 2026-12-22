@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/livres/[id]">): P
   if (!estUuid(id)) return { title: "Livre introuvable" };
   const resultat = await chargerLivre(id);
   if (!resultat.ok) {
-    return { title: resultat.erreur.genre === "introuvable" ? "Livre introuvable" : "Fiche du livre" };
+    return { title: resultat.erreur.genre === "introuvable" ? "Livre introuvable" : "Fiche indisponible" };
   }
   const livre = resultat.donnees;
   if (!estPublic(livre)) return { title: "Livre introuvable" };

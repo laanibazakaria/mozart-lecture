@@ -1139,3 +1139,64 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
   la passerelle simulée.
 - Processus : passerelle simulée, relais, sessions d'essai et `next start` arrêtés ;
   worktree de comparaison de `main` retiré.
+
+### Lot 2 · accessibilité, largeurs, points renvoyés, passerelle arrêtée, revue (22 décembre)
+
+- Fait :
+  - P2 (D5) : `guillemetsAnglais()` dans `lib/typographie.ts`, appliqué par
+    `composerSelonLangue` aux textes anglais ; un guillemet ambigu reste droit ; 3 tests ;
+  - P5 (D6) : `lib/navigation.ts` (lien courant, section du menu, entrées selon le rôle),
+    employé par `lien-navigation.tsx`, `en-tete.tsx` et `menu-utilisateur.tsx` ; 5 tests ;
+  - P8 : tampon du colophon calé sur le haut de sa ligne (`globals.css`), mesuré avant
+    (0,7 px plus bas, rangée de 24,7 px) et après (boîte de la ligne exacte, 360 et
+    1 440 px) ;
+  - titre accordé à l'état : `titreRefusEnseignant()` (« Espace réservé aux enseignants »,
+    « Connexion requise », « Espace enseignant indisponible ») pour l'ajout et la fiche de
+    travail ; « Fiche indisponible » et « Chapitre indisponible » en panne ;
+  - accès à l'ajout jugé dans `enseignant/livres/(ajout)/layout.tsx`, au-dessus du
+    `loading.tsx` : un étudiant ne voit plus le squelette du formulaire (par construction,
+    la page ne rend plus d'état de refus) ;
+  - marque de l'en-tête : cible de 46 px de haut (22 px avant) ;
+  - `referenceErreur` n'est plus exporté (seul son fichier l'emploie) ;
+  - charte : sections 10, 11 et 16 (accessibilité, largeurs, typographie, panne, limite
+    de la 404).
+- Page introuvable rendue côté serveur : impossible avec `notFound()` avant le streaming.
+  La documentation livrée n'en dit rien ; le code de Next.js 16 rend toujours une coquille
+  `__next_error__` remplie par le client (`getErrorRSCPayload`). Limite notée ; la
+  réécriture par `proxy.ts` (un appel de plus à la passerelle par page) n'est pas retenue.
+- Vérifié (build de production, passerelle simulée isolée sur 8081) :
+  - contrastes calculés dans le DOM, 16 pages en clair et en sombre : plus faible 5,28:1 ;
+    identifiants uniques, labels, noms accessibles, un `h1`, niveaux de titres : aucun
+    problème ; clavier : « Aller au contenu » en premier, focus visible à chaque arrêt ;
+    menu au clavier (Entrée, flèches, Échap, focus rendu) ;
+  - largeurs 320, 360, 768, 1 024 et 1 440 px : aucun défilement horizontal, aucune cible
+    sous 24 px ; captures en clair et en sombre à 320 et 1 440 px (`f6-lot2\`) ;
+  - passerelle arrêtée : chaque page affiche son état, la référence et « Réessayer »,
+    l'en-tête en visiteur, sans pile ni page blanche ; envoi de connexion et d'inscription :
+    « Le service est injoignable », focus sur le titre ; `/medias/{id}` : 502 ;
+  - matrice `curl -I` : inchangée (vrais 404, 307), titres de refus corrects ;
+  - lint, `tsc`, `tsc --noUnusedLocals --noUnusedParameters`, build, 249 tests verts.
+- Revue finale de `apps/web` :
+  - écarts : la page refusée répond 200, pas 403 (F5, `forbidden()` expérimental) ;
+    `GET /api/v1/requetes/{id}` jamais appelé (le suivi relit la liste : voulu) ; pas de
+    redirection vers `/connexion` sur un 401 en page, mais un état « Connectez-vous » avec
+    le lien (F2 et F4) ; redirection diffusée des pages de session (D2) ;
+  - code mort : aucun fichier jamais importé hors `components/ui/card.tsx` (installé en F0,
+    jamais employé) ; `Toaster`, `sonner` et `next-themes` montés sans aucun `toast()` (D4,
+    le skill les installe) ;
+  - paquet `cn` (signalé, non touché) : `cn` 0.5.2, MIT, dépôt `shadcn-ui/cn`, « drop-in
+    replacement for clsx + tailwind-merge », sans dépendance ; fusion vérifiée
+    (`cn('px-2 py-1','px-4')` → `py-1 px-4`) ; `lib/utils` le réexporte, comme le skill le
+    demande (`cn()` de `lib/utils`) ;
+  - secrets : aucun dans le dépôt (seul `.env.exemple`, aux valeurs « a-changer ») ; les
+    mots de passe des tests sont des valeurs d'essai ;
+  - appels du navigateur : ni `GATEWAY_URL`, ni `/api/v1/`, ni `Bearer`, ni le nom du
+    cookie dans `.next/static` ; un parcours complet (demande de résumé comprise) ne
+    contacte que `localhost:3000`.
+- Problèmes trouvés et corrigés : titre « Ajouter un livre » sur un refus, squelette du
+  formulaire vu par un étudiant, titres « Fiche du livre » et « Lecture » en panne,
+  tampon décalé (P8), cible de la marque à 22 px, export inutile.
+- Tests manuels laissés au pilote : NVDA (menu, annonces de statut, résultats, champ de
+  fichier, focus après erreur), Safari (audio, lettrine, zoom iOS), césure, fondu entre
+  chapitres, zoom à 200 % et contraste élevé de Windows, page introuvable sans JavaScript.
+- Processus : passerelle simulée, sessions d'essai et `next start` arrêtés.

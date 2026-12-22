@@ -2,16 +2,13 @@ import { LienNavigation } from "@/components/lien-navigation";
 import { Marque, Signet } from "@/components/marque";
 import { ID_FORMULAIRE_DECONNEXION, MenuUtilisateur } from "@/components/session/menu-utilisateur";
 import { utilisateurCourant } from "@/lib/api/client";
+import { SECTION_CATALOGUE, SECTION_CONNEXION } from "@/lib/navigation";
 import { seDeconnecter } from "@/lib/session/actions";
 
 // En-tête commun, composé comme une page de titre : le nom, la navigation, puis un
 // double filet d'où pend le signet orange.
 // Sous 640 px, la navigation passe sur une seconde ligne plutôt que d'être comprimée :
 // les marges latérales restent celles du contenu (16 px), même à 320 px.
-/** Les fiches et le lecteur font partie du catalogue. */
-const SECTION_CATALOGUE = ["/livres"] as const;
-/** L'inscription fait partie de la section « Connexion ». */
-const SECTION_CONNEXION = ["/inscription"] as const;
 
 // Avec une session confirmée par /auth/moi (une fois par requête, sans décoder le jeton),
 // « Connexion » cède la place au nom et à son menu. Jeton refusé ou passerelle en panne :
@@ -24,7 +21,8 @@ export async function EnTete() {
       <div className="relative mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:h-18 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
           <div className="flex h-14 items-center sm:h-auto">
-            <Marque />
+            {/* Cible de 46 px de haut (F6) : la marge négative garde la mise en page. */}
+            <Marque className="-my-3 py-3" />
           </div>
           <nav aria-label="Navigation principale">
             <ul className="flex items-center gap-6 pb-1 sm:-mr-3 sm:gap-1 sm:pb-0">
