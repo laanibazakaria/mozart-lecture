@@ -4,7 +4,9 @@ Une entrée par jalon, écrite au fil du travail, pas après coup. Ce journal fa
 l'évaluation : il montre comment vous avez piloté l'agent.
 
 ## Équipe
-- Responsable produit, services et qualité : Zakaria Laaniba, depuis le 20 décembre 2026
+- Pilote : Zakaria Laaniba, depuis le début du projet (jalons F0 à F6).
+- Responsable produit, services et qualité : Zakaria Laaniba, seul depuis le départ
+  d'Abdessamad, le 19 décembre 2026
 - Agent de code utilisé, et sa version : Claude Code 2.1.353
 - Abdessamad a quitté l'équipe le 19 décembre 2026, après la fusion de F0.
 ## Modèle d'entrée
@@ -64,6 +66,15 @@ Sonner et les vérifications ont été validées.
 - Suppression de partialPrefetching incompatible
   avec la désactivation de cacheComponents.
 - Correction du débordement de navigation à 360 px.
+- Compilation de Tailwind CSS 4 par `@tailwindcss/turbopack` (4.3.3, en
+  `devDependencies`) et la règle `turbopack.rules` de `next.config.ts`, au lieu de
+  `@tailwindcss/postcss` et d'un `postcss.config.mjs`. C'est l'installation par défaut de
+  `create-next-app` 16.5, qui compile avec Turbopack : la documentation livrée
+  (`node_modules/next/dist/docs/app/getting-started/css.md`) installe ce chargeur et
+  l'ajoute à `turbopack.rules` pour `*.css`, et réserve PostCSS aux builds webpack ou
+  Rspack. L'option `as: "*.css"` vient du README du paquet. Aucune version de la pile
+  n'est changée (`tailwindcss` 4.3.3). Justification ajoutée le 22 décembre, lors du bilan
+  de l'interface.
 - Correction du style du lien d'évitement au clavier.
 - Après le commit, `npm test` échouait sous Windows (0 test réussi) : avec
   `core.autocrlf=true`, Git extrayait `globals.css` en CRLF, et le test cherchait un
@@ -148,7 +159,9 @@ Plan validé avant le code, puis découpé en lots avec un point de contrôle à
 - Premier constat de l'agent, erroné : F0 ne serait pas dans `main`. La fusion `988fce3`
   (PR #2) y était.
 - La branche `feat/f0-initialisation` a été supprimée sur GitHub après la fusion.
-- Une branche `revert-2-feat/f0-initialisation` existe ; elle n'a jamais été fusionnée.
+- Une branche `revert-2-feat/f0-initialisation` existait ; elle n'a jamais été fusionnée.
+  Elle a depuis été supprimée, sur GitHub comme en local (constaté le 22 décembre, lors du
+  bilan de l'interface).
 - La PR « Revert » correspondante a été fermée.
 
 ### Fins de ligne
@@ -375,7 +388,15 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
 ### PR
 
 - `feat/f2-fiche-lecteur` vers `main` : la fiche (lot 1), le lecteur (lot 2), les
-  corrections de la revue et ce journal.
+  corrections de la revue et ce journal. Fusionnée : PR #6, `129e280`.
+
+### Commits
+
+- `b0554ff` `web: ajouter la fiche du livre (lib/api, table des matières, états, vrais 404)`
+- `2cd8b6e` `docs: noter la pause de F2 dans le journal (lot 1 fait, lot 2 à venir)`
+- `fa1e7fa` `web: ajouter le lecteur de chapitre (paragraphes, mesure, états, vrais 404)`
+- `115b709` `web: corriger F2 après la revue indépendante (césure, texte hors contrat, 404
+  du texte)`
 
 
 ## Jalon F3 — L'authentification
@@ -558,7 +579,14 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
 ### PR
 
 - `feat/f3-authentification` vers `main` : la session et les pages (lot 1), l'en-tête, le
-  menu et la déconnexion (lot 2), les corrections de la revue et ce journal.
+  menu et la déconnexion (lot 2), les corrections de la revue et ce journal. Fusionnée :
+  PR #7, `8bbe4c7`.
+
+### Commits
+
+- `684baf9` `web: ajouter la connexion, l'inscription et la protection des pages (F3, lot 1)`
+- `046524b` `web: afficher l'utilisateur connecté, son menu et la déconnexion (F3, lot 2)`
+- `774314d` `web: appliquer la revue indépendante de F3 (journal, commentaire, exports locaux)`
 
 
 ## Jalon F4 — Les demandes et l'audio
@@ -798,6 +826,19 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
   197. Processus arrêtés (passerelle, relais, `next start`, Chrome sans tête), ports 3000,
   8081, 8082 et 9333 libres. Skills non touchés.
 
+### PR
+
+- `feat/f4-demandes-audio` vers `main` : les demandes et leur suivi (lot 1), le résumé, le
+  relais et le lecteur audio, l'échec (lot 2), les corrections de la revue et ce journal.
+  Fusionnée : PR #8, `56068c3`.
+
+### Commits
+
+- `daf663e` `web: ajouter les demandes de résumé et d'audio, et leur suivi (F4, lot 1)`
+- `fa716ff` `web: afficher le résumé, relayer et lire l'audio, montrer l'échec (F4, lot 2)`
+- `8e56b92` `web: appliquer la revue indépendante de F4 (Suspense, relais, contraste,
+  journal)`
+
 
 ## Jalon F5 — L'espace enseignant
 
@@ -808,7 +849,8 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
 - Reviewer : revue indépendante de tout F5 avant la PR (session Claude Code distincte)
 - Agent utilisé : Claude Code 2.1.353 (modèle Claude Opus 5.5)
 - Branche : feat/f5-espace-enseignant, créée depuis `main` à `56068c3` (fusion de F4, PR #8)
-- PR : de `feat/f5-espace-enseignant` vers `main`, ouverte après le commit de la revue
+- PR : de `feat/f5-espace-enseignant` vers `main`, ouverte après le commit de la revue ;
+  fusionnée (PR #9, `d1e6021`)
 - Prompt : `docs/META_PROMPT.md`, puis le prompt F5 de `docs/prompts-jalons.md`, avec nos
   précisions :
   - le professeur d'abord : son prompt, `AGENTS.md`, le skill et les contrats priment sur
@@ -1013,6 +1055,19 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
   Next.js (218 lignes) sans jeton, `Bearer`, mot de passe ni adresse d'essai. Processus
   arrêtés (passerelle 8081, relais 8082, `next start` 3005, Chrome sans tête).
 
+### PR
+
+- `feat/f5-espace-enseignant` vers `main` : la fiche et l'accès refusé (lot 1), l'import,
+  le suivi et le lien public (lot 2), les corrections de la revue et ce journal.
+  Fusionnée : PR #9, `d1e6021`.
+
+### Commits
+
+- `75f4512` `web: créer la fiche d'un livre et ouvrir l'espace enseignant (F5, lot 1)`
+- `5ee9d35` `web: importer le texte d'un livre et suivre sa publication (F5, lot 2)`
+- `66e9f1d` `web: appliquer la revue indépendante de F5 (horloge, nom accessible, avis,
+  journal)`
+
 
 ## Jalon F6 — La qualité de l'interface
 
@@ -1024,7 +1079,8 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
 - Reviewer : revue indépendante de tout F6 avant la PR (session Claude Code distincte)
 - Agent utilisé : Claude Code 2.1.353 (modèle Claude Opus 5.5)
 - Branche : feat/f6-qualite-interface, créée depuis `main` à `d1e6021` (fusion de F5, PR #9)
-- PR : de `feat/f6-qualite-interface` vers `main`, ouverte après le commit de la revue
+- PR : de `feat/f6-qualite-interface` vers `main`, ouverte après le commit de la revue ;
+  fusionnée (PR #10, `b8af801`)
 - Prompt : `docs/META_PROMPT.md`, puis le prompt F6 de `docs/prompts-jalons.md`, avec nos
   précisions :
   - le professeur d'abord : son prompt, `AGENTS.md`, le skill et les contrats priment sur
@@ -1227,4 +1283,76 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
 
 - `feat/f6-qualite-interface` vers `main` : les quatre états et les titres (lot 1),
   l'accessibilité, les largeurs et la passerelle arrêtée (lot 2), les corrections de la
-  revue, la charte et ce journal.
+  revue, la charte et ce journal. Fusionnée : PR #10, `b8af801`.
+
+### Commits
+
+- `8996354` `web: donner à chaque page ses quatre états et son titre (F6, lot 1)`
+- `0ec7180` `web: accessibilité, largeurs et passerelle arrêtée (F6, lot 2)`
+- `f149936` `web: appliquer la revue indépendante de F6 (lecteurs d'écran, erreurs, tests,
+  journal)`
+- `22dbba0` `web: finaliser la revue indépendante de F6 (référence, test des error.tsx,
+  charte, journal)`
+
+
+## Bilan de l'interface (F0 à F6)
+
+- Date : 22 décembre 2026
+- Pilote : Zakaria Laaniba
+- Agent utilisé : Claude Code 2.1.353 (modèle Claude Opus 5.5), en deux sessions : un
+  diagnostic en lecture seule, puis la mise à jour de ce journal
+- Branche : docs/journal-bilan-interface, créée depuis `main` à `b8af801` (fusion de F6,
+  PR #10)
+
+### Verdict
+
+L'interface est conforme aux consignes du professeur : chaque point des prompts F0 à F6
+est fait et vérifié, et le kit est intact. Le diagnostic n'a trouvé aucun point bloquant ;
+il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
+
+- Vérifications sur `main` à `b8af801` (`apps/web`) : `npm run lint` (code 0),
+  `npx tsc --noEmit` (code 0), `npm run build` (réussi), `npm test` (250 sur 250).
+- Build de production et passerelle simulée isolée (port 8081, sans `.env`) : « phare »,
+  aucun résultat, filtre « en », pagination de 12 (16 livres : 12 puis 4), fiche, vrais
+  404, pages protégées en 307, inscription, erreur 401 de connexion, lecture, déconnexion,
+  résumé jusqu'à « Terminée », un double clic sur l'audio qui ne crée qu'une demande (deux
+  POST pour deux demandes), audio lu en 206, import de `docs/exemple-livre.txt` (trois
+  chapitres, « Disponible », visible au catalogue), largeur de 360 px sans défilement
+  horizontal, passerelle arrêtée sans page blanche ni pile d'appels.
+- Sécurité : aucun appel à la passerelle ni aucun jeton dans le bundle du navigateur ou ses
+  requêtes ; aucun jeton dans le HTML ni dans le journal du serveur ; aucun secret suivi par
+  Git ; `x-request-id` propagé de web à la passerelle.
+- Inchangés depuis le premier commit du kit (`74e3005`) : contrats, `scripts/`,
+  `compose.yaml`, `infra/`, skills, `.mcp.json`, `.env.exemple`. Dans `apps/web`, seul
+  `"type": "module"` a changé dans `package.json` depuis F0 (voir F1) ; le lockfile n'a pas
+  changé.
+- `scripts/recette.mjs` (26 sur 26 sur la passerelle simulée) ne teste que l'API de la
+  passerelle, aucune page de l'interface ; il attend les vrais services (B1 à B8).
+
+### Écarts connus (justifiés dans les entrées des jalons)
+
+- `/medias/[id]` : Next.js 16.5 retire `content-length` de la réponse (F4, lot 2).
+- La page d'accès refusé de l'espace enseignant répond 200, pas 403 (F5).
+- Une 401 en page affiche « Connectez-vous » et un lien, sans redirection (F2, F4).
+- La redirection d'un utilisateur connecté sur `/connexion` et `/inscription` est diffusée
+  (F6, D2) ; la page 404 de `notFound()` est une coquille rendue par le client (F6).
+- Une page du catalogue hors bornes est redirigée par une balise meta refresh (F1).
+- Paquet `cn` à la place de `clsx` et `tailwind-merge` (F6, D4) ; `components/ui/card.tsx`
+  jamais employé (F6).
+- Tests manuels (NVDA, Safari, zoom à 200 %) : toujours non faits (F6).
+
+### Points à surveiller pour les services
+
+- B3 (catalogue) : le suivi d'un import ne reconnaît un remplacement que si `majLe` change
+  (F5, lot 2). Le catalogue doit mettre à jour `majLe` à chaque `contenu.importe`.
+- B6 (traitement) : `/demandes` se rafraîchit toutes les 2 s. Avec 1,5 s de traitement, le
+  diagnostic n'a pas vu « En cours ». Régler `DELAI_TRAITEMENT_MS` pour que chaque statut
+  dure assez longtemps, et vérifier EF-05 dans l'interface.
+- B7 (conteneurs) : ajouter `output: 'standalone'` à `next.config.ts` pour l'image de web ;
+  rejouer le relais audio (`Range`, 206, `content-length`) derrière la vraie passerelle.
+- Le prompt B2 cite un skill `passerelle-mozart` absent du kit : à demander au professeur
+  avant B2.
+
+### Commit
+
+- `docs: compléter le journal et dresser le bilan de l'interface (F0 à F6)`
