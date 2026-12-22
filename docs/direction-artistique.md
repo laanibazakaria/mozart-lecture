@@ -139,7 +139,7 @@ son titre et de son auteur (`lib/couverture.ts`, `components/couverture-livre.ts
   page, `h2` sinon).
 - Catalogue : « Aucun résultat »
   nomme les critères et offre des sorties ; l'erreur a un titre par nature (injoignable,
-  délai…). `app/error.tsx` est le filet de l'imprévu.
+  délai…). L'imprévu a ses `error.tsx` (section 16).
 - Carte : titre, auteur, puis « année · langue » et « n chapitres » sur deux lignes, jamais
   de séparateur en fin de ligne.
 
@@ -163,13 +163,18 @@ son titre et de son auteur (`lib/couverture.ts`, `components/couverture-livre.ts
 - [ ] Parcours complet au clavier ; focus visible partout ; un `label` par champ.
 - [ ] `npm test` : contrastes et couleurs imposées toujours vérifiés.
 - [ ] Textes passés par `typographier()` ; aucun orange portant seul une information.
+- [ ] Contrastes calculés dans le DOM du build, en clair et en sombre ; identifiants uniques ;
+  aucun défilement horizontal de 320 à 1 440 px ; cibles de 24 px au moins (F6, section 16).
 
 ## 11. Points ouverts
 
-- Toiles : l'amas de sarcelles (7 sur 12) est résolu ; deux voisins peuvent encore se ressembler.
+- Toiles : l'amas de sarcelles (7 sur 12) est résolu ; deux voisins peuvent encore se
+  ressembler. Gardé ouvert (F6) : c'est le hasard de l'empreinte du titre ; l'écarter
+  demanderait de connaître les voisins, donc une donnée que la couverture n'a pas.
 - Lecteur : la césure n'a pas pu être vue sur les captures, faites par un Chrome sans
-  profil, donc sans dictionnaires de césure ; à vérifier dans un navigateur ordinaire. Les
-  guillemets droits d'un texte anglais (`"`) ne sont pas encore redressés.
+  profil, donc sans dictionnaires de césure ; à vérifier dans un navigateur ordinaire (test
+  manuel de F6).
+- Fermé en F6 : les guillemets droits d'un texte anglais sont redressés (section 16).
 
 ## 12. La fiche et le lecteur (F2)
 
@@ -207,9 +212,9 @@ son titre et de son auteur (`lib/couverture.ts`, `components/couverture-livre.ts
   l'espace enseignant, section 15) → la page
   « Ce livre est introuvable », en vrai 404. Fiche injoignable → l'état tient lieu de page,
   avec la référence. Chapitres injoignables → la fiche reste, l'état remplace la table.
-  Aucun chapitre → une phrase sous le titre de la table. Chargement : la page attend le
-  livre (pour un vrai 404), puis la table et le bouton arrivent dans un `Suspense`, avec un
-  squelette de leur forme.
+  Aucun chapitre → une phrase sous le titre de la table. Chargement (F6) : le layout du
+  livre juge l'introuvable (vrai 404), puis le `loading.tsx` montre la fiche en squelette
+  (section 16) ; la table et le bouton arrivent ensuite dans un `Suspense`.
 
 ### Lecteur : une page de livre
 
@@ -258,9 +263,10 @@ son titre et de son auteur (`lib/couverture.ts`, `components/couverture-livre.ts
   « Revenir à la fiche » ; ni redirection, ni barre, ni navigation de fin. Livre inconnu, mal formé ou brouillon, numéro mal formé
   (`abc`, `0`, `01`) ou absent de la table → « Ce chapitre est introuvable », en vrai 404.
   Livre ou table injoignables → l'état tient lieu de page (h1), avec la référence. Texte
-  injoignable → l'ouverture reste, l'état remplace le texte. Chargement : la page attend le
-  livre et sa table, puis le texte arrive dans un `Suspense`, avec un squelette de deux
-  paragraphes.
+  injoignable → l'ouverture reste, l'état remplace le texte. Chargement (F6) : les layouts
+  du livre et du chapitre jugent l'introuvable, puis le `loading.tsx` montre la page en
+  squelette, la place des boutons de demande comprise ; le texte arrive dans un `Suspense`,
+  avec un squelette de deux paragraphes et la place des boutons.
 - **Titre du document** : « titre du chapitre — titre du livre · MOZART Lecture ».
 
 ## 13. Connexion, inscription et formulaires (F3)
@@ -530,7 +536,8 @@ Un atelier d'édition, pas une console d'administration : la grammaire des pages
   après l’import de son texte. » ; disponible, « Ce livre est disponible dans le
   catalogue. ». Après la création (`?cree=1`), « **Fiche créée.** » en tête, en encre,
   graisse 600, et le focus sur le titre du livre, une seule fois.
-- Livre inconnu ou identifiant mal formé : « Ce livre est introuvable », en vrai 404.
+- Livre inconnu ou identifiant mal formé : « Ce livre est introuvable », en vrai 404. Depuis
+  F6, l'accès puis l'existence sont jugés dans le layout du segment, avant le `loading.tsx`.
 
 ### Statut d'un livre : le tampon
 
@@ -617,3 +624,124 @@ Un atelier d'édition, pas une console d'administration : la grammaire des pages
 - Livre disponible : « Voir la fiche publique », lien souligné sous la phrase de statut,
   vers `/livres/{id}`. Juste après une publication, le bouton de l'avis le remplace : le
   lien du colophon s'efface (`:has()`), jamais deux fois sur le même écran.
+
+## 16. La qualité de l'interface (F6)
+
+### Les quatre états de chaque page
+
+| Page | Chargement | Vide | Erreur | Introuvable |
+|---|---|---|---|---|
+| `/` | `(catalogue)/loading.tsx` | « Aucun livre » ou « Aucun résultat » | état par nature, puis `error.tsx` | — |
+| `/livres/[id]` | `(fiche)/loading.tsx` | « Aucun chapitre » | état, puis `livres/[id]/error.tsx` | `livres/not-found.tsx` |
+| `/livres/[id]/lire/[n]` | `lire/[numero]/loading.tsx` | — | état, puis `livres/[id]/error.tsx` | `lire/not-found.tsx` |
+| `/demandes` | `loading.tsx` (F4) | « Aucune demande » | état, puis `demandes/error.tsx` | — |
+| `/connexion`, `/inscription` | `loading.tsx` | — | bloc d'erreur, puis `error.tsx` | — |
+| `/enseignant/livres` | `(ajout)/loading.tsx` | — | état, puis `enseignant/error.tsx` | — |
+| `/enseignant/livres/[id]` | `[id]/loading.tsx` | « pas encore de texte » | état, puis `enseignant/error.tsx` | `enseignant/livres/not-found.tsx` |
+
+- **Introuvable avant le chargement** : un `loading.tsx` ouvre le streaming, et Next.js
+  répond alors 200 même à un `notFound()`. Les vérifications d'existence vivent donc dans
+  un `layout.tsx` du segment (livre ; numéro du chapitre ; accès puis livre dans l'espace
+  enseignant), et chaque `loading.tsx` est rangé dans un groupe de routes
+  (`(catalogue)`, `(fiche)`, `(ajout)`) pour ne jamais envelopper un tel layout. Les pages
+  gardent leurs propres gardes : Next.js les rend en parallèle de leurs layouts. Un test
+  (`tests/structure.test.mjs`) refuse un `loading.tsx` au-dessus d'un layout qui appelle
+  `notFound()`.
+- **Pages introuvables** au segment parent : celle du livre sert la fiche et le lecteur
+  pour un livre ; celle du chapitre, les numéros. Titres du document : « Livre
+  introuvable », « Chapitre introuvable », « Page introuvable ».
+
+### Squelettes : la forme exacte, mesurée
+
+- Ce qui est connu d'avance reste du texte (titres de page, libellés, aides, rappel du
+  format, repères) ; seule la donnée devient une barre (`components/squelette.tsx` :
+  `Barre`, `VOILE`, `ZoneChargement`, `ChampSquelette`, `BoutonSquelette`,
+  `ColophonSquelette`, `TitreSquelette`, `TexteVoile`).
+- La largeur d'un bouton vient de son libellé, invisible ; une phrase connue mais tenue
+  par la donnée passe en `TexteVoile` (texte transparent sur le voile, mêmes retours à la
+  ligne) ; un titre de livre a deux lignes sous 1 024 px, une au-dessus.
+- Mesure (build de production, relais de 2,5 s, navigation dans l'application) : 0 px
+  d'écart sur ce qui précède la donnée à 360 et 1 440 px, et un décalage cumulé nul, sauf
+  le lecteur (0,005 à 1 440 px, la longueur du texte) et `/demandes` (0,021 à 360 px, la
+  longueur de la liste). Restent hors de portée, et c'est voulu : la longueur d'un texte,
+  d'une liste ou d'un résumé facultatif.
+- `ZoneChargement` : `role="status"` et une annonce « Chargement de … » pour les lecteurs
+  d'écran ; le squelette lui-même est `aria-hidden`.
+
+### Erreurs imprévues
+
+- `components/erreur-imprevue.tsx`, partagé par `app/error.tsx`, `livres/[id]/error.tsx`,
+  `demandes/error.tsx` et `enseignant/error.tsx` : l'état de la section 7 en `h1`, un titre
+  par contexte (« Cette page du livre n’a pas pu s’afficher »…), « Réessayer », une sortie,
+  et la référence (le `digest` de Next.js), jamais le message ni la pile ; sans digest, la
+  phrase ne demande pas de signaler l'erreur, et la consigne n'est jamais dite deux fois.
+  Le focus va au titre.
+- Titre du document d'une erreur : un `error.tsx` ne peut exporter de metadata, d'où un
+  `<title>` de React 19 ; mais celui des metadata de Next.js reste dans `<head>`, dans un
+  ordre qui varie, et arrive parfois après le montage (segment en streaming, `/demandes`).
+  Un `MutationObserver` sur `<head>` réimpose le titre tant que l'état est affiché, et se
+  débranche au démontage, quand Next.js reprend la main. Un contournement assumé, à revoir
+  si Next.js ouvre les metadata aux `error.tsx`.
+- `app/global-error.tsx` : la panne du layout racine ; son propre `<html>`, la marque seule
+  en tête, « Le site n’a pas pu s’afficher ».
+
+### Titres du document
+
+- Une page, un titre : « Catalogue », « « phare » · Catalogue » pendant une recherche, puis
+  ceux des sections 12 à 15, et ceux des pages introuvables et des erreurs ci-dessus.
+
+### Écarts et constats
+
+- La redirection d'un utilisateur déjà connecté sur `/connexion` et `/inscription` est
+  diffusée sous le `loading.tsx` (réponse 200, puis navigation). `proxy.ts` ne voit que la
+  présence du cookie, pas sa validité : un 307 sur cette seule présence renverrait hors de
+  `/connexion` un utilisateur dont le cookie a expiré, qui ne pourrait plus se reconnecter.
+  Seule la page, après `/auth/moi`, sait que la session est valide.
+- Limite de Next.js 16 (préexistante, déjà sur `main`) : la réponse 404 d'un `notFound()`
+  lancé avant le streaming est une coquille vide (`<html id="__next_error__">`), que le
+  client remplit avec la page introuvable ; sans JavaScript, la page est blanche, et le
+  titre du document est d'abord « MOZART Lecture ». La documentation livrée n'offre aucune
+  option pour la rendre côté serveur ; le code de Next.js le confirme
+  (`server/app-render/app-render.js`, `getErrorRSCPayload`). Seule une page sans route
+  (`/nulle-part`) est rendue côté serveur. Contournement possible, non retenu : une
+  réécriture dans `proxy.ts`, qui demanderait un appel de plus à la passerelle par page.
+
+### Accessibilité (lot 2)
+
+- Mesuré dans le DOM du build de production, 16 pages en clair et en sombre : contraste de
+  chaque texte visible contre son fond composé (couleurs OKLCH converties en sRGB) ; plus
+  faible 5,28:1 (clair) et 8,06:1 (sombre), aucun sous 4,5:1. Identifiants uniques, un
+  `label` par champ, un nom pour chaque lien et bouton, un seul `h1`, pas de saut de niveau.
+- Clavier : chaque page s'ouvre sur « Aller au contenu » ; le focus est visible à chaque
+  arrêt (le champ de fichier le montre sur son bouton). Menu : Entrée l'ouvre, les flèches
+  le parcourent, Échap le ferme et rend le focus ; « Mes demandes » porte
+  `aria-current="page"`.
+- Titre du document : il suit l'état affiché. « Espace réservé aux enseignants » pour un
+  étudiant, « Connexion requise », « Espace enseignant indisponible » ; « Fiche
+  indisponible » et « Chapitre indisponible » en panne.
+- L'accès à l'ajout d'un livre est jugé dans un layout, au-dessus du `loading.tsx` : un
+  étudiant ne voit jamais le squelette du formulaire.
+
+### Largeurs (lot 2)
+
+- De 320 à 1 440 px (320, 360, 768, 1 024, 1 440) : aucun défilement horizontal, aucun
+  élément hors de la fenêtre, texte de 12 px au moins (les capitales), cibles de 24 px au
+  moins. La marque de l'en-tête a une cible de 46 px de haut (marge négative, la mise en
+  page ne bouge pas).
+
+### Typographie et en-tête (lot 2)
+
+- Guillemets anglais : `guillemetsAnglais()` tourne `"` en “ ou ” selon sa place, à
+  l'affichage seulement ; un guillemet ambigu reste droit.
+- La décision de l'en-tête (lien courant, section du menu, entrées selon le rôle) vit dans
+  `lib/navigation.ts`, pure et testée.
+- Tampon de statut dans un colophon : calé sur le haut de sa ligne (24 px), il est centré
+  sur les valeurs voisines (il descendait de 0,7 px).
+
+### Passerelle arrêtée (lot 2)
+
+- Aucune page blanche, aucune pile : chaque page montre son état (catalogue et `/demandes`
+  sous leur titre, la fiche, le lecteur et l'espace enseignant en `h1`), avec la référence
+  et « Réessayer » ; l'en-tête passe en visiteur (la session n'est plus confirmée). Un envoi
+  de connexion ou d'inscription donne « Le service est injoignable », le focus sur ce
+  titre, le mot de passe vidé. `/medias/{id}` répond 502 en Problem Details.

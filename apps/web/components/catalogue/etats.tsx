@@ -88,7 +88,7 @@ export function EtatErreur({ erreur }: { erreur: ErreurApi }) {
           </Link>
         )}
       </div>
-      <Reference requestId={erreur.requestId} />
+      <Reference reference={erreur.requestId} />
     </Etat>
   );
 }

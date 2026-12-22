@@ -5,6 +5,8 @@
 export const ESPACE_FINE = "\u202F"; // espace fine insécable
 export const ESPACE_INSECABLE = "\u00A0";
 export const APOSTROPHE = "\u2019"; // ’
+export const GUILLEMET_OUVRANT_ANGLAIS = "\u201C"; // “
+export const GUILLEMET_FERMANT_ANGLAIS = "\u201D"; // ”
 
 const ESPACES = "[ \\u00A0\\u202F]";
 
@@ -34,8 +36,21 @@ export function typographier(texte: string): string {
   );
 }
 
-// Compose un texte selon sa langue : à la française pour « fr », apostrophes seulement
-// pour les autres langues (l'anglais n'a pas d'espace avant « ? »).
+// Guillemets droits d'un texte anglais (F6) : “ en début de texte ou après un blanc, un
+// tiret ou une ouverture, devant un signe ; ” après un signe, devant la fin, un blanc, une
+// ponctuation ou une fermeture. Un guillemet ambigu (entre deux blancs, au milieu d'un
+// mot : 5'11") reste droit plutôt que d'être tourné à contresens.
+export function guillemetsAnglais(texte: string): string {
+  return texte
+    .replace(/(^|[\s([{\u2014\u2013-])"(?=[^\s"])/gu, `$1${GUILLEMET_OUVRANT_ANGLAIS}`)
+    .replace(/(?<=[^\s"])"(?=$|[\s.,;:!?)\]}\u2014\u2013-])/gu, GUILLEMET_FERMANT_ANGLAIS);
+}
+
+// Compose un texte selon sa langue : à la française pour « fr » ; pour l'anglais,
+// apostrophes et guillemets “ ” ; apostrophes seulement pour les autres langues
+// (l'anglais n'a pas d'espace avant « ? »).
 export function composerSelonLangue(texte: string, langue: string): string {
-  return langue === "fr" ? typographier(texte) : apostrophes(texte);
+  if (langue === "fr") return typographier(texte);
+  if (langue === "en") return guillemetsAnglais(apostrophes(texte));
+  return apostrophes(texte);
 }

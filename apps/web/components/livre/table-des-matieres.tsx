@@ -5,6 +5,7 @@ import type { Chapitre } from "@/lib/api/types";
 import type { Resultat } from "@/lib/livre-charge";
 import { dureeCourte } from "@/lib/livre";
 import { composerSelonLangue } from "@/lib/typographie";
+import { VOILE } from "@/components/squelette";
 
 // Table des matières de la fiche (section 12 de la charte) : une ligne par chapitre, entre
 // deux filets, sans points de conduite. Toute la ligne est le lien vers la lecture.
@@ -71,8 +72,6 @@ export async function TableDesMatieres({ livreId, langue, chapitres }: TableProp
     </section>
   );
 }
-
-const VOILE = "bg-foreground/[0.07] dark:bg-foreground/[0.09]";
 
 /** Chargement : la forme de la table (titre, lignes entre filets). */
 export function SqueletteTable() {

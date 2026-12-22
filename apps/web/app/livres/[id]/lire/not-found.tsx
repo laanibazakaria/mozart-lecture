@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { classeLienSortie, Etat } from "@/components/etat";
 
-// Chapitre introuvable, en vrai 404 : numéro mal formé (« abc », « 0 », « 01 ») ou absent
-// de la table, livre inconnu ou pas encore disponible.
+// Chapitre introuvable, en vrai 404 (F6) : numéro mal formé (« abc », « 0 », « 01 ») ou
+// absent de la table. Attrape le notFound() du layout du chapitre (lire/[numero]) ; un livre
+// inconnu, mal formé ou brouillon est jugé plus haut, par app/livres/not-found.tsx.
 export default function ChapitreIntrouvable() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pt-10 sm:px-6 sm:pt-16 lg:px-8">

@@ -6,7 +6,8 @@ import type { ReactNode } from "react";
 // haute que le catalogue et la page 404 (2,5 rem en mobile) : le signet ne touche pas le titre.
 type PageSessionProps = {
   titre: string;
-  phrase: string;
+  /** Une phrase ; un texte voilé dans le squelette du loading.tsx. */
+  phrase: ReactNode;
   sortie: ReactNode;
   children: ReactNode;
 };

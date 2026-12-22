@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { ErreurApi, GenreErreur } from "@/lib/api/erreur-api";
 import { adresseConnexion } from "@/lib/session/suivant";
 import { cn } from "@/lib/utils";
+import { VOILE } from "@/components/squelette";
 
 // États de /demandes (sections 7 et 14 de la charte). La page a déjà son titre « Mes
 // demandes » : chaque état est un h2.
@@ -62,12 +63,10 @@ export function ErreurDemandes({ erreur }: { erreur: ErreurApi }) {
           Revenir au catalogue
         </Link>
       </div>
-      <Reference requestId={erreur.requestId} />
+      <Reference reference={erreur.requestId} />
     </Etat>
   );
 }
-
-const VOILE = "bg-foreground/[0.07] dark:bg-foreground/[0.09]";
 
 /** Chargement : trois entrées du registre, à leur forme. */
 export function SqueletteRegistre() {

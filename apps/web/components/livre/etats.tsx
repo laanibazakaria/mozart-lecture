@@ -26,7 +26,7 @@ export function ErreurFiche({ erreur }: { erreur: ErreurApi }) {
           Revenir au catalogue
         </Link>
       </div>
-      <Reference requestId={erreur.requestId} />
+      <Reference reference={erreur.requestId} />
     </Etat>
   );
 }
@@ -47,7 +47,7 @@ export function ErreurTable({ erreur }: { erreur: ErreurApi }) {
           <BoutonReessayer cible={["table-des-matieres", "titre-etat"]} />
         </div>
       )}
-      <Reference requestId={erreur.requestId} />
+      <Reference reference={erreur.requestId} />
     </Etat>
   );
 }

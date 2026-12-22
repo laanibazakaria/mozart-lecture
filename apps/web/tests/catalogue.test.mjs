@@ -5,7 +5,10 @@ import {
   LONGUEUR_MAX_RECHERCHE,
   chaineCanonique,
   lireCriteres,
+  parametresDe,
   redirectionCanonique,
+  redirectionCatalogue,
+  titreCatalogue,
   urlCatalogue,
 } from "../lib/catalogue/parametres.ts";
 import {
@@ -85,6 +88,34 @@ describe("paramètres du catalogue", () => {
     for (const [recus, attendue] of cas) {
       assert.equal(redirectionCanonique(recus), attendue, JSON.stringify(recus));
     }
+  });
+});
+
+describe("redirection canonique dans proxy.ts (F6)", () => {
+  it("lit les paramètres d'une adresse comme les searchParams d'une page", () => {
+    assert.deepEqual(parametresDe(new URLSearchParams("q=phare&q=mer&langue=fr")), {
+      q: ["phare", "mer"],
+      langue: "fr",
+    });
+    assert.deepEqual(parametresDe(new URLSearchParams("")), {});
+  });
+
+  it("redirige « / » non canonique, et lui seul", () => {
+    assert.equal(redirectionCatalogue("/", new URLSearchParams("q=PHARE&page=1")), "/?q=PHARE");
+    assert.equal(redirectionCatalogue("/", new URLSearchParams("langue=FR")), "/?langue=fr");
+    assert.equal(redirectionCatalogue("/", new URLSearchParams("q=phare&q=mer")), "/?q=phare");
+    assert.equal(redirectionCatalogue("/", new URLSearchParams("q=phare")), null);
+    assert.equal(redirectionCatalogue("/", new URLSearchParams("")), null);
+    assert.equal(redirectionCatalogue("/demandes", new URLSearchParams("x=1")), null);
+    assert.equal(redirectionCatalogue("/livres/abc", new URLSearchParams("page=1")), null);
+  });
+});
+
+describe("titre du document du catalogue (F6)", () => {
+  it("nomme la page, et la recherche s'il y en a une", () => {
+    assert.equal(titreCatalogue(lireCriteres({})), "Catalogue");
+    assert.equal(titreCatalogue(lireCriteres({ langue: "en", page: "2" })), "Catalogue");
+    assert.equal(titreCatalogue(lireCriteres({ q: "  le phare " })), "«\u00a0le phare\u00a0» · Catalogue");
   });
 });
 

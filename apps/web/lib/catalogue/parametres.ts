@@ -2,6 +2,7 @@
 // Une URL qui n'est pas canonique est redirigée vers sa forme canonique, pour qu'une même
 // recherche n'ait qu'une adresse. Module pur, testé par node --test.
 import { estCodeLangue } from "../langues.ts";
+import { typographier } from "../typographie.ts";
 
 /** Longueur maximale de la recherche, en caractères. */
 export const LONGUEUR_MAX_RECHERCHE = 100;
@@ -85,4 +86,32 @@ function chaineRecue(parametres: ParametresRecus): string {
 export function redirectionCanonique(parametres: ParametresRecus): string | null {
   const criteres = lireCriteres(parametres);
   return chaineRecue(parametres) === chaineCanonique(criteres) ? null : urlCatalogue(criteres);
+}
+
+/** Paramètres d'une adresse, sous la forme des searchParams d'une page (doublons en tableau). */
+export function parametresDe(recherche: URLSearchParams): ParametresRecus {
+  const parametres: Record<string, string | string[]> = {};
+  for (const [nom, valeur] of recherche) {
+    const deja = parametres[nom];
+    parametres[nom] = deja === undefined ? valeur : [...(Array.isArray(deja) ? deja : [deja]), valeur];
+  }
+  return parametres;
+}
+
+/**
+ * Décision de proxy.ts pour le catalogue (F6) : l'adresse canonique si « / » est demandée
+ * sous une autre forme, sinon null. Jugée avant la page, elle garde un vrai 307 : dans la
+ * page, sous le loading.tsx, la redirection partirait après le début du flux.
+ */
+export function redirectionCatalogue(chemin: string, recherche: URLSearchParams): string | null {
+  return chemin === "/" ? redirectionCanonique(parametresDe(recherche)) : null;
+}
+
+/**
+ * Titre du document du catalogue (F6) : « Catalogue », ou « « phare » · Catalogue » pendant
+ * une recherche, pour que l'historique et les onglets distinguent deux recherches. Le gabarit
+ * du layout ajoute « · MOZART Lecture ».
+ */
+export function titreCatalogue(criteres: CriteresCatalogue): string {
+  return criteres.q === null ? "Catalogue" : typographier(`« ${criteres.q} » · Catalogue`);
 }

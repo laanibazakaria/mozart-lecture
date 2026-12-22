@@ -21,3 +21,17 @@ export async function etatAccesEnseignant(adresse: string): Promise<ReactNode | 
   if (session.utilisateur.role !== "enseignant") return <AccesRefuse />;
   return null;
 }
+
+/**
+ * Le titre du document de l'état qui remplace la page (F6), ou null pour un enseignant :
+ * le titre suit l'état affiché. Même session mémorisée que etatAccesEnseignant.
+ */
+export async function titreRefusEnseignant(): Promise<string | null> {
+  const session = await lireSession();
+  if (!session.connecte) {
+    if (session.erreur === null || session.erreur.genre === "non-connecte") return "Connexion requise";
+    return "Espace enseignant indisponible";
+  }
+  if (session.utilisateur.role !== "enseignant") return "Espace réservé aux enseignants";
+  return null;
+}

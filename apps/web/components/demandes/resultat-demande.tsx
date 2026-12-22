@@ -52,7 +52,7 @@ function ResultatIndisponible({ erreur }: { erreur: ErreurApi }) {
           ? "Le résultat de cette demande est introuvable."
           : "Le résultat est indisponible pour le moment. La page le relira au prochain affichage."}
       </p>
-      {erreur.reessayable && <Reference requestId={erreur.requestId} />}
+      {erreur.reessayable && <Reference reference={erreur.requestId} />}
     </div>
   );
 }

@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { Utilisateur } from "@/lib/api/types";
+import { dansChemin, entreesMenu, sectionMenu } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 // Menu de l'utilisateur connecté (charte, section 13) : le DropdownMenu Radix de
@@ -44,9 +45,6 @@ function useEcranLarge(): boolean {
   );
 }
 
-const dansChemin = (chemin: string, prefixe: string) =>
-  chemin === prefixe || chemin.startsWith(`${prefixe}/`);
-
 /** Élément du menu : 44 px, 15 px, encre ; survol et focus sur l'accent. */
 const classeElement =
   "relative h-11 rounded-sm px-3 text-[0.9375rem] text-foreground focus:bg-accent focus:text-foreground";
@@ -72,8 +70,8 @@ export function MenuUtilisateur({ utilisateur }: { utilisateur: Utilisateur }) {
   const large = useEcranLarge();
   const enseignant = utilisateur.role === "enseignant";
   // « Mes demandes » et l'espace enseignant sont la section du menu : le déclencheur y porte
-  // le repère de la section courante, comme « Catalogue » sur une fiche.
-  const section = dansChemin(chemin, "/demandes") || (enseignant && dansChemin(chemin, "/enseignant"));
+  // le repère de la section courante, comme « Catalogue » sur une fiche (lib/navigation.ts).
+  const section = sectionMenu(chemin, utilisateur.role);
 
   return (
     <DropdownMenu>
@@ -110,14 +108,11 @@ export function MenuUtilisateur({ utilisateur }: { utilisateur: Utilisateur }) {
           {enseignant && <span className="capitales mt-1.5 block text-muted-foreground">Enseignant</span>}
         </DropdownMenuLabel>
         <DropdownMenuSeparator className="mx-0 my-1" />
-        <LienMenu href="/demandes" section="/demandes" chemin={chemin}>
-          Mes demandes
-        </LienMenu>
-        {enseignant && (
-          <LienMenu href="/enseignant/livres" section="/enseignant" chemin={chemin}>
-            Espace enseignant
+        {entreesMenu(utilisateur.role).map((entree) => (
+          <LienMenu key={entree.href} href={entree.href} section={entree.section} chemin={chemin}>
+            {entree.libelle}
           </LienMenu>
-        )}
+        ))}
         <DropdownMenuSeparator className="mx-0 my-1" />
         <DropdownMenuItem asChild className={classeElement}>
           <button type="submit" form={ID_FORMULAIRE_DECONNEXION} className="w-full text-left">
