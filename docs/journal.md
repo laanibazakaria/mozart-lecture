@@ -802,11 +802,13 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
 ## Jalon F5 — L'espace enseignant
 
 - Date : 21 décembre 2026, début à 23 h 39
-- Durée : en cours
+- Durée : environ 1 h 15, sur 2 jours, de 23 h 39 le 21 décembre à 0 h 55 le 22, sans pause
+  (estimation ; lots 1 et 2, revue indépendante et ses corrections)
 - Pilote : Zakaria Laaniba
 - Reviewer : revue indépendante de tout F5 avant la PR (session Claude Code distincte)
 - Agent utilisé : Claude Code 2.1.353 (modèle Claude Opus 5.5)
 - Branche : feat/f5-espace-enseignant, créée depuis `main` à `56068c3` (fusion de F4, PR #8)
+- PR : de `feat/f5-espace-enseignant` vers `main`, ouverte après le commit de la revue
 - Prompt : `docs/META_PROMPT.md`, puis le prompt F5 de `docs/prompts-jalons.md`, avec nos
   précisions :
   - le professeur d'abord : son prompt, `AGENTS.md`, le skill et les contrats priment sur
@@ -979,6 +981,34 @@ Reprise le 21 décembre à 11 h 29 : lot 2 (le lecteur).
   et donne la page d'erreur de Next.js au lieu de notre message (aucun PUT ne part ; avec
   JavaScript, le navigateur l'arrête avant) ; le suivi suppose que le catalogue publie en
   moins de 60 s ; le nombre de mots annoncé est celui de la passerelle (127 pour
-  l'exemple).
+  l'exemple) ; **un remplacement n'est reconnu que si `majLe` change** : le contrat ne
+  garantit pas que la fiche change à chaque import (un texte identique pourrait la
+  laisser telle quelle, et le suivi finirait sur « La publication tarde. ») ; à revoir
+  au jalon du catalogue.
 - Processus arrêtés à la fin du lot : passerelle simulée (8081), relais d'essai (8082),
   `next start` (3005), Chrome sans tête (profil d'essai supprimé).
+
+### Revue indépendante finale (22 décembre)
+
+- Aucun bloquant ; corrigé :
+  - `components/enseignant/formulaire-import.tsx` : l'import est daté **dans le
+    navigateur**, quand `etat.envoi` change, et le délai de 60 s s'y mesure ; la Server
+    Action ne date plus la réponse (`instant` retiré d'`ImportRecu`) ;
+    `etatPublication` reçoit le temps écoulé mesuré par le navigateur. Les horloges du
+    serveur et du navigateur ne se mélangent plus. Deux tests : une date de serveur en
+    avance ou en retard d'une heure ne change rien ; `actions-import.ts` n'appelle ni
+    `Date.now()` ni `new Date()` ;
+  - nom accessible du champ de fichier : « Fichier texte Choisir un fichier » (libellé et
+    texte du bouton visible, WCAG 2.5.3), par `aria-labelledby` ;
+  - avis « Texte reçu… » pendant la publication : « Si vous la rechargez, le livre restera
+    affiché en brouillon jusqu'à sa publication. » (pour un remplacement : « l'ancien
+    texte restera affiché jusqu'à la publication du nouveau. »).
+- L'orange « En cours » pendant la publication est cohérent avec le skill, qui réserve
+  `--mise-en-avant` aux badges et aux statuts : il marque un traitement en cours, comme
+  dans `/demandes`. Le statut du livre (Brouillon, Disponible) reste sans orange.
+- Vérifications : lint (code 0), `tsc --noEmit` (sans erreur), build ; `npm test` 234 sur
+  234. Recette du lot 2 rejouée sur ce build : 55 vérifications sur 55, dont le nom
+  accessible lu dans l'arbre d'accessibilité de Chrome, la phrase du rechargement, et
+  « La publication tarde. » après 60 s mesurées par le navigateur ; journal du serveur
+  Next.js (218 lignes) sans jeton, `Bearer`, mot de passe ni adresse d'essai. Processus
+  arrêtés (passerelle 8081, relais 8082, `next start` 3005, Chrome sans tête).

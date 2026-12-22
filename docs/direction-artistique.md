@@ -554,8 +554,9 @@ Un atelier d'édition, pas une console d'administration : la grammaire des pages
   importer une nouvelle version du texte. »), le formulaire, et le **rappel du format**
   tout près : à droite dès 1 024 px (19 rem, 3 rem de gouttière), dessous en mobile.
 - **Champ de fichier** : un vrai `<input type="file" accept=".txt,text/plain">`, masqué à
-  la vue (`sr-only`) mais pas au clavier ni aux lecteurs d'écran ; son libellé « Fichier
-  texte ». La **zone de dépôt** (`.zone-depot`) est son `<label>` : feuille, **filet plein
+  la vue (`sr-only`) mais pas au clavier ni aux lecteurs d'écran ; son nom accessible,
+  « Fichier texte Choisir un fichier », reprend le libellé et le texte du bouton visible
+  (WCAG 2.5.3). La **zone de dépôt** (`.zone-depot`) est son `<label>` : feuille, **filet plein
   `--input`** (jamais de pointillés), rayon de panneau ; un faux bouton secondaire
   « Choisir un fichier » (« Choisir un autre fichier » une fois choisi) et « ou déposez-le
   ici », encre douce, effacé sur un écran tactile (`pointer: coarse`). Pendant un
@@ -599,7 +600,9 @@ Un atelier d'édition, pas une console d'administration : la grammaire des pages
   rayon de panneau), puis :
   - en cours : le tampon orange « En cours » (le seul orange de la page, celui des
     demandes : la publication est bien « ce qui est en cours »), « Publication dans le
-    catalogue… » et « Cette page se met à jour seule. » ;
+    catalogue… » et « Cette page se met à jour seule. Si vous la rechargez, le livre
+    restera affiché en brouillon jusqu’à sa publication. » (remplacement : « l’ancien
+    texte restera affiché jusqu’à la publication du nouveau. ») ;
   - publié : « Le livre est disponible dans le catalogue. » et le bouton plein pétrole
     « Voir la fiche publique » ;
   - au bout de 60 s : « La publication tarde. Rechargez la page dans un instant. »

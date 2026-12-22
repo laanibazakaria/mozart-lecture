@@ -3,6 +3,7 @@
 // Server Action de l'import du texte d'un livre (F5). Le fichier est vérifié de nouveau ici
 // (type et taille), avant tout appel : la vérification du navigateur peut être contournée.
 // Il part en multipart/form-data, dans le champ « fichier » (PUT /api/v1/livres/{id}/contenu).
+// La réponse n'est pas datée ici : le navigateur mesure lui-même le temps du suivi.
 import { importerContenu } from "@/lib/api/client";
 import { estErreurApi } from "@/lib/api/erreur-api";
 import { erreurDImport, lireImport, type EtatImport } from "@/lib/enseignant/formulaire-import";
@@ -23,7 +24,6 @@ export async function importerTexte(etat: EtatImport, donnees: FormData): Promis
         nbMots: recu.nbMots,
         statutAvant: lu.statutAvant,
         majLeAvant: lu.majLeAvant,
-        instant: Date.now(),
       },
     };
   } catch (erreur) {

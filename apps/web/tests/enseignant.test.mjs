@@ -1,6 +1,7 @@
 // Tests de l'espace enseignant (F5) : formulaire de la fiche, erreurs, statut et dates.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   adresseLivreEnseignant,
   ERREUR_ACCES_ENSEIGNANT,
@@ -251,7 +252,7 @@ describe("lecture et erreurs de l'import", () => {
 
 describe("suivi de la publication", () => {
   const importe = (statutAvant, majLeAvant = "2026-12-21T10:00:00Z") => ({
-    nbChapitres: 3, nbMots: 109, statutAvant, majLeAvant, instant: 1_000_000,
+    nbChapitres: 3, nbMots: 109, statutAvant, majLeAvant,
   });
 
   it("rien à suivre sans import", () => {
@@ -260,19 +261,35 @@ describe("suivi de la publication", () => {
 
   it("un premier import est publié quand le livre devient disponible", () => {
     const i = importe("brouillon");
-    assert.equal(etatPublication(i, { statut: "brouillon", majLe: i.majLeAvant }, 1_002_000), "en-cours");
-    assert.equal(etatPublication(i, { statut: "disponible", majLe: i.majLeAvant }, 1_002_000), "publiee");
+    assert.equal(etatPublication(i, { statut: "brouillon", majLe: i.majLeAvant }, 2_000), "en-cours");
+    assert.equal(etatPublication(i, { statut: "disponible", majLe: i.majLeAvant }, 2_000), "publiee");
   });
 
   it("un remplacement est publié quand la fiche change (majLe)", () => {
     const i = importe("disponible");
-    assert.equal(etatPublication(i, { statut: "disponible", majLe: i.majLeAvant }, 1_002_000), "en-cours");
-    assert.equal(etatPublication(i, { statut: "disponible", majLe: "2026-12-21T10:00:07Z" }, 1_002_000), "publiee");
+    assert.equal(etatPublication(i, { statut: "disponible", majLe: i.majLeAvant }, 2_000), "en-cours");
+    assert.equal(etatPublication(i, { statut: "disponible", majLe: "2026-12-21T10:00:07Z" }, 2_000), "publiee");
   });
 
   it("au-delà du délai, la publication « tarde » et le suivi s'arrête", () => {
     const i = importe("brouillon");
-    assert.equal(etatPublication(i, { statut: "brouillon", majLe: i.majLeAvant }, 1_000_000 + DELAI_PUBLICATION_MS), "en-cours");
-    assert.equal(etatPublication(i, { statut: "brouillon", majLe: i.majLeAvant }, 1_000_001 + DELAI_PUBLICATION_MS), "tarde");
+    assert.equal(etatPublication(i, { statut: "brouillon", majLe: i.majLeAvant }, DELAI_PUBLICATION_MS), "en-cours");
+    assert.equal(etatPublication(i, { statut: "brouillon", majLe: i.majLeAvant }, DELAI_PUBLICATION_MS + 1), "tarde");
+  });
+
+  it("ne mesure le délai qu'avec l'horloge du navigateur, jamais une date du serveur", () => {
+    // Une horloge de serveur en avance ou en retard d'une heure ne change rien : la réponse
+    // n'est pas datée, seul compte le temps écoulé mesuré par le navigateur.
+    const avance = { ...importe("brouillon"), instant: Date.now() + 3_600_000 };
+    const retard = { ...importe("brouillon"), instant: Date.now() - 3_600_000 };
+    const livre = { statut: "brouillon", majLe: avance.majLeAvant };
+    assert.equal(etatPublication(avance, livre, 1_000), "en-cours");
+    assert.equal(etatPublication(retard, livre, 1_000), "en-cours");
+    assert.equal(etatPublication(retard, livre, DELAI_PUBLICATION_MS + 1), "tarde");
+  });
+
+  it("la Server Action ne date pas l'import", () => {
+    const source = readFileSync(new URL("../lib/enseignant/actions-import.ts", import.meta.url), "utf8");
+    assert.doesNotMatch(source, /Date\.now\(\)|new Date\(/);
   });
 });

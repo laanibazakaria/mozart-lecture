@@ -25,6 +25,8 @@ import { cn } from "@/lib/utils";
 
 // Import du texte d'un livre (F5, section 15 de la charte).
 // - Le champ est un vrai <input type="file"> (accept=".txt,text/plain"), atteint au clavier ;
+//   son nom accessible reprend le libellé et le texte du bouton visible, « Fichier texte,
+//   Choisir un fichier » (WCAG 2.5.3, le nom contient ce qui est écrit) ;
 //   il est masqué à la vue, mais pas aux lecteurs d'écran, et la zone de dépôt est son
 //   <label> : un clic l'ouvre, le glisser-déposer le remplit (un plus, jamais le seul chemin).
 // - Le fichier est vérifié dans le navigateur, au choix et à l'envoi (rien ne part s'il est
@@ -81,7 +83,7 @@ export function FormulaireImport({ livreId, statut, majLe, nbChapitres }: Props)
   };
 
   // Suivi de la publication du dernier import.
-  const publication = useSuiviPublication(etat.importe, { statut, majLe });
+  const publication = useSuiviPublication(etat.envoi, etat.importe, { statut, majLe });
   const remplace = nbChapitres > 0;
   const idDescription = `${ID}-choix ${erreurFichier ? `${ID}-erreur` : `${ID}-aide`}`;
 
@@ -146,7 +148,7 @@ export function FormulaireImport({ livreId, statut, majLe, nbChapitres }: Props)
             type="file"
             accept=".txt,text/plain"
             required
-            aria-labelledby={`${ID}-libelle`}
+            aria-labelledby={`${ID}-libelle ${ID}-bouton`}
             aria-describedby={idDescription}
             aria-invalid={erreurFichier ? true : undefined}
             className="champ-fichier sr-only"
@@ -164,7 +166,7 @@ export function FormulaireImport({ livreId, statut, majLe, nbChapitres }: Props)
             onDragLeave={() => setSurvol(false)}
             onDrop={deposer}
           >
-            <span className="bouton-fichier" aria-hidden="true">
+            <span id={`${ID}-bouton`} className="bouton-fichier" aria-hidden="true">
               {choix ? "Choisir un autre fichier" : "Choisir un fichier"}
             </span>
             <span className="zone-depot-indication" aria-hidden="true">
@@ -209,20 +211,34 @@ export function FormulaireImport({ livreId, statut, majLe, nbChapitres }: Props)
  * Où en est la publication, d'après la fiche relue à chaque rafraîchissement. Rafraîchit la
  * page tant qu'elle est en cours ; au bout de DELAI_PUBLICATION_MS, s'arrête (« tarde »).
  */
-function useSuiviPublication(importe: ImportRecu | null, livre: { statut: StatutLivre; majLe: string }) {
-  // Instant de l'import dont le délai est écoulé (une minuterie, pas Date.now() au rendu).
-  const [expire, setExpire] = useState<number | null>(null);
-  const enAttente = importe !== null && etatPublication(importe, livre, importe.instant) === "en-cours";
+function useSuiviPublication(
+  envoi: number,
+  importe: ImportRecu | null,
+  livre: { statut: StatutLivre; majLe: string },
+) {
+  // L'import est daté ici, par l'horloge du navigateur, quand la réponse arrive (etat.envoi
+  // change) : le serveur ne le date pas, les deux horloges ne se mélangent jamais.
+  const debut = useRef(0);
+  useEffect(() => {
+    debut.current = Date.now();
+  }, [envoi]);
+
+  // Le temps écoulé, mesuré quand la minuterie se déclenche (pas de Date.now() au rendu).
+  const [mesure, setMesure] = useState<{ envoi: number; ecouleMs: number } | null>(null);
+  const enAttente = importe !== null && etatPublication(importe, livre, 0) === "en-cours";
 
   useEffect(() => {
-    if (!importe || !enAttente) return;
-    const reste = Math.max(0, importe.instant + DELAI_PUBLICATION_MS - Date.now());
-    const minuterie = window.setTimeout(() => setExpire(importe.instant), reste + 1);
+    if (!enAttente) return;
+    const reste = Math.max(0, debut.current + DELAI_PUBLICATION_MS - Date.now());
+    const minuterie = window.setTimeout(
+      () => setMesure({ envoi, ecouleMs: Date.now() - debut.current }),
+      reste + 1,
+    );
     return () => window.clearTimeout(minuterie);
-  }, [importe, enAttente]);
+  }, [envoi, enAttente]);
 
-  const instantJuge = importe && expire === importe.instant ? importe.instant + DELAI_PUBLICATION_MS + 1 : (importe?.instant ?? 0);
-  const publication = etatPublication(importe, livre, instantJuge);
+  const ecouleMs = mesure?.envoi === envoi ? mesure.ecouleMs : 0;
+  const publication = etatPublication(importe, livre, ecouleMs);
   useRafraichissementPeriodique(publication === "en-cours", true);
   return publication;
 }
@@ -246,7 +262,13 @@ function AvisPublication({
             <BadgeStatut statut="en_cours" />
             <span className="text-[0.9375rem]">Publication dans le catalogue…</span>
           </p>
-          <p className="mt-2 text-sm text-muted-foreground">Cette page se met à jour seule.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {typographier(
+              importe.statutAvant === "brouillon"
+                ? "Cette page se met à jour seule. Si vous la rechargez, le livre restera affiché en brouillon jusqu'à sa publication."
+                : "Cette page se met à jour seule. Si vous la rechargez, l'ancien texte restera affiché jusqu'à la publication du nouveau.",
+            )}
+          </p>
         </>
       )}
       {publication === "publiee" && (

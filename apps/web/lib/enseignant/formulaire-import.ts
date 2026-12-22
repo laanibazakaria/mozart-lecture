@@ -20,8 +20,6 @@ export interface ImportRecu {
   nbMots: number;
   statutAvant: StatutLivre;
   majLeAvant: string;
-  /** Instant de la réponse (ms), pour borner le suivi. */
-  instant: number;
 }
 
 export interface EtatImport {
@@ -104,17 +102,19 @@ export type Publication = "aucune" | "en-cours" | "publiee" | "tarde";
  * Où en est la publication du dernier import, d'après la fiche relue à chaque rendu.
  * Publiée : la fiche est disponible et, si elle l'était déjà (remplacement), elle a changé
  * depuis l'import (`majLe`). Au-delà de DELAI_PUBLICATION_MS, le suivi s'arrête : « tarde ».
+ * `ecouleMs` : le temps écoulé depuis la réponse, mesuré par la seule horloge du navigateur
+ * (le serveur ne date pas l'import : deux horloges ne se mélangent jamais).
  */
 export function etatPublication(
   importe: ImportRecu | null,
   livre: Pick<Livre, "statut" | "majLe">,
-  maintenant: number,
+  ecouleMs: number,
 ): Publication {
   if (!importe) return "aucune";
   const publiee =
     livre.statut === "disponible" && (importe.statutAvant === "brouillon" || livre.majLe !== importe.majLeAvant);
   if (publiee) return "publiee";
-  return maintenant - importe.instant > DELAI_PUBLICATION_MS ? "tarde" : "en-cours";
+  return ecouleMs > DELAI_PUBLICATION_MS ? "tarde" : "en-cours";
 }
 
 /** « 3 chapitres », « 1 chapitre ». */
