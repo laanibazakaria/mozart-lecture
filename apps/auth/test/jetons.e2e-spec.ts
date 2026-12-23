@@ -121,6 +121,21 @@ describe('jetons', () => {
     });
   });
 
+  it("l'enseignant se connecte et son jeton porte son rôle", async () => {
+    const rep = await connecter({
+      email: 'prof@mozart.local',
+      motDePasse: 'mot-de-passe-prof',
+    }).expect(200);
+    const { jeton, utilisateur } = rep.body as Session;
+    const { payload } = await jwtVerify(
+      jeton,
+      createLocalJWKSet(await lireJwks()),
+      ATTENDU,
+    );
+    expect(utilisateur.role).toBe('enseignant');
+    expect(payload.role).toBe('enseignant');
+  });
+
   it('un jeton modifié est refusé', async () => {
     const [entete, charge, signature] = (await session()).jeton.split('.');
     const contenu = JSON.parse(

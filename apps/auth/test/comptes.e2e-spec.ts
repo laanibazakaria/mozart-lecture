@@ -79,6 +79,16 @@ describe('comptes', () => {
     expect(table.lignes).toHaveLength(1); // seulement l'enseignant
   });
 
+  it.each([8, 128])('accepte un mot de passe de %i caractères', async (n) => {
+    await inscrire({ ...ADA, motDePasse: 'a'.repeat(n) }).expect(201);
+  });
+
+  it('refuse un corps trop volumineux : 413', async () => {
+    const rep = await inscrire({ ...ADA, nom: 'a'.repeat(200_000) });
+    expect(rep.status).toBe(413);
+    expect(rep.type).toBe('application/problem+json');
+  });
+
   it('refuse un corps absent : 400', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/auth/inscription')
