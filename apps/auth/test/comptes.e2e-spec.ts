@@ -1,91 +1,21 @@
 import { randomUUID } from 'node:crypto';
-import { Global, Module } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { Test } from '@nestjs/testing';
-import { getRepositoryToken } from '@nestjs/typeorm';
 import { verify } from 'argon2';
 import request from 'supertest';
-import { QueryFailedError } from 'typeorm';
-import { configurerApplication } from '../src/application.js';
-import { Utilisateur } from '../src/utilisateurs/utilisateur.entity.js';
-import { UtilisateursModule } from '../src/utilisateurs/utilisateurs.module.js';
+import { demarrer, TableUtilisateurs } from './doubles.js';
 
-const ENSEIGNANT = {
-  ENSEIGNANT_EMAIL: 'Prof@Mozart.local',
-  ENSEIGNANT_MOT_DE_PASSE: 'mot-de-passe-prof',
-};
 const ADA = {
   email: 'Ada@Mozart.local',
   motDePasse: 'mot-de-passe-ada',
   nom: '  Ada Lovelace ',
 };
 
-@Global()
-@Module({
-  providers: [
-    {
-      provide: ConfigService,
-      useValue: {
-        get: (nom: keyof typeof ENSEIGNANT) => ENSEIGNANT[nom],
-      },
-    },
-  ],
-  exports: [ConfigService],
-})
-class ConfigEssai {}
-
-/** Table utilisateurs en mémoire, avec la contrainte d'unicité de la vraie. */
-class TableEnMemoire {
-  readonly lignes: Utilisateur[] = [];
-
-  create(champs: Partial<Utilisateur>): Utilisateur {
-    return Object.assign(new Utilisateur(), champs);
-  }
-
-  async save(u: Utilisateur): Promise<Utilisateur> {
-    if (this.lignes.some((l) => l.email === u.email)) {
-      const cause = Object.assign(new Error('duplicate key'), {
-        code: '23505',
-        constraint: 'uq_utilisateurs_email',
-      });
-      throw new QueryFailedError('INSERT', [], cause);
-    }
-    const ligne = Object.assign(u, { id: randomUUID(), creeLe: new Date() });
-    this.lignes.push(ligne);
-    return ligne;
-  }
-
-  async findOneBy(critere: Partial<Utilisateur>): Promise<Utilisateur | null> {
-    const [[cle, valeur]] = Object.entries(critere);
-    return (
-      this.lignes.find((l) => l[cle as keyof Utilisateur] === valeur) ?? null
-    );
-  }
-}
-
-async function demarrer(
-  table: TableEnMemoire,
-): Promise<NestExpressApplication> {
-  const module = await Test.createTestingModule({
-    imports: [ConfigEssai, UtilisateursModule],
-  })
-    .overrideProvider(getRepositoryToken(Utilisateur))
-    .useValue(table)
-    .compile();
-  const app = module.createNestApplication<NestExpressApplication>({
-    logger: false,
-  });
-  configurerApplication(app);
-  return app.init();
-}
-
 describe('comptes', () => {
   let app: NestExpressApplication;
-  let table: TableEnMemoire;
+  let table: TableUtilisateurs;
 
   beforeEach(async () => {
-    table = new TableEnMemoire();
+    table = new TableUtilisateurs();
     app = await demarrer(table);
   });
 

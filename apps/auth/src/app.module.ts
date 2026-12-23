@@ -4,6 +4,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { optionsBase } from './base-de-donnees.js';
 import { lireConfiguration, type Configuration } from './config.js';
+import { JetonsModule } from './jetons/jetons.module.js';
 import { SanteModule } from './sante/sante.module.js';
 import { UtilisateursModule } from './utilisateurs/utilisateurs.module.js';
 
@@ -28,6 +29,7 @@ import { UtilisateursModule } from './utilisateurs/utilisateurs.module.js';
     }),
     SanteModule,
     UtilisateursModule,
+    JetonsModule,
   ],
 })
 export class AppModule {}

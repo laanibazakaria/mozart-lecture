@@ -1,6 +1,7 @@
+import { randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { argon2id, hash } from 'argon2';
+import { argon2id, hash, verify } from 'argon2';
 import { QueryFailedError, type Repository } from 'typeorm';
 import { Probleme } from '../commun/probleme.js';
 import type { Role, UtilisateurPublic } from '../contrats/utilisateur.js';
@@ -15,6 +16,9 @@ export interface NouveauCompte {
 
 @Injectable()
 export class UtilisateursService {
+  /** Empreinte d'un mot de passe que personne ne connaît, pour les adresses inconnues. */
+  private readonly empreinteLeurre = hacher(randomBytes(32).toString('hex'));
+
   constructor(
     @InjectRepository(Utilisateur)
     private readonly comptes: Repository<Utilisateur>,
@@ -30,7 +34,7 @@ export class UtilisateursService {
       email: email.toLowerCase(),
       nom,
       role,
-      empreinteMotDePasse: await hash(motDePasse, { type: argon2id }),
+      empreinteMotDePasse: await hacher(motDePasse),
     });
     try {
       return versPublic(await this.comptes.save(nouveau));
@@ -40,6 +44,30 @@ export class UtilisateursService {
       }
       throw erreur;
     }
+  }
+
+  /**
+   * L'utilisateur si l'adresse et le mot de passe sont bons, null sinon. Une adresse inconnue
+   * coûte aussi une vérification argon2id : la durée ne dit pas si le compte existe.
+   */
+  async authentifier(
+    email: string,
+    motDePasse: string,
+  ): Promise<UtilisateurPublic | null> {
+    const compte = await this.comptes.findOne({
+      where: { email: email.toLowerCase() },
+      select: {
+        id: true,
+        email: true,
+        nom: true,
+        role: true,
+        empreinteMotDePasse: true,
+      },
+    });
+    const empreinte =
+      compte?.empreinteMotDePasse ?? (await this.empreinteLeurre);
+    const correct = await verify(empreinte, motDePasse);
+    return compte && correct ? versPublic(compte) : null;
   }
 
   async trouverParId(id: string): Promise<UtilisateurPublic | null> {
@@ -52,6 +80,9 @@ export class UtilisateursService {
     return compte && versPublic(compte);
   }
 }
+
+const hacher = (motDePasse: string): Promise<string> =>
+  hash(motDePasse, { type: argon2id });
 
 /** Ne garde que les champs du contrat : l'empreinte ne sort jamais du service. */
 function versPublic({ id, email, nom, role }: Utilisateur): UtilisateurPublic {
