@@ -1356,3 +1356,16 @@ il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
 ### Commit
 
 - `docs: compléter le journal et dresser le bilan de l'interface (F0 à F6)`
+
+### Jalon B0 · L'infrastructure
+
+- Date et durée : 23 décembre, …
+- Qui pilotait : Abdessamad.
+- Prompt : aucun, jalon fait à la main. Claude a servi de guide pour les commandes.
+- Ce qui a été fait : création du `.env` local (non versionné), démarrage de PostgreSQL, MongoDB et Kafka avec Docker Compose.
+- Problèmes rencontrés et corrections : …
+- Vérifications lancées et résultat : les trois services sont `healthy` ; `kafka-init` terminé avec le code 0 ; bases `auth`, `catalogue` et `requetes` créées ; accès de `auth` à la base `catalogue` refusé ; connexion MongoDB à `contenu` réussie ; topics avec 3, 6 et 3 partitions.
+- Ce qui reste fragile : Kafka n'a pas de volume, donc `docker compose down` efface ses messages.
+- Commit : `docs: journal du jalon B0`.
+
+- Problèmes rencontrés et corrections : la connexion MongoDB de `contenu` était refusée (`Authentication failed`), alors que le conteneur était `healthy`. Volume MongoDB supprimé puis recréé ; la connexion réussit. Cause exacte non confirmée.
