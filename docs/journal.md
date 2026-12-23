@@ -4,11 +4,13 @@ Une entrée par jalon, écrite au fil du travail, pas après coup. Ce journal fa
 l'évaluation : il montre comment vous avez piloté l'agent.
 
 ## Équipe
-- Pilote : Zakaria Laaniba, depuis le début du projet (jalons F0 à F6).
-- Responsable produit, services et qualité : Zakaria Laaniba, seul depuis le départ
-  d'Abdessamad, le 19 décembre 2026
+- Pilotes : Zakaria Laaniba pour l'interface (jalons F0 à F6) ; Abdessamad Abdaoui pour
+  l'infrastructure et le service auth (jalons B0 et B1).
+- Responsable produit, services et qualité : Zakaria Laaniba, seul du 19 au 22 décembre 2026,
+  pendant l'absence d'Abdessamad.
 - Agent de code utilisé, et sa version : Claude Code 2.1.353
-- Abdessamad a quitté l'équipe le 19 décembre 2026, après la fusion de F0.
+- Abdessamad a quitté l'équipe le 19 décembre 2026, après la fusion de F0, et l'a rejointe le
+  22 décembre 2026.
 ## Modèle d'entrée
 
 ### Jalon F1 · L'accès à l'API et le catalogue (exemple)
@@ -1369,3 +1371,46 @@ il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
 - Commit : `docs: journal du jalon B0`.
 
 - Problèmes rencontrés et corrections : la connexion MongoDB de `contenu` était refusée (`Authentication failed`), alors que le conteneur était `healthy`. Volume MongoDB supprimé puis recréé ; la connexion réussit. Cause exacte non confirmée.
+
+### Jalon B1 · Le service auth
+
+- Date et durée : 23 décembre, environ 1 h 30 (estimation d'après l'historique Git).
+- Qui pilotait : Abdessamad.
+- Agent : Claude Code 2.1.353 (modèle Claude Opus 5.6). Branche : `feat/b1-auth`.
+- Prompt : celui de `docs/prompts-jalons.md`, avec un plan en cinq étapes, un arrêt et une
+  relecture après chacune.
+- Plan de l'agent : accepté, avec ces choix : mot de passe de 8 à 128 caractères, nom de 100
+  au plus, adresse de 254 au plus ; `Dockerfile` reporté à B7.
+- Ce que l'agent a fait : `apps/auth` (NestJS 12.6) : configuration validée au démarrage,
+  journaux JSON avec `x-request-id`, erreurs Problem Details, santé ; tables `utilisateurs`
+  et `cles_jwt` ; inscription, connexion, `moi`, compte enseignant ; jetons RS256 et JWKS.
+- Problèmes rencontrés et corrections :
+  - Node.js 22 était encore actif au lieu de 26 : Node.js 26.15.1 installé avant de coder ;
+  - le modèle de NestJS ajoutait `@nestjs/observe`, un paquet de télémétrie vers un service
+    externe : retiré avant l'installation ;
+  - le skill applique les migrations au démarrage « en développement », mais rien d'autre ne
+    les lance dans Docker : elles s'appliquent à chaque démarrage, sans être rejouées ;
+  - TypeORM installe par défaut l'extension `uuid-ossp` : désactivé, car PostgreSQL 18
+    fournit déjà `gen_random_uuid()` ;
+  - pendant la vérification finale, un service mal arrêté a reçu un essai de l'agent : un
+    compte `ada@essai.local` a été créé dans la vraie base. Essai refait sur une base
+    temporaire, avec un contrôle de la base utilisée ; compte supprimé après accord
+    d'Abdessamad, les autres comptes vérifiés inchangés.
+- Vérifications lancées et résultat : lint, build et 56 tests sur 56 ; avec curl sur le port
+  3101 : inscription 201, 400 et 409, connexion 200, 400 et 401, `moi` 200 et 401, JWKS sans
+  champ privé ; `/sante/pret` : 200, puis 503 avec PostgreSQL arrêté, puis 200 ; jeton modifié
+  refusé ; 15 paires d'inscriptions simultanées : toujours 201 et 409 ; même clé et un seul
+  compte enseignant après un redémarrage.
+- Ce qui reste fragile :
+  - la clé privée est stockée non chiffrée dans la base `auth` ;
+  - deux instances lancées ensemble sur une base vide peuvent se gêner pendant les
+    migrations : l'une écrit une erreur, attend 3 s, puis démarre. Une seule clé est créée ;
+  - qui atteint directement le port 3101 peut falsifier `x-utilisateur-id` : la passerelle
+    (B2) devra être le seul accès ;
+  - changer `ENSEIGNANT_MOT_DE_PASSE` ne change pas le mot de passe d'un compte existant ;
+  - image Docker non faite : à vérifier en B7, `argon2` compris.
+- Commits :
+  - `6e64162` `auth: créer la base du service (configuration, journaux, erreurs, santé)`
+  - `a03988c` `auth: créer les tables utilisateurs et cles_jwt par des migrations`
+  - `f9bff87` `auth: ajouter l'inscription, moi et le compte enseignant`
+  - `c502ea7` `auth: ajouter la connexion, la clé de signature et le JWKS`
