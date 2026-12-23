@@ -18,7 +18,7 @@ interface Reponse {
 type Repondre = (requete: IncomingMessage, reponse: ServerResponse) => unknown;
 
 const NOMS: NomService[] = ['auth', 'catalogue', 'contenu', 'requetes'];
-const IDENTITE = { id: randomUUID(), role: 'enseignant' };
+const IDENTITE = { id: randomUUID(), role: 'etudiant' } as const;
 const FORGES = {
   'x-utilisateur-id': randomUUID(),
   'X-Utilisateur-Role': 'enseignant',
@@ -50,7 +50,7 @@ const repondreJson: Repondre = (requete, reponse) => {
 describe('relais des routes du contrat', () => {
   let services: Record<NomService, FauxService>;
   let repondre: Repondre;
-  /** Passerelle réelle : l'étape 3 n'étant pas faite, personne n'est reconnu. */
+  /** Passerelle réelle : sans jeton valide, personne n'est reconnu. */
   let fermee: NestExpressApplication;
   /** Même passerelle, où un utilisateur est reconnu d'office : tout est relayé. */
   let ouverte: NestExpressApplication;
@@ -197,14 +197,24 @@ describe('relais des routes du contrat', () => {
   });
 
   describe('en-têtes', () => {
-    it.each(ROUTES.map((r) => [r.methode, r.chemin, r.service] as const))(
+    it.each(
+      ROUTES.map((r) => [r.methode, r.chemin, r.service, r.acces] as const),
+    )(
       '%s %s : aucun x-utilisateur-* du client n’arrive à %s',
-      async (methode, chemin, service) => {
+      async (methode, chemin, service, acces) => {
         const rep = await appeler(ouverte, methode, adresseDe(chemin), FORGES);
         expect(rep.statut).toBe(200);
-        const [{ rawHeaders }] = services[service].recues;
-        expect(rawHeaders.join('\n').toLowerCase()).not.toContain(
-          'x-utilisateur-',
+        // Seule arrive l'identité posée par la passerelle, sur les routes réservées.
+        const recus = Object.entries(
+          services[service].recues[0].headersDistinct,
+        ).filter(([nom]) => nom.startsWith('x-utilisateur-'));
+        expect(Object.fromEntries(recus)).toEqual(
+          acces === 'public'
+            ? {}
+            : {
+                'x-utilisateur-id': [IDENTITE.id],
+                'x-utilisateur-role': [IDENTITE.role],
+              },
         );
       },
     );
@@ -506,7 +516,7 @@ describe('relais des routes du contrat', () => {
     );
   });
 
-  describe('accès, en attendant la vérification des jetons', () => {
+  describe('accès sans jeton valide', () => {
     const cas = (acces: string) =>
       ROUTES.filter((r) => r.acces === acces).map(
         (r) => [r.methode, r.chemin] as const,
