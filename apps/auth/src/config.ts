@@ -1,3 +1,5 @@
+import { ADRESSE, LONGUEUR_MAX_ADRESSE } from './commun/adresse.js';
+
 /** Variables d'environnement du service, lues et validées une fois, au démarrage. */
 export interface Configuration {
   PORT: number;
@@ -14,7 +16,6 @@ export interface Configuration {
 }
 
 const PORT_MAX = 65_535;
-const ADRESSE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Lit la configuration ; lève une erreur qui énumère toutes les variables fautives.
@@ -63,7 +64,7 @@ export function lireConfiguration(env: Record<string, unknown>): Configuration {
 
   const { ENSEIGNANT_EMAIL: email, ENSEIGNANT_MOT_DE_PASSE: motDePasse } =
     configuration;
-  if (email && (!ADRESSE.test(email) || email.length > 254)) {
+  if (email && (!ADRESSE.test(email) || email.length > LONGUEUR_MAX_ADRESSE)) {
     problemes.push('ENSEIGNANT_EMAIL : adresse électronique invalide');
   }
   if (motDePasse && (motDePasse.length < 8 || motDePasse.length > 128)) {

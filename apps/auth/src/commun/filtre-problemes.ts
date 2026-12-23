@@ -52,6 +52,8 @@ export class FiltreProblemes implements ExceptionFilter {
       return;
     }
 
+    // RFC 9110 : un 401 indique le mode d'authentification attendu.
+    if (statut === 401) reponse.setHeader('www-authenticate', 'Bearer');
     const titre = TITRES[statut] ?? 'Erreur';
     reponse
       .status(statut)

@@ -14,6 +14,7 @@ export function configurerApplication(app: NestExpressApplication): void {
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
+      stopAtFirstError: true,
       exceptionFactory: problemeDeValidation,
     }),
   );

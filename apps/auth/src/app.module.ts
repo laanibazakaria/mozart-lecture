@@ -5,6 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { optionsBase } from './base-de-donnees.js';
 import { lireConfiguration, type Configuration } from './config.js';
 import { SanteModule } from './sante/sante.module.js';
+import { UtilisateursModule } from './utilisateurs/utilisateurs.module.js';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { SanteModule } from './sante/sante.module.js';
         }),
     }),
     SanteModule,
+    UtilisateursModule,
   ],
 })
 export class AppModule {}

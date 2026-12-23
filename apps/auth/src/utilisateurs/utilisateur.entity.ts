@@ -6,8 +6,7 @@ import {
   PrimaryGeneratedColumn,
   Unique,
 } from 'typeorm';
-
-export type Role = 'etudiant' | 'enseignant';
+import type { Role } from '../contrats/utilisateur.js';
 
 /** Compte d'un utilisateur. Le schéma vient des migrations ; l'entité le décrit. */
 @Entity('utilisateurs')
