@@ -1,7 +1,8 @@
 import { resolve } from 'node:path';
-import { Logger, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { optionsBase } from './base-de-donnees.js';
 import { lireConfiguration, type Configuration } from './config.js';
 import { SanteModule } from './sante/sante.module.js';
 
@@ -15,23 +16,14 @@ import { SanteModule } from './sante/sante.module.js';
     }),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService<Configuration, true>) => ({
-        type: 'postgres' as const,
-        host: config.get('PGHOST', { infer: true }),
-        port: config.get('PGPORT', { infer: true }),
-        database: config.get('PGDATABASE', { infer: true }),
-        username: config.get('PGUSER', { infer: true }),
-        password: config.get('PGPASSWORD', { infer: true }),
-        synchronize: false,
-        // Le journal SQL de TypeORM écrit les paramètres (adresses, empreintes) : coupé.
-        logging: false,
-        connectTimeoutMS: 3000,
-        // Une connexion inactive perdue (PostgreSQL arrêté) ne doit pas arrêter le service.
-        poolErrorHandler: (erreur: unknown) =>
-          new Logger('PostgreSQL').warn(
-            `Connexion perdue : ${erreur instanceof Error ? erreur.message : 'cause inconnue'}`,
-          ),
-      }),
+      useFactory: (config: ConfigService<Configuration, true>) =>
+        optionsBase({
+          PGHOST: config.get('PGHOST', { infer: true }),
+          PGPORT: config.get('PGPORT', { infer: true }),
+          PGDATABASE: config.get('PGDATABASE', { infer: true }),
+          PGUSER: config.get('PGUSER', { infer: true }),
+          PGPASSWORD: config.get('PGPASSWORD', { infer: true }),
+        }),
     }),
     SanteModule,
   ],

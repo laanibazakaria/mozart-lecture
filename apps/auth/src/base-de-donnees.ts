@@ -1,0 +1,41 @@
+import { Logger } from '@nestjs/common';
+import type { DataSourceOptions } from 'typeorm';
+import type { Configuration } from './config.js';
+import { CleJwt } from './jetons/cle-jwt.entity.js';
+import { CreerUtilisateurs1798041600000 } from './migrations/1798041600000-creer-utilisateurs.js';
+import { CreerClesJwt1798041660000 } from './migrations/1798041660000-creer-cles-jwt.js';
+import { Utilisateur } from './utilisateurs/utilisateur.entity.js';
+
+type Connexion = Pick<
+  Configuration,
+  'PGHOST' | 'PGPORT' | 'PGDATABASE' | 'PGUSER' | 'PGPASSWORD'
+>;
+
+/** Connexion à la base « auth », la seule que ce service lit et écrit. */
+export function optionsBase(connexion: Connexion) {
+  return {
+    type: 'postgres',
+    host: connexion.PGHOST,
+    port: connexion.PGPORT,
+    database: connexion.PGDATABASE,
+    username: connexion.PGUSER,
+    password: connexion.PGPASSWORD,
+    entities: [Utilisateur, CleJwt],
+    // Le schéma ne vient que des migrations. TypeORM note dans la table « migrations »
+    // celles qu'il a appliquées : un redémarrage ne les rejoue pas.
+    synchronize: false,
+    migrationsRun: true,
+    migrations: [CreerUtilisateurs1798041600000, CreerClesJwt1798041660000],
+    // gen_random_uuid() est intégrée à PostgreSQL : aucune extension à installer.
+    uuidExtension: 'pgcrypto',
+    installExtensions: false,
+    // Le journal SQL de TypeORM écrit les paramètres (adresses, empreintes) : coupé.
+    logging: false,
+    connectTimeoutMS: 3000,
+    // Une connexion inactive perdue (PostgreSQL arrêté) ne doit pas arrêter le service.
+    poolErrorHandler: (erreur: unknown) =>
+      new Logger('PostgreSQL').warn(
+        `Connexion perdue : ${erreur instanceof Error ? erreur.message : 'cause inconnue'}`,
+      ),
+  } satisfies DataSourceOptions;
+}
