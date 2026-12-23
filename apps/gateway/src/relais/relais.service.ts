@@ -1,3 +1,4 @@
+import type { ClientRequest } from 'node:http';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
@@ -10,16 +11,24 @@ import { repondreProbleme } from '../commun/probleme.js';
 import type { Configuration } from '../config.js';
 import type { NomService } from './routes.js';
 
+/** Contrôles par délai : un 504 part donc avec un dixième de retard au plus. */
+const CONTROLES_PAR_DELAI = 10;
+
+/** Le service est resté muet trop longtemps. */
+class DelaiDepasse extends Error {}
+
 /** Relaie les requêtes vers les services, corps et réponses en flux. */
 @Injectable()
 export class RelaisService {
   private readonly journal = new Logger(RelaisService.name);
+  private readonly delaiMs: number;
   private readonly relais: Record<
     NomService,
     RequestHandler<Request, Response>
   >;
 
   constructor(config: ConfigService<Configuration, true>) {
+    this.delaiMs = config.get('DELAI_SERVICE_MS', { infer: true });
     this.relais = {
       auth: this.creer('auth', config.get('AUTH_URL', { infer: true })),
       catalogue: this.creer(
@@ -58,6 +67,7 @@ export class RelaisService {
       target: adresse,
       changeOrigin: true,
       on: {
+        proxyReq: (envoi, requete) => this.surveiller(envoi, requete),
         // Remplace la réponse en texte de la bibliothèque.
         error: (erreur, requete, reponse) => {
           if ('writeHead' in reponse) {
@@ -74,6 +84,28 @@ export class RelaisService {
     });
   }
 
+  /**
+   * Abandonne si rien n'avance pendant le délai. Un envoi lent mais actif continue, et la
+   * surveillance cesse dès que la réponse commence : un audio peut durer.
+   */
+  private surveiller(envoi: ClientRequest, { socket }: Request): void {
+    let lus = socket.bytesRead;
+    let controlesSansProgres = 0;
+    const minuterie = setInterval(() => {
+      if (socket.bytesRead > lus) {
+        lus = socket.bytesRead;
+        controlesSansProgres = 0;
+        return;
+      }
+      controlesSansProgres += 1;
+      if (controlesSansProgres >= CONTROLES_PAR_DELAI) {
+        envoi.destroy(new DelaiDepasse(`aucune réponse en ${this.delaiMs} ms`));
+      }
+    }, this.delaiMs / CONTROLES_PAR_DELAI);
+    const arreter = () => clearInterval(minuterie);
+    envoi.once('response', arreter).once('close', arreter);
+  }
+
   private signalerEchec(
     service: NomService,
     erreur: unknown,
@@ -87,7 +119,11 @@ export class RelaisService {
           : erreur.message
         : 'cause inconnue';
     this.journal.warn(`Échec du relais vers ${service} : ${cause}`);
-    repondreProbleme(requete, reponse, 502);
+    repondreProbleme(
+      requete,
+      reponse,
+      erreur instanceof DelaiDepasse ? 504 : 502,
+    );
   }
 }
 

@@ -20,3 +20,8 @@ deux à la fois.
   catalogue, contenu et requetes. Les routes réservées exigent un jeton d'auth, vérifié avec
   sa clé publique ; le service reçoit `x-utilisateur-id` et `x-utilisateur-role`, pas le jeton.
 - Toute autre adresse : 404, au format Problem Details.
+- 429 au-delà de `LIMITE_REQUETES_PAR_MINUTE` (300) demandes par minute et par adresse IP,
+  `/sante` non compté. Le compteur est en mémoire : il repart de zéro au redémarrage.
+- 502 si un service est injoignable ou coupe la connexion, 504 si rien n'avance pendant
+  `DELAI_SERVICE_MS` (10 s). Une réponse commencée n'a plus de délai ; si elle casse, la
+  connexion est coupée.

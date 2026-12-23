@@ -6,17 +6,21 @@ const TITRES: Record<number, string> = {
   400: 'Requête invalide',
   401: 'Authentification requise',
   404: 'Ressource introuvable',
+  429: 'Trop de requêtes',
   500: 'Erreur interne',
   502: 'Service injoignable',
   503: 'Service indisponible',
+  504: 'Délai dépassé',
 };
 
 const DETAILS: Record<number, string> = {
   400: 'La requête est mal formée.',
   404: 'Aucune ressource à cette adresse.',
+  429: 'Trop de requêtes en peu de temps. Réessayez un peu plus tard.',
   500: "Une erreur inattendue s'est produite.",
-  502: 'Le service demandé ne répond pas.',
+  502: 'Le service demandé est injoignable ou a coupé la connexion.',
   503: 'Une dépendance du service ne répond pas.',
+  504: "Le service demandé n'a pas répondu à temps.",
 };
 
 /** Erreur destinée au client : son détail, en français, est renvoyé tel quel. */

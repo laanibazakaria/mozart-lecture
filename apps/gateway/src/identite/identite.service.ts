@@ -51,7 +51,8 @@ export class IdentiteService {
 
   /**
    * L'utilisateur du jeton « Bearer », ou null si le jeton est absent, invalide ou expiré.
-   * Lève un 502 si la clé publique d'auth est illisible : le jeton n'est alors pas en cause.
+   * Lève un 504 si auth ne donne pas sa clé publique à temps, un 502 si elle est illisible :
+   * le jeton n'est alors pas en cause.
    */
   async identifier(requete: Request): Promise<Identite | null> {
     const jeton = /^Bearer +(\S+)$/i.exec(requete.get('authorization') ?? '');
@@ -92,7 +93,7 @@ export class IdentiteService {
         `Clé publique d'auth illisible : ${erreur instanceof Error ? erreur.message : 'cause inconnue'}`,
       );
       throw new Probleme(
-        502,
+        erreur instanceof errors.JWKSTimeout ? 504 : 502,
         'La vérification des jetons est indisponible pour le moment.',
       );
     }

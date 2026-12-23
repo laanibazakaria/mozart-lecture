@@ -278,21 +278,23 @@ describe('jetons et identité', () => {
     expect(auth.recues).toHaveLength(0);
   });
 
-  describe('auth en panne, sans clé en cache : 502, pas 401', () => {
-    it.each<[string, (reponse: ServerResponse) => unknown]>([
-      ['coupe la connexion', (r) => r.destroy()],
-      ['répond 500', (r) => r.writeHead(500).end()],
-      ['ne renvoie pas du JSON', (r) => r.end('bonjour')],
-      ['renvoie un JWKS mal formé', (r) => r.end('{"keys":3}')],
-      ['ne répond pas en 3 s', () => undefined],
-    ])('auth %s', async (_, reponse) => {
+  describe('auth en panne, sans clé en cache : 502 ou 504, pas 401', () => {
+    it.each<[string, number, (reponse: ServerResponse) => unknown]>([
+      ['coupe la connexion', 502, (r) => r.destroy()],
+      ['répond 500', 502, (r) => r.writeHead(500).end()],
+      ['ne renvoie pas du JSON', 502, (r) => r.end('bonjour')],
+      ['renvoie un JWKS mal formé', 502, (r) => r.end('{"keys":3}')],
+      ['ne répond pas en 3 s', 504, () => undefined],
+      ['commence sa réponse sans la finir', 504, (r) => r.write('{')],
+    ])('auth %s : %i', async (_, statut, reponse) => {
       repondreJwks = reponse;
       const jeton = await signer();
       const rep = await appeler(RESERVEE, jeton);
-      expect(rep.status).toBe(502);
+      expect(rep.status).toBe(statut);
       expect(rep.headers.get('www-authenticate')).toBeNull();
+      expect(rep.headers.get('x-request-id')).toBeTruthy();
       expect(await rep.json()).toMatchObject({
-        status: 502,
+        status: statut,
         detail: 'La vérification des jetons est indisponible pour le moment.',
       });
       expect(service.recues).toHaveLength(0);

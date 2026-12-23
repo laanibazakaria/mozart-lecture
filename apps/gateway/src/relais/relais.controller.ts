@@ -1,4 +1,5 @@
-import { All, Controller, Req, Res } from '@nestjs/common';
+import { All, Controller, Req, Res, UseGuards } from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { cheminDe } from '../commun/contexte-requete.js';
 import { Probleme } from '../commun/probleme.js';
@@ -6,7 +7,11 @@ import { IdentiteService } from '../identite/identite.service.js';
 import { RelaisService } from './relais.service.js';
 import { trouverRoute } from './routes.js';
 
-/** Toute adresse hors de /sante arrive ici ; seules les routes du contrat sont relayées. */
+/**
+ * Toute adresse hors de /sante arrive ici ; seules les routes du contrat sont relayées.
+ * La limite de débit passe la première : une adresse inconnue ou un mauvais jeton compte.
+ */
+@UseGuards(ThrottlerGuard)
 @Controller()
 export class RelaisController {
   constructor(
