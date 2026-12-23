@@ -41,6 +41,10 @@ Toutes les routes passent par la passerelle (http://localhost:8080 en développe
 | GET /api/v1/requetes | requetes | connecté | 200 liste de Requete | 401 |
 | GET /api/v1/requetes/{id} | requetes | connecté | 200 Requete | 401, 404 |
 
+Toute route relayée peut aussi répondre, au format Problem Details : 429 si la limite de
+débit est dépassée, avec l'en-tête `Retry-After` ; 502 si un service est injoignable ou coupe
+la connexion ; 504 s'il ne répond pas à temps (10 s, ou 3 s pour la clé publique d'auth).
+
 Chaque service expose aussi `GET /sante/vivant` et `GET /sante/pret` ; la passerelle
 expose les siens sur le port 8080.
 

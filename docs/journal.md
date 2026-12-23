@@ -5,7 +5,7 @@ l'évaluation : il montre comment vous avez piloté l'agent.
 
 ## Équipe
 - Pilotes : Zakaria Laaniba pour l'interface (jalons F0 à F6) ; Abdessamad Abdaoui pour
-  l'infrastructure et le service auth (jalons B0 et B1).
+  l'infrastructure, le service auth et la passerelle (jalons B0 à B2).
 - Responsable produit, services et qualité : Zakaria Laaniba, seul du 19 au 22 décembre 2026,
   pendant l'absence d'Abdessamad.
 - Agent de code utilisé, et sa version : Claude Code 2.1.353
@@ -1414,3 +1414,57 @@ il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
   - `a03988c` `auth: créer les tables utilisateurs et cles_jwt par des migrations`
   - `f9bff87` `auth: ajouter l'inscription, moi et le compte enseignant`
   - `c502ea7` `auth: ajouter la connexion, la clé de signature et le JWKS`
+  - `583a778` `auth: compléter les tests et le README`
+
+### Jalon B2 · La passerelle
+
+- Date et durée : 23 décembre, 3 heures
+- Qui pilotait : Abdessamad.
+- Agent : Claude Code 2.1.353 (modèle Claude Opus 5.6). Branche : `feat/b2-passerelle`.
+- Prompt : celui de `docs/prompts-jalons.md`, avec un plan en cinq étapes, un arrêt et une
+  relecture après chacune.
+- Plan de l'agent : accepté, avec ces choix : clé publique d'auth gardée 10 minutes en cache ;
+  une seule limite pour toutes les routes, par adresse IP, vérifiée avant le jeton ; `/sante`
+  non limité ; délai de 10 s qui repart quand un envoi avance et cesse dès que la réponse
+  commence.
+- Ce que l'agent a fait : `apps/gateway` (NestJS 12.6) : configuration, journaux JSON,
+  erreurs Problem Details, santé ; relais en flux des 14 routes du contrat, 404 pour le reste ;
+  vérification des jetons RS256 avec jose ; identité transmise par `x-utilisateur-id` et
+  `x-utilisateur-role`, jamais le jeton ; réponses 429, 502 et 504.
+- Problèmes rencontrés et corrections :
+  - le prompt demande le skill `passerelle-mozart`, absent du dépôt : l'agent a suivi le
+    contrat, le PRD et le skill `nestjs-service-mozart`, sans inventer ce guide ;
+  - une adresse mal encodée (`%E0%A4%A`) donnait 400 : elle donne maintenant 404 ;
+  - `Connection: close`, envoyé par un client, passait jusqu'au service et causait de faux
+    502 : les deux connexions sont maintenant indépendantes ;
+  - un test passait sans rien prouver (client parti pendant la lecture de la clé), découvert
+    en retirant la protection qu'il devait couvrir : test corrigé ;
+  - auth ne tournait pas au début des essais réels : relancé par Abdessamad.
+- Vérifications lancées et résultat : lint, build et 198 tests sur 198, avec de faux services
+  seulement. Avec le vrai auth, par le port 8080 : inscription 201, connexion 200, `moi` 200,
+  401 avec un jeton falsifié ou absent, fausse identité ignorée, 404 sur `/internal` et
+  `/.well-known`, 502 sur `/api/v1/livres` (normal avant B3), `x-request-id` dans chaque
+  réponse. Compte `b2-essai@essai.local` créé puis supprimé avec l'accord d'Abdessamad ; les
+  2 autres comptes vérifiés inchangés.
+- Ce qui reste fragile :
+  - les demandes qui passent par l'interface web ont toutes la même adresse IP : ses
+    utilisateurs partagent les 300 demandes par minute ;
+  - `scripts/charge.mjs` interroge chaque demande toutes les secondes : avec 30 demandes, il
+    dépassera la limite en une dizaine de secondes si elles ne sont pas finies. Pour B8,
+    augmenter `LIMITE_REQUETES_PAR_MINUTE` pendant l'essai ;
+  - si auth s'arrête, les jetons restent vérifiés 10 minutes au plus, puis les routes
+    réservées donnent 502 ou 504. Une nouvelle clé d'auth peut être refusée 30 s au plus ;
+  - les réponses relayées ont des en-têtes `X-RateLimit-Limit`, `X-RateLimit-Remaining` et
+    `X-RateLimit-Reset`, absents du contrat ;
+  - l'interface web abandonne après 5 s : elle ne voit pas le 504 d'un service, envoyé
+    après 10 s ;
+  - le compteur est en mémoire : il repart de zéro au redémarrage, et deux passerelles
+    auraient chacune le leur ;
+  - si un service se tait au milieu d'une réponse sans couper, la passerelle attend ;
+  - avec `Connection: close`, un client peut perdre la réponse 413 d'un envoi trop gros ;
+  - image Docker non faite : à vérifier en B7.
+- Commits :
+  - `a611f85` `gateway: créer la base de la passerelle (configuration, journaux, erreurs, santé)`
+  - `ec27876` `gateway: relayer en flux les 14 routes du contrat`
+  - `8144358` `gateway: vérifier les jetons et transmettre l'identité aux services`
+  - `0647a64` `gateway: limiter le débit et répondre aux pannes des services`
