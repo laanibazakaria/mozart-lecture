@@ -1,0 +1,42 @@
+import { All, Controller, Req, Res } from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { cheminDe } from '../commun/contexte-requete.js';
+import { Probleme } from '../commun/probleme.js';
+import { IdentiteService } from '../identite/identite.service.js';
+import { RelaisService } from './relais.service.js';
+import { trouverRoute } from './routes.js';
+
+/** Toute adresse hors de /sante arrive ici ; seules les routes du contrat sont relayées. */
+@Controller()
+export class RelaisController {
+  constructor(
+    private readonly identites: IdentiteService,
+    private readonly relais: RelaisService,
+  ) {}
+
+  @All('{*chemin}')
+  async relayer(
+    @Req() requete: Request,
+    @Res() reponse: Response,
+  ): Promise<void> {
+    supprimerIdentiteDuClient(requete);
+
+    const route = trouverRoute(requete.method, cheminDe(requete));
+    if (!route) throw new Probleme(404, 'Aucune ressource à cette adresse.');
+
+    if (route.acces === 'connecte') {
+      const identite = await this.identites.identifier(requete);
+      if (!identite) {
+        throw new Probleme(401, 'Jeton absent, invalide ou expiré.');
+      }
+    }
+    await this.relais.relayer(route.service, requete, reponse);
+  }
+}
+
+/** Seule la passerelle dit qui est l'utilisateur : ces en-têtes ne viennent jamais du client. */
+function supprimerIdentiteDuClient({ headers }: Request): void {
+  for (const nom of Object.keys(headers)) {
+    if (nom.startsWith('x-utilisateur-')) delete headers[nom];
+  }
+}

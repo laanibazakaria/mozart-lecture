@@ -1,7 +1,9 @@
 import type { NestApplicationOptions } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { suivreRequete } from './commun/contexte-requete.js';
+import type { NextFunction, Request, Response } from 'express';
+import { cheminDe, suivreRequete } from './commun/contexte-requete.js';
 import { FiltreProblemes } from './commun/filtre-problemes.js';
+import { repondreProbleme } from './commun/probleme.js';
 
 /**
  * Options de création, communes au service (main.ts) et à ses tests de bout en bout.
@@ -15,5 +17,21 @@ export const OPTIONS_APPLICATION = {
 export function configurerApplication(app: NestExpressApplication): void {
   app.disable('x-powered-by');
   app.use(suivreRequete);
+  app.use(refuserAdresseMalEncodee);
   app.useGlobalFilters(new FiltreProblemes());
+}
+
+/** « %E0 » seul n'est pas décodable : NestJS répondrait 400, le contrat n'a pas cette adresse. */
+function refuserAdresseMalEncodee(
+  requete: Request,
+  reponse: Response,
+  suite: NextFunction,
+): void {
+  try {
+    decodeURIComponent(cheminDe(requete));
+  } catch {
+    repondreProbleme(requete, reponse, 404);
+    return;
+  }
+  suite();
 }

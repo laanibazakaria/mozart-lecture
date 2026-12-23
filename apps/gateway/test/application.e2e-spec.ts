@@ -141,16 +141,18 @@ describe('base de la passerelle', () => {
     ['GET', '/inconnue?jeton=secret'],
     ['GET', '/sante'],
     ['POST', '/sante/vivant'],
-    ['GET', '/api/v1/livres'],
+    ['DELETE', '/api/v1/livres'],
     ['GET', '/internal/livres/1/chapitres/1'],
     ['POST', '/internal/resultats'],
     ['GET', '/.well-known/jwks.json'],
     ['GET', '/%E0%A4%A'],
   ])('%s %s : 404 en Problem Details', async (methode, adresse) => {
     const agent = http();
-    const rep = await (methode === 'GET'
-      ? agent.get(adresse)
-      : agent.post(adresse).type('json').send('{"mal formé'));
+    const rep = await (methode === 'POST'
+      ? agent.post(adresse).type('json').send('{"mal formé')
+      : methode === 'DELETE'
+        ? agent.delete(adresse)
+        : agent.get(adresse));
     expect(rep.status).toBe(404);
     expect(rep.type).toBe('application/problem+json');
     expect(rep.headers['x-request-id']).toMatch(UUID_V4);

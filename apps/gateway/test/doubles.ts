@@ -13,6 +13,11 @@ import {
   OPTIONS_APPLICATION,
 } from '../src/application.js';
 import { lireConfiguration, type Configuration } from '../src/config.js';
+import {
+  IdentiteService,
+  type Identite,
+} from '../src/identite/identite.service.js';
+import { RelaisModule } from '../src/relais/relais.module.js';
 import { SanteModule } from '../src/sante/sante.module.js';
 
 export interface FauxService {
@@ -49,7 +54,16 @@ const NULLE_PART = 'http://127.0.0.1:9';
 /** Démarre la passerelle, réglages réels, sans lire l'environnement ni le fichier .env. */
 export async function demarrer(
   variables: Record<string, string>,
-  { modules = [], journal }: { modules?: Type[]; journal?: LoggerService } = {},
+  {
+    modules = [],
+    journal,
+    identite,
+  }: {
+    modules?: Type[];
+    journal?: LoggerService;
+    /** Utilisateur reconnu d'office, pour essayer le relais des routes réservées. */
+    identite?: Identite;
+  } = {},
 ): Promise<NestExpressApplication> {
   const configuration = lireConfiguration({
     AUTH_URL: NULLE_PART,
@@ -72,9 +86,15 @@ export async function demarrer(
   })
   class ConfigEssai {}
 
-  const module = await Test.createTestingModule({
-    imports: [ConfigEssai, SanteModule, ...modules],
-  }).compile();
+  const essai = Test.createTestingModule({
+    imports: [ConfigEssai, SanteModule, ...modules, RelaisModule],
+  });
+  if (identite) {
+    essai
+      .overrideProvider(IdentiteService)
+      .useValue({ identifier: async () => identite });
+  }
+  const module = await essai.compile();
   const app = module.createNestApplication<NestExpressApplication>({
     ...OPTIONS_APPLICATION,
     logger: journal ?? false,
