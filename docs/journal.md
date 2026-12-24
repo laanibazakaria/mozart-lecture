@@ -1416,6 +1416,21 @@ il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
   - `f9bff87` `auth: ajouter l'inscription, moi et le compte enseignant`
   - `c502ea7` `auth: ajouter la connexion, la clé de signature et le JWKS`
   - `583a778` `auth: compléter les tests et le README`
+- Correction du 24 décembre, après B3 (branche `claude/eager-noyce-596d23`), par Claude Code :
+  - base arrêtée ou figée, les routes répondent 503 au lieu de 500 ; chaque requête SQL est
+    limitée à 4 s (4,5 s si la base est figée) ; base absente au démarrage, le service cite les
+    adresses qui ne répondent pas, au lieu d'un message vide ;
+  - la limite de 4,5 s apportait le défaut trouvé dans catalogue : la connexion revenait dans la
+    réserve avec sa transaction ouverte. Essai avec un vrai PostgreSQL figé pendant une
+    inscription, puis 5 comptes créés. Sans correction : aucun compte annoncé n'était perdu,
+    mais, base figée pendant l'INSERT, la première création donnait 500 (4 comptes sur 5), et
+    `moi`, la connexion et la clé publique donnaient 500 tant qu'aucune inscription n'avait
+    lieu. Avec `ClientBorne`, recopié de catalogue : 5 comptes sur 5, aucune erreur ;
+  - une inscription, base figée, répond en 4,7 s au lieu de 9,3 s : la passerelle coupe à 10 s ;
+  - 400, 401 et 409 inchangés ; lint, build et 97 tests sur 97 ;
+  - reste fragile : si la base se fige pendant le COMMIT, une inscription peut répondre 503 et
+    créer quand même le compte ; recommencer donne alors 409 (non essayé). Base figée, auth
+    répond en 4,5 s pour la clé publique, plus que les 3 s de la passerelle : 504 attendu.
 
 ### Jalon B2 · La passerelle
 
@@ -1555,7 +1570,6 @@ il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
   - la table `evenements_traites` grandit d'une ligne par import, sans nettoyage ;
   - la limite de 4 s par requête SQL vaut aussi pour les migrations : une future migration
     longue devra la lever ;
-  - auth répond encore 500, et non 503, quand sa base est absente ;
   - la recherche ignore la casse, pas les accents, et son index aide peu sous trois lettres ;
   - si Kafka est absent au démarrage, le service s'arrête : Docker devra le relancer ;
   - les lignes écrites par KafkaJS lui-même n'ont pas de `x-request-id` ;
@@ -1564,8 +1578,8 @@ il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
   - les paramètres d'adresse `__proto__` et `constructor` sont ignorés, au lieu de donner 400 ;
   - Kafka n'a pas de volume : `docker compose down` efface les événements non traités ;
   - image Docker non faite : à vérifier en B7.
-- Correction reportée : auth a le même message d'erreur vide quand sa base est absente et que
-  son adresse est `localhost`.
+- Correction reportée, faite depuis (voir le jalon B1) : auth répondait 500 sans sa base, et
+  avait le même message d'erreur vide au démarrage.
 - Commits :
   - `964c087` `catalogue: créer la base du service (configuration, journaux, erreurs, santé)`
   - `2c64598` `catalogue: créer la table livres et son index de recherche par une migration`

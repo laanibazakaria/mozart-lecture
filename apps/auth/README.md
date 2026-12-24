@@ -16,7 +16,7 @@ npm test                  # sans Docker
 - `POST /api/v1/auth/connexion` : renvoie un jeton JWT RS256, valable une heure.
 - `GET /api/v1/auth/moi` : l'utilisateur de l'en-tête `x-utilisateur-id`, posé par la passerelle.
 - `GET /.well-known/jwks.json` : clé publique des jetons ; route interne.
-- Base arrêtée ou figée : ces routes répondent 503. Une requête SQL est abandonnée après 4,5 s ;
-  une inscription en enchaîne deux (transaction, puis annulation) : 9,2 s au plus mesurées.
+- Base arrêtée ou figée : ces routes répondent 503. Une requête SQL est abandonnée après 4,5 s,
+  et sa connexion est fermée.
 - `GET /sante/vivant` : 200 tant que le processus tourne.
 - `GET /sante/pret` : 200 si PostgreSQL répond, 503 sinon.
