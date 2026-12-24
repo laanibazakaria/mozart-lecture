@@ -1,4 +1,5 @@
 import { readdirSync } from 'node:fs';
+import { Logger } from '@nestjs/common';
 import { getMetadataArgsStorage } from 'typeorm';
 import { optionsBase } from './base-de-donnees.js';
 
@@ -25,6 +26,23 @@ describe('optionsBase', () => {
     expect(options.migrations.map((m) => new m().name)).toEqual(
       options.migrations.map((m) => m.name),
     );
+  });
+
+  it('borne la connexion et chaque requête', () => {
+    expect(options.connectTimeoutMS).toBe(3000);
+    expect(options.extra).toEqual({
+      statement_timeout: 4000,
+      query_timeout: 4500,
+    });
+  });
+
+  it('survit à la perte d’une connexion inactive, et en cite la cause', () => {
+    const avertir = vi
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => {});
+    options.poolErrorHandler(new AggregateError([new Error('panne')]));
+    expect(avertir).toHaveBeenCalledWith('Connexion perdue : panne');
+    avertir.mockRestore();
   });
 
   it('exclut les secrets des lectures ordinaires', () => {

@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import type { DataSourceOptions } from 'typeorm';
+import { messageDe } from './commun/message-erreur.js';
 import type { Configuration } from './config.js';
 import { CleJwt } from './jetons/cle-jwt.entity.js';
 import { CreerUtilisateurs1798041600000 } from './migrations/1798041600000-creer-utilisateurs.js';
@@ -32,10 +33,13 @@ export function optionsBase(connexion: Connexion) {
     // Le journal SQL de TypeORM écrit les paramètres (adresses, empreintes) : coupé.
     logging: false,
     connectTimeoutMS: 3000,
+    // PostgreSQL annule une requête trop longue ; s'il est figé, le pilote l'abandonne. Sans
+    // cela, des requêtes bloquées finiraient par occuper toutes les connexions. Vaut aussi
+    // pour les migrations. À garder sous 5 s : une inscription peut attendre deux fois ce délai
+    // (transaction, puis annulation), et la passerelle abandonne à 10 s.
+    extra: { statement_timeout: 4000, query_timeout: 4500 },
     // Une connexion inactive perdue (PostgreSQL arrêté) ne doit pas arrêter le service.
     poolErrorHandler: (erreur: unknown) =>
-      new Logger('PostgreSQL').warn(
-        `Connexion perdue : ${erreur instanceof Error ? erreur.message : 'cause inconnue'}`,
-      ),
+      new Logger('PostgreSQL').warn(`Connexion perdue : ${messageDe(erreur)}`),
   } satisfies DataSourceOptions;
 }
