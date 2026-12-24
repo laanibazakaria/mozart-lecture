@@ -18,7 +18,7 @@ export default function PageAjouterLivre() {
     <div className="atelier-page">
       <div className="max-w-[36rem]">
         <EnTeteAjout />
-        <div className="page-session-formulaire">
+        <div className="atelier-carte">
           <FormulaireLivre />
         </div>
       </div>

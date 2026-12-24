@@ -8,10 +8,17 @@ import { libelleLangue } from "@/lib/langues";
 import { formaterMots } from "@/lib/livre";
 import { composerSelonLangue, typographier } from "@/lib/typographie";
 
-// La fiche de travail d'un livre (F5, section 15 de la charte) : la couverture générée, en
-// aperçu de ce que verra le catalogue ; le titre et l'auteur ; le colophon, ouvert par le
-// statut (un tampon qui écrit son mot) ; une phrase qui dit ce que le statut implique ; le
-// résumé. `suite` reçoit l'étape du texte (lot 2).
+// La fiche de travail d'un livre (F5 ; Atelier, sections 15 et 0 de la charte) : la
+// couverture générée sur son panneau, en aperçu de ce que verra le catalogue ; le titre et
+// l'auteur ; les tuiles des métadonnées, ouvertes par le statut (une pastille qui écrit son
+// mot) ; une phrase qui dit ce que le statut implique ; le résumé en carte. `suite` reçoit
+// l'étape du texte.
+
+/** Les métadonnées : des tuiles de 7,5 rem au moins, comme sur la fiche publique. */
+export const classeTuiles = "grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-2";
+export const classeTuile = "rounded-lg border border-border bg-card px-3 py-2.5";
+/** Le titre du livre : Space Grotesk, 28, 36 puis 44 px. */
+export const classeTitreTravail = "text-[1.75rem] leading-[1.1] tracking-[-0.015em] hyphens-auto sm:text-4xl lg:text-[2.75rem]";
 
 export const ID_TITRE_LIVRE = "titre-livre";
 
@@ -54,21 +61,21 @@ export function FicheTravail({ livre, cree, suite }: FicheTravailProps) {
           id={ID_TITRE_LIVRE}
           tabIndex={-1}
           lang={langue}
-          className="w-fit text-[1.75rem] leading-[1.1] hyphens-auto sm:text-[2.5rem] lg:text-5xl"
+          className={`w-fit ${classeTitreTravail}`}
         >
           {composer(titre)}
         </h1>
-        <p lang={langue} className="mt-2 font-serif text-lg italic text-muted-foreground hyphens-auto sm:mt-3 sm:text-xl">
+        <p lang={langue} className="mt-2 text-base text-muted-foreground hyphens-auto sm:mt-3 sm:text-lg">
           {composer(auteur)}
         </p>
       </header>
 
       <div className="atelier-infos">
-        <dl className="flex flex-wrap items-start gap-x-8 gap-y-4 border-y border-border py-4 sm:gap-x-10">
+        <dl className={classeTuiles}>
           {colophon.map(({ terme, valeur }) => (
-            <div key={terme}>
-              <dt className="capitales text-muted-foreground">{terme}</dt>
-              <dd className="mt-1 text-[0.9375rem] whitespace-nowrap tabular-nums">{valeur}</dd>
+            <div key={terme} className={classeTuile}>
+              <dt className="text-xs font-medium text-muted-foreground">{terme}</dt>
+              <dd className="mt-0.5 text-[0.9375rem] leading-snug font-semibold tabular-nums">{valeur}</dd>
             </div>
           ))}
         </dl>
@@ -91,11 +98,11 @@ export function FicheTravail({ livre, cree, suite }: FicheTravailProps) {
       </div>
 
       {resume && (
-        <section aria-labelledby="titre-resume" className="atelier-resume">
-          <h2 id="titre-resume" className="text-xl sm:text-2xl">
+        <section aria-labelledby="titre-resume" className="atelier-resume rounded-xl border border-border bg-card p-5 sm:p-6">
+          <h2 id="titre-resume" className="text-lg">
             Résumé
           </h2>
-          <p lang={langue} className="mt-3 max-w-[38rem] font-serif text-[1.0625rem] leading-relaxed hyphens-auto sm:text-[1.125rem]">
+          <p lang={langue} className="mt-2 max-w-[38rem] leading-relaxed hyphens-auto">
             {composer(resume)}
           </p>
         </section>

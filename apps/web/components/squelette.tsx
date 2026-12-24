@@ -77,25 +77,6 @@ export function BoutonSquelette({ libelle, className }: { libelle: string; class
   );
 }
 
-/** Un colophon (fiche publique, fiche de travail) : termes et valeurs en barres. */
-export function ColophonSquelette({ termes, className }: { termes: number; className?: string }) {
-  return (
-    <div className={cn("flex flex-wrap gap-x-8 gap-y-4 border-y border-border py-4 sm:gap-x-10", className)}>
-      {Array.from({ length: termes }, (_, i) => (
-        <div key={i}>
-          {/* Capitales (12 px, interligne 1 rem) puis valeur de 15 px (interligne 1,6). */}
-          <div className="flex h-4 items-center">
-            <Barre className="h-3 w-14" />
-          </div>
-          <div className="mt-1 flex h-[1.5rem] items-center">
-            <Barre className="h-4" style={{ width: `${4 + (i % 3) * 1.5}rem` }} />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /**
  * Un texte voilé : le texte, transparent, sur le voile, ligne par ligne
  * (box-decoration-clone). Pour une phrase dont la forme est connue mais pas le choix exact

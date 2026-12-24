@@ -1041,17 +1041,18 @@ dd > .badge-statut[data-slot="badge"] {
 }
 
 /*
- * Espace enseignant (F5, section 15 de la charte) : un atelier d'édition, pas une console.
- * Un repère (retour à gauche, folio « Étape 1 sur 2 » à droite), comme celui du lecteur,
- * séparé du titre par un grand blanc ; puis la page. Fiche de travail : la couverture en
- * aperçu, le titre, le colophon ouvert par le statut, le résumé ; l'étape du texte dessous.
+ * Espace enseignant (F5, section 15 ; Atelier, section 0) : un atelier d'édition, pas une
+ * console. Un repère (« ‹ retour » à gauche, pastille « Étape 1 sur 2 » à droite), comme
+ * celui du lecteur ; puis la page. Ajout : le formulaire dans une carte. Fiche de travail :
+ * la couverture sur son panneau, le titre, les tuiles ouvertes par le statut, le résumé ;
+ * l'étape du texte dessous, dans une carte, avec le rappel du format sur l'ombre.
  */
 @layer components {
   .atelier-page {
     width: 100%;
     max-width: 72rem;
     margin-inline: auto;
-    padding: 2.5rem 1rem 4rem;
+    padding: 1rem 1rem 4rem;
   }
   .atelier-repere {
     display: flex;
@@ -1059,21 +1060,32 @@ dd > .badge-statut[data-slot="badge"] {
     justify-content: space-between;
     gap: 1rem;
   }
-  /* Le folio n'est pas un sur-titre : 2,5 rem d'air (3,5 rem à 1 024 px) le séparent du titre. */
+  /* Le folio n'est pas un sur-titre : 1,5 rem d'air (2 rem à 1 024 px) le séparent du titre. */
   .atelier-ouverture {
-    margin-top: 2.5rem;
+    margin-top: 1.5rem;
+  }
+  /* Le formulaire de la fiche (étape 1) : une carte blanche. */
+  .atelier-carte {
+    margin-top: 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.875rem;
+    background-color: var(--card);
+    padding: 1.5rem 1.25rem;
   }
   @media (min-width: 640px) {
     .atelier-page {
-      padding: 3rem 1.5rem 5rem;
+      padding: 1.5rem 1.5rem 5rem;
+    }
+    .atelier-carte {
+      padding: 2rem;
     }
   }
   @media (min-width: 1024px) {
     .atelier-page {
-      padding-inline: 2rem;
+      padding: 2rem 2.5rem 5rem;
     }
     .atelier-ouverture {
-      margin-top: 3.5rem;
+      margin-top: 2rem;
     }
   }
 
@@ -1104,10 +1116,15 @@ dd > .badge-statut[data-slot="badge"] {
       "resume resume"
       "suite suite";
     column-gap: 1rem;
-    row-gap: 2rem;
+    row-gap: 1.5rem;
   }
+  /* La couverture sur le panneau d'ombre, comme sur la fiche publique. */
   .atelier-couverture {
     grid-area: couverture;
+    align-self: start;
+    border-radius: 0.875rem;
+    background-color: var(--muted);
+    padding: 0.75rem;
   }
   .atelier-titre {
     grid-area: titre;
@@ -1125,32 +1142,33 @@ dd > .badge-statut[data-slot="badge"] {
   }
   @media (min-width: 640px) {
     .atelier {
-      grid-template-columns: 8rem minmax(0, 1fr);
+      grid-template-columns: 9rem minmax(0, 1fr);
       column-gap: 2rem;
-      row-gap: 2.5rem;
+      row-gap: 1.5rem;
     }
     .atelier-titre {
       align-self: end;
     }
   }
-  /* L'étape du texte : sous le filet d'encre, le formulaire et le rappel du format ; côte à
+  /* L'étape du texte : une carte blanche, le formulaire et le rappel du format ; côte à
      côte dès 1 024 px (le rappel à droite, 19 rem), le rappel dessous en mobile. */
   .import {
     display: grid;
-    gap: 2.5rem;
-    margin-top: 0.5rem;
-    border-top: 2px solid color-mix(in oklch, var(--foreground) 85%, transparent);
-    padding-top: 1.5rem;
+    gap: 2rem;
+    border: 1px solid var(--border);
+    border-radius: 0.875rem;
+    background-color: var(--card);
+    padding: 1.5rem 1.25rem;
   }
-  @media (prefers-color-scheme: dark) {
+  @media (min-width: 640px) {
     .import {
-      border-top-color: color-mix(in oklch, var(--foreground) 60%, transparent);
+      padding: 2rem;
     }
   }
   @media (min-width: 1024px) {
     .import {
       grid-template-columns: minmax(0, 1fr) 19rem;
-      column-gap: 3rem;
+      column-gap: 2.5rem;
       align-items: start;
     }
   }
@@ -1162,7 +1180,7 @@ dd > .badge-statut[data-slot="badge"] {
   .avis-import {
     margin-top: 1.5rem;
     border: 1px solid var(--border);
-    border-radius: 0.5rem;
+    border-radius: 0.75rem;
     background-color: var(--card);
     padding: 1rem 1.125rem;
   }
@@ -1184,7 +1202,7 @@ dd > .badge-statut[data-slot="badge"] {
     gap: 0.75rem 1rem;
     min-height: 5.5rem;
     border: 1px solid var(--input);
-    border-radius: 0.5rem;
+    border-radius: 0.75rem;
     background-color: var(--card);
     padding: 1.125rem 1rem;
     cursor: pointer;
@@ -1203,7 +1221,7 @@ dd > .badge-statut[data-slot="badge"] {
     height: 2.75rem;
     padding-inline: 1rem;
     border: 1px solid var(--input);
-    border-radius: 0.375rem;
+    border-radius: 0.625rem;
     background-color: var(--background);
     font-size: 0.9375rem;
     font-weight: 500;
@@ -1234,16 +1252,19 @@ dd > .badge-statut[data-slot="badge"] {
     overflow-wrap: anywhere;
   }
 
-  /* Rappel du format : un extrait de manuscrit annoté, sur la feuille. */
+  /* Rappel du format : sur l'ombre, un extrait de manuscrit annoté, sur le papier. */
   .rappel-format {
     margin: 0;
     scroll-margin-top: 1.5rem;
+    border-radius: 0.75rem;
+    background-color: var(--muted);
+    padding: 1.125rem 1.25rem;
   }
   .rappel-exemple {
     margin-top: 1rem;
     border: 1px solid var(--border);
-    border-radius: 0.5rem;
-    background-color: var(--card);
+    border-radius: 0.625rem;
+    background-color: var(--papier-lecture);
     padding: 0.875rem 1rem;
     font-family: var(--font-serif);
     font-size: 1rem;
@@ -1308,15 +1329,15 @@ dd > .badge-statut[data-slot="badge"] {
 
   @media (min-width: 1024px) {
     .atelier {
-      grid-template-columns: 10rem minmax(0, 1fr);
+      grid-template-columns: 12rem minmax(0, 1fr);
       grid-template-areas:
         "couverture titre"
         "couverture infos"
         "couverture resume"
         "suite suite";
       grid-template-rows: auto auto 1fr;
-      column-gap: 3rem;
-      row-gap: 2rem;
+      column-gap: 2.5rem;
+      row-gap: 1.5rem;
     }
     .atelier-titre {
       align-self: start;

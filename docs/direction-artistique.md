@@ -8,7 +8,7 @@ Choisie parmi trois maquettes (Revue, Atelier, Nuit de lecture) : une interface
 d'application, plus que de livre. **Elle prime sur les sections 1, 2 et 5** et sur la carte
 du catalogue ; le reste de la charte (couleurs imposées, contrastes, couvertures, lecteur,
 états, ton, mouvement) tient toujours. Déjà passés : thème, barre latérale, catalogue, fiche,
-lecteur, demandes, états, connexion et inscription ; reste l'espace enseignant.
+lecteur, demandes, états, connexion, inscription et espace enseignant : toute l'interface.
 
 - **Polices** : Inter pour l'interface, Space Grotesk (600) pour les titres et la marque.
   Newsreader reste la police **des livres** : texte de lecture et couvertures générées.
@@ -53,6 +53,12 @@ lecteur, demandes, états, connexion et inscription ; reste l'espace enseignant.
   prend toute la largeur de la carte. « Pas encore de compte ? » sous la carte, centré.
   Champs et boutons d'envoi, partout : coins de 10 px. L'aide du nom dit « la navigation
   du site », puisqu'il n'y a plus d'en-tête.
+- **Espace enseignant** (prime sur la section 15 pour la forme) : repère « ‹ retour » et
+  pastille « Étape n sur 2 » (accent) ; titre 28 puis 32 px. Étape 1 : le formulaire dans
+  une carte blanche. Étape 2 : la couverture sur le panneau d'ombre (12 rem à 1 024 px),
+  le titre en Space Grotesk, l'auteur en Inter, les métadonnées en tuiles comme la fiche
+  publique, le résumé en carte ; « Le texte » dans une carte, le rappel du format sur
+  l'ombre, son extrait sur le papier de lecture. Zone de dépôt et avis aux coins de 12 px.
 
 ## 1. Intention : « papier, encre et signet »
 

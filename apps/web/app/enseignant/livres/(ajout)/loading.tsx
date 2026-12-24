@@ -8,7 +8,7 @@ export default function ChargementAjout() {
     <div className="atelier-page">
       <div className="max-w-[36rem]">
         <EnTeteAjout />
-        <div className="page-session-formulaire">
+        <div className="atelier-carte">
           <SqueletteFormulaireLivre />
         </div>
       </div>
