@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import type { DataSourceOptions } from 'typeorm';
+import { ClientBorne } from './commun/client-borne.js';
 import { messageDe } from './commun/message-erreur.js';
 import type { Configuration } from './config.js';
 import { EvenementTraite } from './livres/evenement-traite.entity.js';
@@ -37,7 +38,12 @@ export function optionsBase(connexion: Connexion) {
     // PostgreSQL annule une requête trop longue ; s'il est figé, le pilote l'abandonne. Sans
     // cela, des requêtes bloquées finiraient par occuper toutes les connexions. Plus court
     // que le délai du consommateur Kafka (5 s). Vaut aussi pour les migrations.
-    extra: { statement_timeout: 4000, query_timeout: 4500 },
+    extra: {
+      statement_timeout: 4000,
+      query_timeout: 4500,
+      // Ferme la connexion abandonnée, au lieu de la rendre à la réserve.
+      Client: ClientBorne,
+    },
     // Une connexion inactive perdue (PostgreSQL arrêté) ne doit pas arrêter le service.
     poolErrorHandler: (erreur: unknown) =>
       new Logger('PostgreSQL').warn(`Connexion perdue : ${messageDe(erreur)}`),

@@ -2,6 +2,7 @@ import { readdirSync } from 'node:fs';
 import { Logger } from '@nestjs/common';
 import { getMetadataArgsStorage, type QueryRunner } from 'typeorm';
 import { optionsBase } from './base-de-donnees.js';
+import { ClientBorne } from './commun/client-borne.js';
 
 describe('optionsBase', () => {
   const options = optionsBase({
@@ -37,6 +38,7 @@ describe('optionsBase', () => {
     expect(options.extra).toEqual({
       statement_timeout: 4000,
       query_timeout: 4500,
+      Client: ClientBorne,
     });
   });
 
