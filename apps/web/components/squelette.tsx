@@ -57,7 +57,7 @@ export function ChampSquelette({
   return (
     <div className="champ">
       <p className="mb-2 text-[0.9375rem] leading-snug font-medium">{libelle}</p>
-      <Barre className={cn("w-full rounded-md", hauteur)} />
+      <Barre className={cn("w-full rounded-lg", hauteur)} />
       {aide && <p className="champ-aide">{aide}</p>}
     </div>
   );
@@ -68,7 +68,7 @@ export function BoutonSquelette({ libelle, className }: { libelle: string; class
   return (
     <Barre
       className={cn(
-        "mt-7 flex h-11 w-full items-center justify-center rounded-md px-6 text-[0.9375rem] font-medium sm:inline-flex sm:w-auto",
+        "bouton-squelette mt-7 flex h-11 w-full items-center justify-center rounded-lg px-6 text-[0.9375rem] font-medium sm:inline-flex sm:w-auto",
         className,
       )}
     >

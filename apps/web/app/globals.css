@@ -601,6 +601,13 @@
   --tw-ring-shadow: 0 0 #0000;
 }
 
+/* Bouton d'envoi de la connexion et de l'inscription : toute la largeur de la carte. Hors de
+   tout @layer, la règle l'emporte sur l'utilitaire sm:w-auto du bouton partagé. */
+.page-session-formulaire [data-slot="button"][type="submit"],
+.page-session-formulaire .bouton-squelette {
+  width: 100%;
+}
+
 /* Transitions de vue : les clics passent, même pendant une animation. */
 ::view-transition {
   pointer-events: none;
@@ -642,25 +649,29 @@
 }
 
 /*
- * Connexion et inscription (F3) : une page de garde, pas une carte. Une seule colonne de
- * 28 rem, alignée à gauche comme les états et la page 404 (même conteneur, même marge
- * haute : components/session/page-session.tsx) : titre, phrase, filet d'encre, formulaire,
- * sortie.
+ * Connexion et inscription (F3 ; Atelier, section 0) : une carte blanche de 28 rem, centrée
+ * (components/session/page-session.tsx) : titre, phrase, filet fin, formulaire ; le bouton
+ * d'envoi prend toute la largeur de la carte. La sortie vers l'autre page, sous la carte.
  */
 @layer components {
-  .page-session-formulaire {
-    margin-top: 2rem;
-    border-top: 2px solid color-mix(in oklch, var(--foreground) 85%, transparent);
-    padding-top: 1.5rem;
+  .page-session-carte {
+    border: 1px solid var(--border);
+    border-radius: 0.875rem;
+    background-color: var(--card);
+    padding: 1.5rem 1.25rem;
   }
-  .page-session-sortie {
-    margin-top: 2rem;
+  .page-session-formulaire {
+    margin-top: 1.25rem;
     border-top: 1px solid var(--border);
     padding-top: 1.25rem;
   }
-  @media (prefers-color-scheme: dark) {
-    .page-session-formulaire {
-      border-top-color: color-mix(in oklch, var(--foreground) 60%, transparent);
+  .page-session-sortie {
+    margin-top: 1.25rem;
+    text-align: center;
+  }
+  @media (min-width: 640px) {
+    .page-session-carte {
+      padding: 2rem;
     }
   }
 

@@ -8,7 +8,7 @@ Choisie parmi trois maquettes (Revue, Atelier, Nuit de lecture) : une interface
 d'application, plus que de livre. **Elle prime sur les sections 1, 2 et 5** et sur la carte
 du catalogue ; le reste de la charte (couleurs imposées, contrastes, couvertures, lecteur,
 états, ton, mouvement) tient toujours. Déjà passés : thème, barre latérale, catalogue, fiche,
-lecteur, demandes et états ; restent la connexion et l'espace enseignant.
+lecteur, demandes, états, connexion et inscription ; reste l'espace enseignant.
 
 - **Polices** : Inter pour l'interface, Space Grotesk (600) pour les titres et la marque.
   Newsreader reste la police **des livres** : texte de lecture et couvertures générées.
@@ -48,6 +48,11 @@ lecteur, demandes et états ; restent la connexion et l'espace enseignant.
   pétrole plein « terminée », filet rouge « échec »). Boutons « Résumer » et « Écouter »
   avec une icône (`FileText`, `Headphones`), coins de 10 px.
 - **États** (`components/etat.tsx`, partagé) : une carte blanche au lieu du filet d'encre.
+- **Connexion et inscription** (prime sur la section 13 pour la forme) : une carte blanche
+  de 28 rem, centrée ; titre (26 puis 30 px), phrase, filet fin, champs ; le bouton d'envoi
+  prend toute la largeur de la carte. « Pas encore de compte ? » sous la carte, centré.
+  Champs et boutons d'envoi, partout : coins de 10 px. L'aide du nom dit « la navigation
+  du site », puisqu'il n'y a plus d'en-tête.
 
 ## 1. Intention : « papier, encre et signet »
 

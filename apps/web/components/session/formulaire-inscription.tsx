@@ -50,7 +50,7 @@ export function FormulaireInscription({ suivant }: { suivant: string }) {
         type="text"
         autoComplete="name"
         required
-        aide="Il s’affichera dans l’en-tête du site."
+        aide="Il s’affichera dans la navigation du site."
         valeur={etat.valeurs.nom}
         erreur={etat.erreurs.nom}
         key={`nom-${etat.envoi}`}
