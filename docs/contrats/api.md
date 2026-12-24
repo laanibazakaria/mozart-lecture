@@ -43,8 +43,9 @@ Toutes les routes passent par la passerelle (http://localhost:8080 en développe
 
 Toute route relayée peut aussi répondre, au format Problem Details : 429 si la limite de
 débit est dépassée, avec l'en-tête `Retry-After` ; 502 si un service est injoignable ou coupe
-la connexion ; 503 si le service répond, mais pas sa base ; 504 s'il ne répond pas à temps
-(10 s, ou 3 s pour la clé publique d'auth).
+la connexion ; 503 si le service répond, mais pas sa base, ou pas Kafka quand la route en a
+besoin (import d'un texte) ; 504 s'il ne répond pas à temps (10 s, ou 3 s pour la clé publique
+d'auth).
 
 Chaque service expose aussi `GET /sante/vivant` et `GET /sante/pret` ; la passerelle
 expose les siens sur le port 8080.
