@@ -1,0 +1,171 @@
+import { Logger } from '@nestjs/common';
+import {
+  KafkaRetriableException,
+  type KafkaContext,
+} from '@nestjs/microservices';
+import { idRequeteCourante } from '../commun/contexte-requete.js';
+import { LivresConsommateur } from './livres.consommateur.js';
+import type { IssueImport, LivresService } from './livres.service.js';
+
+const ID = '6f1c2b9e-4a8d-4f61-9a55-2f4f1d3c8e10';
+const MESSAGE = {
+  id: ID,
+  type: 'contenu.importe',
+  version: 1,
+  correlationId: 'correlation-1',
+  data: {
+    livreId: 'c1d6a6e2-0b0e-4c4b-8a3e-7d8f0f5a2b11',
+    nbChapitres: 3,
+    nbMots: 5210,
+  },
+};
+
+describe('LivresConsommateur', () => {
+  const appliquerImport = vi.fn<() => Promise<IssueImport>>();
+  const commitOffsets = vi.fn<(offsets: unknown[]) => Promise<void>>();
+  const signeDeVie = vi.fn<() => Promise<void>>();
+  let lignes: { niveau: string; texte: string; id: string | undefined }[];
+  let entetes: Record<string, unknown>;
+
+  const consommateur = new LivresConsommateur({
+    appliquerImport,
+  } as unknown as LivresService);
+
+  const recevoir = (message: unknown = MESSAGE) =>
+    consommateur.contenuImporte(message, {
+      // Au-delà de 2^53 : un nombre JavaScript perdrait l'unité ajoutée.
+      getMessage: () => ({ headers: entetes, offset: '9007199254740993' }),
+      getTopic: () => 'mozart.contenu.importe',
+      getPartition: () => 2,
+      getConsumer: () => ({ commitOffsets }),
+      getHeartbeat: () => signeDeVie,
+    } as unknown as KafkaContext);
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.resetAllMocks();
+    appliquerImport.mockResolvedValue('applique');
+    entetes = { 'x-request-id': 'entete-1' };
+    lignes = [];
+    for (const niveau of ['log', 'warn', 'error'] as const) {
+      vi.spyOn(Logger.prototype, niveau).mockImplementation(
+        (texte: unknown) => {
+          lignes.push({
+            niveau,
+            texte: String(texte),
+            id: idRequeteCourante(),
+          });
+        },
+      );
+    }
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const VALIDE = [
+    {
+      topic: 'mozart.contenu.importe',
+      partition: 2,
+      offset: '9007199254740994',
+    },
+  ];
+
+  it('applique l’événement, puis valide l’offset suivant', async () => {
+    commitOffsets.mockImplementation(async () => {
+      expect(appliquerImport).toHaveBeenCalledOnce();
+    });
+    await recevoir();
+    expect(appliquerImport).toHaveBeenCalledWith({ id: ID, ...MESSAGE.data });
+    expect(commitOffsets.mock.calls).toEqual([[VALIDE]]);
+  });
+
+  it.each(['inconnu', 'deja-traite'] as const)(
+    'valide l’offset d’un événement %s, avec une ligne de journal',
+    async (issue) => {
+      appliquerImport.mockResolvedValue(issue);
+      await recevoir();
+      expect(commitOffsets).toHaveBeenCalledOnce();
+      expect(lignes).toHaveLength(1);
+    },
+  );
+
+  it.each([['texte'], [null], [{ ...MESSAGE, version: 2 }]])(
+    'journalise et passe un message invalide (%#)',
+    async (message) => {
+      await recevoir(message);
+      expect(appliquerImport).not.toHaveBeenCalled();
+      expect(commitOffsets.mock.calls).toEqual([[VALIDE]]);
+      expect(lignes.map((l) => l.niveau)).toEqual(['warn']);
+    },
+  );
+
+  it('réessaie après 1, 2 puis 4 s, avec un signe de vie à chaque essai', async () => {
+    appliquerImport
+      .mockRejectedValueOnce(new Error('panne'))
+      .mockRejectedValueOnce(new Error('panne'))
+      .mockRejectedValueOnce(new Error('panne'));
+    const fin = recevoir();
+    await vi.advanceTimersByTimeAsync(6999);
+    expect(appliquerImport).toHaveBeenCalledTimes(3);
+    expect(commitOffsets).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await fin;
+    expect(appliquerImport).toHaveBeenCalledTimes(4);
+    expect(signeDeVie).toHaveBeenCalledTimes(4);
+    expect(commitOffsets).toHaveBeenCalledOnce();
+  });
+
+  it('rend le message à KafkaJS si la panne dure, sans valider l’offset', async () => {
+    appliquerImport.mockRejectedValue(new TypeError('panne'));
+    const fin = expect(recevoir()).rejects.toBeInstanceOf(
+      KafkaRetriableException,
+    );
+    await vi.advanceTimersByTimeAsync(7000);
+    await fin;
+    expect(commitOffsets).not.toHaveBeenCalled();
+  });
+
+  it('n’attend pas plus de 5 s une base figée', async () => {
+    appliquerImport.mockReturnValue(new Promise(() => {}));
+    const fin = expect(recevoir()).rejects.toThrow('pas de réponse en 5000 ms');
+    await vi.advanceTimersByTimeAsync(4 * 5000 + 7000);
+    await fin;
+    expect(commitOffsets).not.toHaveBeenCalled();
+  });
+
+  it('garde le type d’une exclusion du groupe, pour que KafkaJS le rejoigne', async () => {
+    const cause = Object.assign(new Error('exclu'), {
+      type: 'UNKNOWN_MEMBER_ID',
+      retriable: false,
+    });
+    commitOffsets.mockRejectedValue(new Error('exclu', { cause }));
+    const erreur: unknown = await recevoir().catch((e: unknown) => e);
+    expect(erreur).toBeInstanceOf(KafkaRetriableException);
+    expect(erreur).toMatchObject({ type: 'UNKNOWN_MEMBER_ID' });
+    expect(erreur).not.toHaveProperty('retriable');
+  });
+
+  it.each<[string, Record<string, unknown>, unknown, unknown]>([
+    ['l’en-tête', { 'x-request-id': 'entete-1' }, MESSAGE, 'entete-1'],
+    ['correlationId, sans en-tête', {}, MESSAGE, 'correlation-1'],
+    [
+      'correlationId, avec un en-tête invalide',
+      { 'x-request-id': 'a b' },
+      MESSAGE,
+      'correlation-1',
+    ],
+    [
+      'un nouvel identifiant, sinon',
+      {},
+      'illisible',
+      expect.stringMatching(/^[\da-f-]{36}$/),
+    ],
+  ])('journalise avec %s', async (_, recus, message, attendu) => {
+    entetes = recus;
+    await recevoir(message);
+    expect(lignes.map((l) => l.id)).toEqual([attendu]);
+  });
+});

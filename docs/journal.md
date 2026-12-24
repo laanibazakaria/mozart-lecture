@@ -4,8 +4,9 @@ Une entrée par jalon, écrite au fil du travail, pas après coup. Ce journal fa
 l'évaluation : il montre comment vous avez piloté l'agent.
 
 ## Équipe
-- Pilotes : Zakaria Laaniba pour l'interface (jalons F0 à F6) ; Abdessamad Abdaoui pour
-  l'infrastructure, le service auth et la passerelle (jalons B0 à B2).
+- Pilotes : Zakaria Laaniba pour l'interface (jalons F0 à F6) et le service contenu
+  (jalon B4) ; Abdessamad Abdaoui pour l'infrastructure, les services auth et catalogue, et la
+  passerelle (jalons B0 à B3).
 - Responsable produit, services et qualité : Zakaria Laaniba, seul du 19 au 22 décembre 2026,
   pendant l'absence d'Abdessamad.
 - Agent de code utilisé, et sa version : Claude Code 2.1.353
@@ -1484,6 +1485,97 @@ il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
   - `ec27876` `gateway: relayer en flux les 14 routes du contrat`
   - `8144358` `gateway: vérifier les jetons et transmettre l'identité aux services`
   - `0647a64` `gateway: limiter le débit et répondre aux pannes des services`
+
+### Jalon B3 · Le service catalogue
+
+- Date et durée : 24 décembre, 3h (à compléter)
+- Qui pilotait : Abdessamad.
+- Agent : Claude Code 2.1.353 (modèle Claude Opus 5.6). Branche : `feat/b3-catalogue`.
+- Prompt : celui de `docs/prompts-jalons.md`, avec un plan en six étapes, un arrêt et une
+  relecture après chacune.
+- Plan de l'agent : accepté, avec ces choix : index de recherche avec `fastupdate = off` ;
+  NestJS en 12.6.3 exact ; titre et auteur de 200 caractères au plus, résumé de 2 000 ;
+  paramètre inconnu refusé (400) ; arrêt du service seulement sur une erreur définitive de
+  KafkaJS ; `Dockerfile` reporté à B7.
+- Ce que l'agent a fait : `apps/catalogue` (NestJS 12.6) : configuration, journaux JSON,
+  erreurs Problem Details, santé ; table `livres` créée par une migration, tri français et
+  index de recherche ; liste, fiche et création ; consommateur de `mozart.contenu.importe`,
+  qui valide l'offset après le traitement.
+- Problèmes rencontrés et corrections :
+  - l'index de recherche était ignoré juste après l'ajout de nombreux livres : PostgreSQL
+    garde les ajouts récents dans une liste à part. Corrigé par `fastupdate = off` ;
+  - une adresse mal encodée (`/livres/%E0`) donnait 400 : elle donne maintenant 404 ;
+  - sans signe de vie pendant 30 s, Kafka exclut le consommateur, et KafkaJS peut croire
+    l'erreur définitive : un signe de vie part maintenant avant chaque essai ;
+  - pendant l'étape 6, l'infrastructure a été arrêtée, cause non établie : relancée par
+    Abdessamad, données intactes ;
+  - cette panne a montré un message d'erreur vide quand la base est absente et que son adresse
+    est `localhost` : le service cite maintenant les adresses qui ne répondent pas ;
+  - le mot de passe du compte étudiant `essai@mozart.local` était oublié : essai fait avec un
+    compte temporaire, supprimé ensuite.
+- Vérifications lancées et résultat :
+  - lint, build et 164 tests sur 164, sans Docker ;
+  - sur des conteneurs jetables : `EXPLAIN` montre l'index utilisé sur 5 000 livres ; même
+    événement reçu deux fois sans effet ; mauvais messages ignorés, le suivant traité ;
+    PostgreSQL arrêté 71 s, puis message traité ; Kafka arrêté 91 s puis figé 66 s : liste et
+    fiche toujours à 200, reprise sans redémarrage ;
+  - sur la vraie infrastructure, par le port 8080 : 401 sans jeton, et avec de faux en-têtes
+    d'identité ; 403 pour un étudiant, même avec un faux rôle ; 201 pour l'enseignant ; après
+    un `contenu.importe` publié à la main, livre disponible et présent dans la liste ;
+  - même `x-request-id` dans les journaux de la passerelle et du catalogue ;
+  - livres et compte d'essai supprimés avec l'accord d'Abdessamad.
+- Relecture indépendante : par Claude Code, dans une autre session, sur une copie et des
+  conteneurs jetables. Rien de bloquant ; quatre points importants, corrigés à la demande
+  d'Abdessamad :
+  - base arrêtée ou figée, les routes répondaient 500 ou restaient sans réponse : elles
+    répondent 503, ajouté au contrat ;
+  - un message bloqué par un verrou finissait par occuper les 10 connexions à la base, et la
+    liste ne répondait plus : chaque requête SQL est limitée à 4 s (4,5 s si la base est
+    figée) ;
+  - un ancien événement, reçu de nouveau après un autre, était appliqué : une deuxième
+    migration crée la table `evenements_traites`, qui retient tous les événements appliqués ;
+  - 14 affaiblissements du code sur 32 n'étaient vus par aucun test : tests ajoutés, 189 au
+    total.
+  Essais refaits après correction : mise à niveau d'une base déjà migrée, base arrêtée puis
+  figée, verrou de 85 s, arrêt sur une erreur définitive de Kafka (code de sortie 1).
+- Deuxième relecture, des seules corrections, dans les mêmes conditions : un point bloquant,
+  ajouté par la limite de 4,5 s, corrigé à la demande d'Abdessamad. Si la base se figeait plus
+  de 9 s pendant la transaction d'un import, le pilote rendait à la réserve une connexion dont
+  la transaction était encore ouverte : l'événement était noté sans que le livre change, et un
+  livre créé avec la réponse 201 pouvait disparaître. Une connexion dont une requête dépasse le
+  délai est maintenant fermée (`ClientBorne`). Vérifié avec un vrai PostgreSQL, figé pendant
+  l'INSERT, l'UPDATE puis le COMMIT, et par deux tests de plus (191).
+- Ce qui reste fragile :
+  - un POST qui répond 503 parce que la base est figée peut quand même créer le livre quand elle
+    repart : recommencer peut donc créer un doublon ;
+  - la deuxième migration ne connaît que le dernier événement de chaque livre : un événement
+    plus ancien, reçu de nouveau après la mise à niveau, serait appliqué ;
+  - `TimeoutNegativeWarning` au démarrage : KafkaJS 2.2.4, qui n'est plus maintenu, calcule un
+    délai négatif, que Node.js remplace par 1 ms. Sans effet observé ; non masqué ;
+  - la table `evenements_traites` grandit d'une ligne par import, sans nettoyage ;
+  - la limite de 4 s par requête SQL vaut aussi pour les migrations : une future migration
+    longue devra la lever ;
+  - auth répond encore 500, et non 503, quand sa base est absente ;
+  - la recherche ignore la casse, pas les accents, et son index aide peu sous trois lettres ;
+  - si Kafka est absent au démarrage, le service s'arrête : Docker devra le relancer ;
+  - les lignes écrites par KafkaJS lui-même n'ont pas de `x-request-id` ;
+  - qui atteint directement le port 3102 peut falsifier son identité : la passerelle doit être
+    le seul accès ;
+  - les paramètres d'adresse `__proto__` et `constructor` sont ignorés, au lieu de donner 400 ;
+  - Kafka n'a pas de volume : `docker compose down` efface les événements non traités ;
+  - image Docker non faite : à vérifier en B7.
+- Correction reportée : auth a le même message d'erreur vide quand sa base est absente et que
+  son adresse est `localhost`.
+- Commits :
+  - `964c087` `catalogue: créer la base du service (configuration, journaux, erreurs, santé)`
+  - `2c64598` `catalogue: créer la table livres et son index de recherche par une migration`
+  - `8afdd23` `catalogue: ajouter la liste, la fiche et la création des livres`
+  - `9ac27ea` `catalogue: rendre un livre disponible à la réception de contenu.importe`
+  - `d7c1b14` `catalogue: citer la cause d'un démarrage impossible`
+  - `f3044d3` `docs: compléter le journal du jalon B3`
+  - `51fd5cf` `catalogue: répondre 503 sans la base, borner les requêtes et retenir les
+    événements traités`
+  - `5cf09f5` `docs: contrat (503) et relecture du jalon B3`
 
 ### Jalon B4 · Le service contenu
 
