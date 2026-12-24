@@ -30,7 +30,7 @@ export async function TexteChapitre({ livreId, numero, langue, texte }: TextePro
   const blocs = paragraphes(resultat.donnees.texte);
   if (blocs.length === 0) {
     return (
-      <p lang="fr" className="mt-10 border-t-2 border-foreground/85 pt-4 text-muted-foreground dark:border-foreground/60">
+      <p lang="fr" className="mt-8 border-t border-border pt-4 text-muted-foreground">
         Ce chapitre ne contient aucun texte.
       </p>
     );
@@ -69,19 +69,19 @@ export async function FinDeChapitre({ livreId, langue, voisins, texte }: FinProp
 
   return (
     <nav aria-label="Chapitres" lang="fr" className="lecteur-fin">
-      <ul className="grid border-t-2 border-foreground/85 sm:grid-cols-2 dark:border-foreground/60">
+      <ul className="grid gap-3 sm:grid-cols-2">
         {precedent && (
-          <li className="border-b border-border sm:border-b-0">
+          <li>
             <LienVoisin sens="precedent" livreId={livreId} chapitre={precedent} langue={langue} />
           </li>
         )}
-        {/* Le filet vertical sépare deux liens ; seul, le suivant reste à droite. */}
-        <li className={precedent ? "sm:border-l sm:border-border" : "sm:col-start-2"}>
+        {/* Deux cartes de même poids ; seul, le suivant reste à droite. */}
+        <li className={precedent ? undefined : "sm:col-start-2"}>
           {suivant ? (
             <LienVoisin sens="suivant" livreId={livreId} chapitre={suivant} langue={langue} />
           ) : (
-            <div className="flex min-h-16 flex-col justify-center gap-1.5 py-5 sm:items-end sm:pl-6 sm:text-right">
-              <p className="font-serif text-xl italic">Fin du livre</p>
+            <div className={cn(classeCarteVoisin, "sm:items-end sm:text-right")}>
+              <p className="font-heading text-lg font-semibold">Fin du livre</p>
               <Link href={`/livres/${livreId}`} className={classeLienSortie}>
                 Revenir à la fiche
               </Link>
@@ -95,6 +95,10 @@ export async function FinDeChapitre({ livreId, langue, voisins, texte }: FinProp
 
 const LIBELLES = { precedent: "Chapitre précédent", suivant: "Chapitre suivant" } as const;
 
+/** Une carte de fin de chapitre (Atelier) : blanche, bordée, 72 px de haut au moins. */
+const classeCarteVoisin =
+  "flex h-full min-h-18 flex-col justify-center gap-1 rounded-xl border border-border bg-card px-5 py-4";
+
 type LienVoisinProps = {
   sens: keyof typeof LIBELLES;
   livreId: string;
@@ -104,7 +108,7 @@ type LienVoisinProps = {
 
 /**
  * Un chapitre voisin : les deux sens ont le même poids (même libellé, même titre, même
- * hauteur de 64 px au moins) ; seuls la flèche et l'alignement changent.
+ * hauteur de 72 px au moins) ; seuls la flèche et l'alignement changent.
  */
 function LienVoisin({ sens, livreId, chapitre, langue }: LienVoisinProps) {
   const suivant = sens === "suivant";
@@ -114,8 +118,9 @@ function LienVoisin({ sens, livreId, chapitre, langue }: LienVoisinProps) {
       rel={suivant ? "next" : "prev"}
       transitionTypes={["chapitre"]}
       className={cn(
-        "group flex min-h-16 flex-col justify-center gap-1.5 py-5",
-        suivant ? "sm:items-end sm:pl-6 sm:text-right" : "sm:pr-6",
+        classeCarteVoisin,
+        "group transition-colors hover:border-input hover:bg-accent",
+        suivant && "sm:items-end sm:text-right",
       )}
     >
       <span className="text-sm font-medium text-muted-foreground">
@@ -125,7 +130,7 @@ function LienVoisin({ sens, livreId, chapitre, langue }: LienVoisinProps) {
       </span>
       <span
         lang={langue}
-        className="font-serif text-xl leading-snug decoration-mise-en-avant decoration-2 underline-offset-4 group-hover:underline"
+        className="leading-snug font-semibold"
       >
         {composerSelonLangue(chapitre.titre, langue)}
       </span>

@@ -10,6 +10,7 @@
 import { Suspense, ViewTransition } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ChevronLeftIcon } from "lucide-react";
 import { notFound } from "next/navigation";
 import { DemandesChapitre, SqueletteDemandes } from "@/components/demandes/demandes-chapitre";
 import { ErreurLecteur, SqueletteTexte } from "@/components/lecteur/etats";
@@ -79,14 +80,14 @@ export default async function PageLecteur({ params }: Props) {
       <nav aria-label="Repère" className="lecteur-repere">
         <Link
           href={`/livres/${id}`}
-          className="-ml-1 inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-sm px-1 text-[0.9375rem] text-muted-foreground hover:text-foreground sm:min-h-9"
+          className="-ml-2 inline-flex min-h-11 min-w-0 items-center gap-1 rounded-lg px-2 text-[0.9375rem] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:min-h-9"
         >
-          <span aria-hidden="true">←</span>
-          <span lang={langue} className="truncate font-serif text-base italic">
+          <ChevronLeftIcon aria-hidden="true" className="size-4 shrink-0" />
+          <span lang={langue} className="truncate">
             {composer(titreLivre)}
           </span>
         </Link>
-        <p className="capitales shrink-0 text-muted-foreground">
+        <p className="shrink-0 rounded-full bg-accent px-3 py-1 text-sm font-medium text-accent-foreground tabular-nums">
           Chapitre {courant.numero} sur {total}
         </p>
       </nav>

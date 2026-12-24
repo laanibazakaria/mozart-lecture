@@ -1,4 +1,4 @@
-// Décision de l'en-tête (F6, D6) : quel lien porte la page ou la section courante, en
+// Décision de la barre latérale (F6, D6 ; Atelier) : quel lien porte la page ou la section courante, en
 // fonction du chemin et du rôle. Fonctions pures, sans import : testées directement par
 // Node (tests/navigation.test.mjs) ; le rendu reste vérifié dans le navigateur.
 
@@ -16,7 +16,7 @@ export const SECTION_CATALOGUE: readonly string[] = ["/livres"];
 export const SECTION_CONNEXION: readonly string[] = ["/inscription"];
 
 /**
- * Lien de l'en-tête : « page » sur sa propre page (« / » seulement pour l'accueil),
+ * Lien de la barre latérale : « page » sur sa propre page (« / » seulement pour l'accueil),
  * « true » dans sa section (« Catalogue » sur une fiche), rien ailleurs.
  */
 export function courantLien(chemin: string, href: string, section: readonly string[] = []): Courant {
@@ -25,15 +25,7 @@ export function courantLien(chemin: string, href: string, section: readonly stri
   return section.some((prefixe) => dansChemin(chemin, prefixe)) ? "true" : undefined;
 }
 
-/**
- * Le déclencheur du menu porte la section courante sur « Mes demandes » et, pour un
- * enseignant seulement, dans l'espace enseignant (un étudiant n'y a pas d'entrée).
- */
-export function sectionMenu(chemin: string, role: string): boolean {
-  return dansChemin(chemin, "/demandes") || (role === "enseignant" && dansChemin(chemin, "/enseignant"));
-}
-
-/** Les entrées du menu, dans l'ordre : l'espace enseignant pour un enseignant seulement. */
+/** Les liens du compte connecté, dans l'ordre : l'espace enseignant pour un enseignant seulement. */
 export function entreesMenu(role: string): { href: string; section: string; libelle: string }[] {
   const entrees = [{ href: "/demandes", section: "/demandes", libelle: "Mes demandes" }];
   if (role === "enseignant") {

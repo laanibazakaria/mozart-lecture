@@ -8,27 +8,29 @@ type FiltreLangueProps = {
   langue: string | null;
 };
 
-const classeLien = (actif: boolean) =>
+/** Pastille du filtre (Atelier) : 44 px de haut en mobile, 36 px dès 640 px. */
+export const classePastille = (actif: boolean) =>
   cn(
-    "relative inline-flex h-11 items-center rounded-sm px-1 text-[0.9375rem] sm:h-9",
-    "text-muted-foreground transition-colors hover:text-foreground",
-    "after:absolute after:inset-x-1 after:bottom-1.5 after:h-0.5 after:bg-mise-en-avant after:opacity-0 sm:after:bottom-0.5",
-    actif && "font-semibold text-foreground after:opacity-100",
+    "inline-flex h-11 items-center rounded-full border px-4 text-[0.9375rem] transition-colors sm:h-9",
+    actif
+      ? "border-primary bg-primary font-semibold text-primary-foreground"
+      : "border-border bg-card text-foreground hover:border-input hover:bg-accent",
   );
 
-// Filtre de langue en liens : chaque choix est une URL, garde la recherche et repart de la
-// page 1. Le choix actif porte aria-current, l'encre pleine et le filet orange.
+// Filtre de langue en pastilles-liens : chaque choix est une URL, garde la recherche et
+// repart de la page 1. Le choix actif porte aria-current, le fond plein et une graisse
+// plus forte : jamais la seule couleur.
 export function FiltreLangue({ q, langue }: FiltreLangueProps) {
   const choix = [
     { code: null, libelle: "Toutes" },
     ...languesDuFiltre(langue).map((code) => ({ code, libelle: libelleLangue(code) })),
   ];
   return (
-    <nav aria-labelledby="titre-filtre-langue" className="flex flex-wrap items-center gap-x-4">
-      <span id="titre-filtre-langue" className="capitales text-muted-foreground">
+    <nav aria-labelledby="titre-filtre-langue" className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <span id="titre-filtre-langue" className="text-sm font-medium text-muted-foreground">
         Langue
       </span>
-      <ul className="flex flex-wrap items-center gap-x-3">
+      <ul className="flex flex-wrap items-center gap-2">
         {choix.map(({ code, libelle }) => {
           const actif = code === langue;
           return (
@@ -36,7 +38,7 @@ export function FiltreLangue({ q, langue }: FiltreLangueProps) {
               <Link
                 href={urlCatalogue({ q, langue: code })}
                 aria-current={actif ? "page" : undefined}
-                className={classeLien(actif)}
+                className={classePastille(actif)}
               >
                 {libelle}
               </Link>

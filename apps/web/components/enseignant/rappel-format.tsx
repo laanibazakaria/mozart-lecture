@@ -32,7 +32,7 @@ export function RappelFormat() {
   return (
     <figure id={ID_RAPPEL_FORMAT} aria-labelledby="titre-rappel-format" className="rappel-format" tabIndex={-1}>
       <figcaption>
-        <h3 id="titre-rappel-format" className="text-xl">
+        <h3 id="titre-rappel-format" className="text-lg">
           Le format du texte
         </h3>
         <p className="mt-2 text-[0.9375rem] text-muted-foreground">

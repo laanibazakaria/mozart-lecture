@@ -2,6 +2,64 @@
 
 Charte de l'interface web (`apps/web`), posée en F1 ; une règle ne change qu'avec l'équipe.
 
+## 0. Direction « Atelier » (décembre 2026)
+
+Choisie parmi trois maquettes (Revue, Atelier, Nuit de lecture) : une interface
+d'application, plus que de livre. **Elle prime sur les sections 1, 2 et 5** et sur la carte
+du catalogue ; le reste de la charte (couleurs imposées, contrastes, couvertures, lecteur,
+états, ton, mouvement) tient toujours. Déjà passés : thème, barre latérale, catalogue, fiche,
+lecteur, demandes, états, connexion, inscription et espace enseignant : toute l'interface.
+
+- **Polices** : Inter pour l'interface, Space Grotesk (600) pour les titres et la marque.
+  Newsreader reste la police **des livres** : texte de lecture et couvertures générées.
+- **Surfaces** (clair) : fond `#F3F6F6`, cartes blanches au bord `#DCE4E5`, ombre
+  `#E6ECED`, encre douce `#4A5F65` (5,6:1 au moins). Rayon de base 10 px ; cartes 14 px ;
+  pastilles en rond complet. Le sombre garde « la lecture du soir ».
+- **Barre latérale** (`components/barre-laterale.tsx`) : remplace l'en-tête, le signet et le
+  menu déroulant du compte. Dès 1 024 px, une colonne pétrole de 240 px, collée, haute de
+  l'écran ; en dessous, un bandeau en haut de page dont les liens passent à la ligne. Liens
+  de 44 px avec icône ; **lien actif** : fond `#EAF2F2`, graisse forte, trait orange à
+  gauche, `aria-current` (« page », ou « true » pour la section). En bas, le compte : la
+  pastille d'initiales, le nom, le rôle, et « Se déconnecter » (un bouton de formulaire).
+  Visiteur : « Connexion » et « Inscription ».
+- **Marque** : « **mozart** lecture » en Space Grotesk, sans signet ni orange.
+- **Catalogue** : titre à 2 rem ; recherche avec loupe ; langue en **pastilles** (active :
+  fond pétrole plein, graisse forte, `aria-current`). Carte : blanche, la couverture sur
+  l'ombre, titre (lien qui couvre la carte), auteur · année, étiquettes langue et chapitres
+  sur l'accent. Grille de 2, 3 (640 px) puis 4 colonnes (1 280 px).
+- **Pied de page** : un filet fin, puis le colophon.
+- **Fiche** (prime sur la section 12 pour la fiche) : retour « ‹ Catalogue » ; la couverture
+  sur un panneau d'ombre aux coins de 14 px (collé dès 1 024 px, colonne de 17 rem) ; titre
+  en Space Grotesk (28, 36 puis 48 px), auteur en Inter ; les métadonnées en **tuiles**
+  (étiquette 12 px, valeur en demi-gras), autant que la largeur en tient, 7,5 rem au moins ;
+  le résumé et la table des matières en **cartes**. Table : numéro en pastille sur l'accent,
+  titre en Inter, durée et chevron ; toute la ligne est le lien, survol sur l'accent.
+- **Lecteur** : la **feuille** (`.lecteur`) sur le papier de lecture `--papier-lecture`
+  (`#FDFBF6` en clair ; la carte en sombre), bord fin, coins de 16 px. Le texte reste en
+  Newsreader, à 7:1 au moins sur la feuille (testé), à la même mesure (65 à 70 signes) :
+  la largeur de page compte le rembourrage. Au-dessus, le repère : « ‹ titre du livre » et
+  la pastille « Chapitre n sur N ». Dessous, le précédent et le suivant en deux cartes de
+  même poids.
+- **Demandes** (prime sur la section 14 pour la forme ; le sens des statuts ne change pas) :
+  le registre est une carte blanche, une ligne par demande ; la demande qu'on vient
+  d'envoyer prend l'accent en fond, avec le trait d'encre à gauche. Le résumé est sur le
+  papier de lecture (Newsreader), l'audio sur l'ombre. **Badges** : des pastilles (rond
+  complet), toujours avec leur mot, mêmes couleurs (filet, orange plein « en cours »,
+  pétrole plein « terminée », filet rouge « échec »). Boutons « Résumer » et « Écouter »
+  avec une icône (`FileText`, `Headphones`), coins de 10 px.
+- **États** (`components/etat.tsx`, partagé) : une carte blanche au lieu du filet d'encre.
+- **Connexion et inscription** (prime sur la section 13 pour la forme) : une carte blanche
+  de 28 rem, centrée ; titre (26 puis 30 px), phrase, filet fin, champs ; le bouton d'envoi
+  prend toute la largeur de la carte. « Pas encore de compte ? » sous la carte, centré.
+  Champs et boutons d'envoi, partout : coins de 10 px. L'aide du nom dit « la navigation
+  du site », puisqu'il n'y a plus d'en-tête.
+- **Espace enseignant** (prime sur la section 15 pour la forme) : repère « ‹ retour » et
+  pastille « Étape n sur 2 » (accent) ; titre 28 puis 32 px. Étape 1 : le formulaire dans
+  une carte blanche. Étape 2 : la couverture sur le panneau d'ombre (12 rem à 1 024 px),
+  le titre en Space Grotesk, l'auteur en Inter, les métadonnées en tuiles comme la fiche
+  publique, le résumé en carte ; « Le texte » dans une carte, le rappel du format sur
+  l'ombre, son extrait sur le papier de lecture. Zone de dépôt et avis aux coins de 12 px.
+
 ## 1. Intention : « papier, encre et signet »
 
 Le livre est un objet, et l'interface le traite comme tel : les filets, les marges, les
