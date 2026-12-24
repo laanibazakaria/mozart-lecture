@@ -37,7 +37,8 @@ export class FiltreProblemes implements ExceptionFilter {
     const http = hote.switchToHttp();
     const requete = http.getRequest<Request>();
     const reponse = http.getResponse<Response>();
-    const statut = statutDe(erreur);
+    // « /livres/%E0 » n'est pas décodable : aucune ressource n'a cette adresse.
+    const statut = estDecodable(requete.path) ? statutDe(erreur) : 404;
 
     if (statut === 500) {
       // Seulement la pile : les autres champs d'une erreur SQL contiennent ses paramètres.
@@ -69,6 +70,15 @@ export class FiltreProblemes implements ExceptionFilter {
           instance: cheminDe(requete),
         }),
       );
+  }
+}
+
+function estDecodable(chemin: string): boolean {
+  try {
+    decodeURIComponent(chemin);
+    return true;
+  } catch {
+    return false;
   }
 }
 

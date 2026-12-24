@@ -12,5 +12,9 @@ npm run build
 npm test                  # sans Docker
 ```
 
+- `GET /api/v1/livres` : livres disponibles, triés par titre ; `q`, `langue`, `page`, `taille`.
+- `GET /api/v1/livres/{id}` : la fiche d'un livre, brouillon compris.
+- `POST /api/v1/livres` : crée une fiche en brouillon ; réservé au rôle `enseignant` de
+  l'en-tête `x-utilisateur-role`, posé par la passerelle.
 - `GET /sante/vivant` : 200 tant que le processus tourne.
 - `GET /sante/pret` : 200 si PostgreSQL répond, 503 sinon.
