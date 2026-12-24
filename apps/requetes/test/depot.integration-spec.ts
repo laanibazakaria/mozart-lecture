@@ -2,7 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { optionsBase } from '../src/base-de-donnees.js';
 import { lireConfiguration } from '../src/config.js';
-import type { StatutRecu } from '../src/contrats/requete-statut.js';
+import {
+  lireRequeteStatut,
+  type StatutRecu,
+} from '../src/contrats/requete-statut.js';
 import {
   CleDejaEmployee,
   DepotRequetes,
@@ -54,7 +57,12 @@ describe('DepotRequetes contre PostgreSQL', () => {
     base = await new DataSource({
       ...connexion,
       schema: SCHEMA,
-      extra: { ...connexion.extra, options: `-c search_path=${SCHEMA}` },
+      // Lecture séquentielle forcée : l'ordre de l'outbox ne doit pas dépendre de l'index
+      // que PostgreSQL choisit, seulement de l'ORDER BY.
+      extra: {
+        ...connexion.extra,
+        options: `-c search_path=${SCHEMA} -c enable_indexscan=off -c enable_bitmapscan=off -c enable_indexonlyscan=off`,
+      },
     }).initialize();
     // Garde-fou : jamais de TRUNCATE hors du schéma d'essai.
     const [{ schema }] = (await base.query(
@@ -238,6 +246,27 @@ describe('DepotRequetes contre PostgreSQL', () => {
       });
     });
 
+    it('enregistre un echec dont l’erreur contenait le caractère nul', async () => {
+      // Le message « poison » de la relecture : sans nettoyage, PostgreSQL répond 22021.
+      const { id } = await depot.creer(nouvelle());
+      const lu = lireRequeteStatut({
+        id: randomUUID(),
+        type: 'requete.statut',
+        version: 1,
+        data: {
+          requeteId: id,
+          statut: 'echec',
+          erreur: 'stderr\u0000 : panne',
+        },
+      });
+      if (typeof lu === 'string') throw new Error(lu);
+      expect(await depot.appliquerStatut(lu)).toBe('applique');
+      expect(await depot.trouver(id, lina)).toMatchObject({
+        statut: 'echec',
+        erreur: 'stderr : panne',
+      });
+    });
+
     it('dit qu’une demande est inconnue', async () => {
       expect(await depot.appliquerStatut(statut(randomUUID(), {}))).toBe(
         'inconnu',
@@ -281,6 +310,24 @@ describe('DepotRequetes contre PostgreSQL', () => {
       });
       expect(suivants).toEqual(ids.slice(1));
       expect(await depot.enAttente()).toBe(0);
+    });
+
+    it('trie par position, pas par l’ordre où PostgreSQL range les lignes', async () => {
+      const ids = [];
+      for (let i = 0; i < 3; i += 1)
+        ids.push((await depot.creer(nouvelle())).id);
+      // Une mise à jour écrit une nouvelle version de la ligne, après les autres : sans
+      // ORDER BY, la lecture rendrait le premier message en dernier.
+      await base.query(
+        `UPDATE ${SCHEMA}.outbox SET x_request_id = 'deplace' WHERE cle = $1`,
+        [ids[0]],
+      );
+      let recus: string[] = [];
+      await depot.publierEnAttente(10, async (messages) => {
+        recus = messages.map((m) => m.cle);
+        return [];
+      });
+      expect(recus).toEqual(ids);
     });
 
     it('respecte la limite du lot', async () => {

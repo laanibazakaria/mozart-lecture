@@ -1659,10 +1659,50 @@ il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
   - Kafka arrêté pendant que le service tourne : couvert par les tests seulement, pas
     essayé en vrai (le broker est partagé) ;
   - le relais garde sa transaction ouverte pendant l'envoi à Kafka (5 s par message au
-    plus) ;
+    plus) ; PostgreSQL la ferme après 15 s d'inactivité ;
   - la suite complète (une demande « terminée ») attend traitement (B6) ;
   - image Docker non faite : à vérifier en B7.
-- Relecture : lancée le 24 décembre dans une autre session, sur une copie de la branche à
-  `bd85124` ; son verdict est à reporter ici avant d'ouvrir la PR.
+- Relecture indépendante, le 24 décembre, par une autre session de Claude Code qui n'avait
+  pas écrit le code, sur une copie de la branche à `bd85124` (`git worktree --detach`) :
+  - verdict : la PR peut être ouverte ; aucun point bloquant ; contrat conforme, rejoué par
+    le port 8080 et dans Kafka (dont 10 envois simultanés de la même clé : un 202, neuf 200,
+    une seule demande, un seul message) ; base coupée par un proxy TCP : 503, puis retour à
+    200 ;
+  - important 1 : un `echec` dont l'erreur contient le caractère nul (U+0000) est refusé par
+    PostgreSQL (22021) ; le consommateur le réessayait comme une panne, sans valider
+    l'offset : partition bloquée pour toujours, reproduit sur le vrai consommateur ;
+  - important 2 : les tests remplaçaient le dépôt par un double en mémoire ; 13 mutations
+    volontaires du code sur 26 passaient inaperçues (outbox, transaction, UPDATE
+    conditionnel, relais, clé et en-tête Kafka, lectures limitées à l'utilisateur, tri) ;
+  - mineurs : même clé avec un autre corps (200, le brouillon IETF conseille 422) ; deux
+    journaux trompeurs ; transaction du relais ouverte pendant les envois ; 503 en 9,2 s
+    quand la base est figée, près des 10 s de la passerelle ; socle copié de B3 et un seul
+    gros commit ;
+  - non vérifié par la relecture : Kafka coupé pendant que le service tourne, le message
+    poison sur le vrai Kafka partagé, deux relais sous charge.
+- Corrections après la relecture (plan présenté, accepté par Zakaria, puis appliqué) :
+  - important 1 (`b233af9`) : le caractère nul et les caractères de contrôle sont retirés
+    du message d'erreur ; le consommateur ne réessaie et ne relit que les pannes passagères
+    de la base (`estPanneBase`, délai dépassé) ; une erreur définitive est journalisée et
+    l'offset validé ;
+  - important 2 (`c52ee91`, puis le commit de ce journal) : test du relais avec un faux
+    Kafka ; `npm run test:integration` contre le vrai PostgreSQL, dans un schéma temporaire
+    supprimé à la fin (garde-fou sur le schéma courant), lecture par index interdite pour
+    que l'ordre de l'outbox ne tienne qu'à son `ORDER BY` ; le message poison y est rejoué ;
+    `npm test` reste sans Docker ;
+  - mineurs 2 et 3 : journaux corrigés ; `idle_in_transaction_session_timeout` de 15 s ;
+  - laissés à l'équipe : 200 ou 422 pour la même clé avec un autre corps (il faudrait
+    changer le contrat) ; le 503 en 9 s ; l'historique n'est pas réécrit.
+- Vérifications après les corrections : lint, build, 158 tests sur 158 (`npm test`) et
+  15 sur 15 (`npm run test:integration`, PostgreSQL réel) ; les vraies tables `requetes` et
+  `outbox` inchangées, aucun schéma d'essai restant. Les 13 mutations que la relecture
+  avait vues passer, rejouées une à une sur la copie de relecture : 12 détectées au premier
+  essai ; la treizième (outbox sans `ORDER BY`) passait parce que PostgreSQL lisait l'index
+  partiel, déjà trié ; après le test ajouté, 13 sur 13. L'app s'est fermée pendant ce
+  travail : aucun fichier muté ni schéma d'essai n'est resté.
 - Commits :
   - `e8da997` `requetes: créer le service (demandes, idempotence, outbox, statuts)`
+  - `b233af9` `requetes: ne plus bloquer une partition sur une erreur définitive`
+  - `c52ee91` `requetes: tester le relais et le SQL du dépôt contre PostgreSQL`
+  - `requetes: vérifier l'ordre de l'outbox ; journal de la relecture B5`
+  - et pour le journal seul : `bd85124`, `8602cae`
