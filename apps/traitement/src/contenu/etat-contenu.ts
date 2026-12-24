@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HealthIndicatorService } from '@nestjs/terminus';
-import { idRequeteCourante } from '../commun/contexte-requete.js';
+import { entetesSuivi } from '../commun/contexte-requete.js';
 import { messageDe } from '../commun/message-erreur.js';
 import type { Configuration } from '../config.js';
 
@@ -22,12 +22,11 @@ export class EtatContenu {
 
   verifier() {
     return this.indicateurs.check('contenu').attempt(async () => {
-      const id = idRequeteCourante();
       let reponse: Response;
       try {
         reponse = await fetch(this.adresse, {
           signal: AbortSignal.timeout(DELAI_MS),
-          headers: id === undefined ? {} : { 'x-request-id': id },
+          headers: entetesSuivi(),
         });
       } catch (erreur) {
         throw new Error(`contenu injoignable : ${messageDe(erreur)}`, {

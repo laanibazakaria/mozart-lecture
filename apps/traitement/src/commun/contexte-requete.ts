@@ -10,6 +10,12 @@ const journal = new Logger('Http');
 /** x-request-id de la requête HTTP ou du message Kafka en cours ; undefined ailleurs. */
 export const idRequeteCourante = (): string | undefined => contexte.getStore();
 
+/** En-tête des appels HTTP sortants : le service appelé journalise le même identifiant. */
+export function entetesSuivi(): Record<string, string> {
+  const id = idRequeteCourante();
+  return id === undefined ? {} : { 'x-request-id': id };
+}
+
 /**
  * Exécute une action hors HTTP (un message Kafka) avec le premier identifiant valide, ou un
  * nouveau : toutes ses lignes de journal le portent.
