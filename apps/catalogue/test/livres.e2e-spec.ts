@@ -30,7 +30,6 @@ class TableLivres {
       statut: 'brouillon',
       nbChapitres: 0,
       nbMots: 0,
-      dernierEvenementId: null,
       creeLe: date,
       majLe: date,
     });
@@ -204,7 +203,7 @@ describe('routes des livres', () => {
   describe('fiche', () => {
     it('renvoie un brouillon, sans identité et sans champ interne', async () => {
       const { body } = (await creer(FICHE)) as { body: { id: string } };
-      table.lignes[0].dernierEvenementId = randomUUID();
+      Object.assign(table.lignes[0], { evenementInterne: randomUUID() });
       const rep = await http().get(`${LIVRES}/${body.id}`).expect(200);
       expect(rep.body).toEqual(body);
       expect(rep.text).not.toMatch(/evenement/i);

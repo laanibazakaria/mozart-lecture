@@ -8,6 +8,7 @@ import { configurerApplication } from './application.js';
 import { JournalJson } from './commun/journal-json.js';
 import { messageDe } from './commun/message-erreur.js';
 import type { Configuration } from './config.js';
+import { arretDefinitif } from './kafka/arret-definitif.js';
 import { EtatKafka } from './kafka/etat-kafka.js';
 import { ServeurKafka } from './kafka/serveur-kafka.js';
 
@@ -23,18 +24,10 @@ async function demarrer(): Promise<void> {
   app.enableShutdownHooks();
   const config = app.get<ConfigService<Configuration, true>>(ConfigService);
 
-  // KafkaJS ne relancera plus le consommateur : le service s'arrête, et Docker le relance.
-  const arreter = () => {
-    journal.fatal(
-      'Consommateur Kafka arrêté définitivement : arrêt du service',
-    );
-    setTimeout(() => process.exit(1), 5000).unref();
-    void app.close().finally(() => process.exit(1));
-  };
   const brokers = config.get('KAFKA_BROKERS', { infer: true });
   app.connectMicroservice({
     strategy: new ServeurKafka(brokers, (consommateur) =>
-      app.get(EtatKafka).suivre(consommateur, arreter),
+      app.get(EtatKafka).suivre(consommateur, arretDefinitif(app)),
     ),
   });
   try {

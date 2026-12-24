@@ -7,6 +7,8 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { cheminDe } from './contexte-requete.js';
+import { messageDe } from './message-erreur.js';
+import { estPanneBase } from './panne-base.js';
 import { Probleme } from './probleme.js';
 
 const TITRES: Record<number, string> = {
@@ -46,6 +48,8 @@ export class FiltreProblemes implements ExceptionFilter {
         'Erreur inattendue',
         erreur instanceof Error ? erreur.stack : undefined,
       );
+    } else if (statut === 503 && estPanneBase(erreur)) {
+      this.journal.error(`Base indisponible : ${messageDe(erreur)}`);
     }
     if (reponse.headersSent) {
       reponse.destroy();
@@ -91,5 +95,5 @@ function statutDe(erreur: unknown): number {
       return status;
     }
   }
-  return 500;
+  return estPanneBase(erreur) ? 503 : 500;
 }

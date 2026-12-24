@@ -9,6 +9,12 @@ import { Livre } from './livre.entity.js';
 
 export type IssueImport = 'applique' | 'deja-traite' | 'inconnu';
 
+const NOTER_EVENEMENT = `
+  INSERT INTO evenements_traites (id, livre_id)
+    SELECT $1, id FROM livres WHERE id = $2
+    ON CONFLICT (id) DO NOTHING
+    RETURNING id`;
+
 @Injectable()
 export class LivresService {
   constructor(
@@ -21,6 +27,8 @@ export class LivresService {
     return versPublic(
       await this.livres.save(
         this.livres.create({ titre, auteur, annee, langue, resume }),
+        // Un seul INSERT : une transaction n'ajouterait que des attentes si la base est figée.
+        { transaction: false },
       ),
     );
   }
@@ -42,29 +50,33 @@ export class LivresService {
   }
 
   /**
-   * Rend le livre disponible, avec ses nombres. La comparaison de l'événement et la mise à
-   * jour tiennent dans une seule instruction : un message reçu deux fois ne change rien.
+   * Rend le livre disponible, avec ses nombres. L'événement est noté et appliqué dans la même
+   * transaction : reçu de nouveau, même après un autre, il ne change rien.
    */
   async appliquerImport(evenement: ContenuImporte): Promise<IssueImport> {
     const { id, livreId, nbChapitres, nbMots } = evenement;
-    const { affected } = await this.livres
-      .createQueryBuilder()
-      .update()
-      .set({
-        nbChapitres,
-        nbMots,
-        statut: 'disponible',
-        dernierEvenementId: id,
-        // Avance toujours d'au moins 1 ms, la précision des dates de l'API.
-        majLe: () => "greatest(now(), maj_le + interval '1 millisecond')",
-      })
-      .where('id = :livreId', { livreId })
-      .andWhere('dernier_evenement_id IS DISTINCT FROM :id', { id })
-      .execute();
-    if (affected) return 'applique';
-    return (await this.livres.existsBy({ id: livreId }))
-      ? 'deja-traite'
-      : 'inconnu';
+    return this.livres.manager.transaction(async (base) => {
+      // Aucune ligne notée : l'événement l'était déjà, ou le livre n'existe pas.
+      const notes = await base.query<unknown[]>(NOTER_EVENEMENT, [id, livreId]);
+      if (notes.length === 0) {
+        return (await base.existsBy(Livre, { id: livreId }))
+          ? 'deja-traite'
+          : 'inconnu';
+      }
+      await base
+        .createQueryBuilder()
+        .update(Livre)
+        .set({
+          nbChapitres,
+          nbMots,
+          statut: 'disponible',
+          // Avance toujours d'au moins 1 ms, la précision des dates de l'API.
+          majLe: () => "greatest(now(), maj_le + interval '1 millisecond')",
+        })
+        .where('id = :livreId', { livreId })
+        .execute();
+      return 'applique';
+    });
   }
 }
 
@@ -97,7 +109,7 @@ export function requeteListe(
 /** Dans un motif LIKE, « % », « _ » et « \ » ont un sens spécial : « \ » le leur retire. */
 const echapper = (texte: string): string => texte.replace(/[%_\\]/g, '\\$&');
 
-/** Ne garde que les champs du contrat : dernierEvenementId ne sort jamais du service. */
+/** Ne garde que les champs du contrat. */
 function versPublic(livre: Livre): LivrePublic {
   const { id, titre, auteur, annee, langue, resume } = livre;
   const { statut, nbChapitres, nbMots, creeLe, majLe } = livre;

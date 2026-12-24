@@ -1,5 +1,6 @@
 import { readdirSync } from 'node:fs';
-import { getMetadataArgsStorage } from 'typeorm';
+import { Logger } from '@nestjs/common';
+import { getMetadataArgsStorage, type QueryRunner } from 'typeorm';
 import { optionsBase } from './base-de-donnees.js';
 
 describe('optionsBase', () => {
@@ -31,10 +32,44 @@ describe('optionsBase', () => {
     );
   });
 
-  it('exclut la colonne interne des lectures ordinaires', () => {
-    const exclues = getMetadataArgsStorage()
-      .columns.filter((c) => c.options.select === false)
-      .map((c) => c.propertyName);
-    expect(exclues).toEqual(['dernierEvenementId']);
+  it('borne la connexion et chaque requête, sous le délai du consommateur', () => {
+    expect(options.connectTimeoutMS).toBe(3000);
+    expect(options.extra).toEqual({
+      statement_timeout: 4000,
+      query_timeout: 4500,
+    });
+  });
+
+  it('survit à la perte d’une connexion inactive', () => {
+    const avertir = vi
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => {});
+    options.poolErrorHandler(new Error('panne'));
+    expect(avertir).toHaveBeenCalledWith('Connexion perdue : panne');
+    avertir.mockRestore();
+  });
+
+  it('crée le tri français, l’index et toutes les contraintes des entités', async () => {
+    const instructions: string[] = [];
+    const base = {
+      query: async (sql: string) => {
+        instructions.push(sql.replace(/\s+/g, ' '));
+      },
+    } as unknown as QueryRunner;
+    for (const Migration of options.migrations) await new Migration().up(base);
+    const schema = instructions.join('\n');
+
+    expect(schema).toContain('titre text COLLATE "fr-x-icu" NOT NULL');
+    expect(schema).toContain('auteur text COLLATE "fr-x-icu" NOT NULL');
+    expect(schema).toContain('CREATE INDEX ix_livres_recherche');
+    const { checks } = getMetadataArgsStorage();
+    expect(checks).toHaveLength(8);
+    for (const { name, expression } of checks) {
+      expect(schema).toContain(`CONSTRAINT ${name} CHECK (${expression})`);
+    }
+    // La clé unique qui fait reconnaître un événement déjà traité.
+    expect(schema).toContain(
+      'CONSTRAINT pk_evenements_traites PRIMARY KEY (id)',
+    );
   });
 });

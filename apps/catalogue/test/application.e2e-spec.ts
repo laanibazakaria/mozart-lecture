@@ -50,6 +50,13 @@ class EssaiController {
     });
   }
 
+  @Get('base')
+  sansBase(): never {
+    throw Object.assign(new Error('connect ECONNREFUSED 10.0.0.1:5432'), {
+      code: 'ECONNREFUSED',
+    });
+  }
+
   @Get('refus')
   refus(): never {
     throw new Probleme(403, 'Réservé aux enseignants.');
@@ -226,6 +233,19 @@ describe('socle HTTP du service', () => {
     const erreur = lignes().find((l) => l.level === 'error');
     expect(erreur?.stack).toContain('détail interne');
     expect(sorties.join('')).not.toContain('valeur-secrete');
+  });
+
+  it('répond 503 si la base ne répond pas, sans dire son adresse au client', async () => {
+    const rep = await http().get('/essai/base').expect(503);
+    expect(rep.type).toBe('application/problem+json');
+    expect(JSON.parse(rep.text)).toMatchObject({
+      status: 503,
+      detail: 'Une dépendance du service ne répond pas.',
+    });
+    expect(rep.text).not.toContain('10.0.0.1');
+    expect(lignes().find((l) => l.level === 'error')?.message).toBe(
+      'Base indisponible : connect ECONNREFUSED 10.0.0.1:5432',
+    );
   });
 
   it('coupe une réponse déjà commencée, et le journal le dit', async () => {

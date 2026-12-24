@@ -60,27 +60,63 @@ describe('requête de la liste', () => {
     expect(sql).not.toContain('50');
   });
 
-  it('ne lit pas dernier_evenement_id', () => {
-    expect(ecrire().sql).not.toContain('evenement');
+  it('compare les deux côtés de la recherche avec les mêmes règles de casse', () => {
+    expect(ecrire({ q: 'hugo' }).sql).toContain(
+      'LIKE lower(CAST($1 AS text) COLLATE fr-x-icu)',
+    );
   });
 
-  it('compare et applique un événement dans un seul UPDATE', async () => {
-    let ecrit: [string, unknown[]] | undefined;
-    const executer = vi
-      .spyOn(UpdateQueryBuilder.prototype, 'execute')
-      .mockImplementation(async function (this: UpdateQueryBuilder<Livre>) {
-        ecrit = this.getQueryAndParameters() as [string, unknown[]];
-        return { raw: [], affected: 1, generatedMaps: [] };
-      });
-    const issue = await new LivresService(
-      base.getRepository(Livre),
-    ).appliquerImport({ id: 'e', livreId: 'l', nbChapitres: 3, nbMots: 5210 });
-    executer.mockRestore();
-    expect(issue).toBe('applique');
-    expect(ecrit?.[0]).toMatch(/"maj_le" = greatest\(now\(\), "maj_le" \+/);
-    expect(ecrit?.[0]).toMatch(/"dernier_evenement_id" IS DISTINCT FROM \$\d$/);
-    expect(ecrit?.[1]).toEqual(
-      expect.arrayContaining([3, 5210, 'disponible', 'e', 'l']),
-    );
+  describe('appliquerImport', () => {
+    const EVENEMENT = { id: 'e', livreId: 'l', nbChapitres: 3, nbMots: 5210 };
+
+    /** Joue l'import dans une fausse transaction, et note chaque écriture. */
+    const appliquer = async (notes: unknown[], existe: boolean) => {
+      const ecrits: [string, unknown[]][] = [];
+      const depot = base.getRepository(Livre);
+      const transaction = vi
+        .spyOn(depot.manager, 'transaction')
+        .mockImplementation(((action: (m: unknown) => Promise<unknown>) =>
+          action({
+            query: async (sql: string, valeurs: unknown[]) => {
+              ecrits.push([sql, valeurs]);
+              return notes;
+            },
+            existsBy: async () => existe,
+            createQueryBuilder: () => base.createQueryBuilder(),
+          })) as typeof depot.manager.transaction);
+      const executer = vi
+        .spyOn(UpdateQueryBuilder.prototype, 'execute')
+        .mockImplementation(async function (this: UpdateQueryBuilder<Livre>) {
+          ecrits.push(this.getQueryAndParameters() as [string, unknown[]]);
+          return { raw: [], affected: 1, generatedMaps: [] };
+        });
+      const issue = await new LivresService(depot).appliquerImport(EVENEMENT);
+      expect(transaction).toHaveBeenCalledOnce();
+      transaction.mockRestore();
+      executer.mockRestore();
+      return { issue, ecrits };
+    };
+
+    it('note l’événement, puis met le livre à jour, dans une transaction', async () => {
+      const { issue, ecrits } = await appliquer([{ id: 'e' }], true);
+      expect(issue).toBe('applique');
+      expect(ecrits).toHaveLength(2);
+      const [[noter, cles], [modifier, valeurs]] = ecrits;
+      expect(noter).toMatch(
+        /INSERT INTO evenements_traites[^]+ON CONFLICT \(id\) DO NOTHING/,
+      );
+      expect(cles).toEqual(['e', 'l']);
+      expect(modifier).toMatch(/"maj_le" = greatest\(now\(\), "?maj_le"? \+/);
+      expect(valeurs).toEqual([3, 5210, 'disponible', 'l']);
+    });
+
+    it.each([
+      ['deja-traite', true],
+      ['inconnu', false],
+    ] as const)('ne change rien : %s', async (attendu, existe) => {
+      const { issue, ecrits } = await appliquer([], existe);
+      expect(issue).toBe(attendu);
+      expect(ecrits).toHaveLength(1);
+    });
   });
 });

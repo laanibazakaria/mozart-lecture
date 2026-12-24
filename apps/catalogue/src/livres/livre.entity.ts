@@ -43,14 +43,6 @@ export class Livre {
   @Column('integer', { name: 'nb_mots', default: 0 })
   nbMots: number;
 
-  /** Dernier événement appliqué, pour ignorer un message reçu deux fois. Jamais publié. */
-  @Column('uuid', {
-    name: 'dernier_evenement_id',
-    nullable: true,
-    select: false,
-  })
-  dernierEvenementId: string | null;
-
   @Column('timestamptz', { name: 'cree_le', default: () => 'now()' })
   creeLe: Date;
 
