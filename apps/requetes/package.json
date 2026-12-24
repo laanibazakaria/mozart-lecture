@@ -16,7 +16,8 @@
     "start:prod": "node dist/main.js",
     "lint": "oxlint --type-aware --deny-warnings src/ test/",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",
