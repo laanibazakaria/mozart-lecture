@@ -1544,3 +1544,70 @@ il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
 - Commits :
   - `2281d37` `contenu: créer le service (import, chapitres, résultats, audio par plages)`
   - `cc959a6` `contenu: laisser les essais de KafkaJS par défaut pour le producteur idempotent`
+
+### Jalon B5 · Le service requetes
+
+- Date et durée : 24 décembre, environ 1 heure
+- Qui pilotait : Zakaria, pendant qu'Abdessamad finissait B3.
+- Agent : Claude Code (modèle Claude Opus 5.5). Branche : `feat/b5-requetes`, créée depuis
+  `main` à `2abb7de`.
+- Prompt : celui de `docs/prompts-jalons.md`. B5 ne dépend pas de B3 : requetes n'appelle
+  pas le catalogue et ne lit aucun de ses événements.
+- Ce que l'agent a fait : `apps/requetes` (NestJS 12.6, TypeORM 1.1, KafkaJS 2.2.4) :
+  - tables `requetes` et `outbox` par une migration ; index unique
+    `(utilisateur_id, cle_idempotence)`, index de « Mes demandes », index partiel des
+    messages en attente ; contraintes `CHECK` pour le type, le statut, le chapitre ;
+  - `POST /api/v1/requetes` : validation (400), identité de la passerelle (401) ; même clé,
+    même utilisateur : 200 et la même demande ; sinon la demande et son message
+    `requete.soumise` dans une seule transaction, puis 202 et `Location`. Deux envois
+    simultanés de la même clé : le second relit la demande du premier ;
+  - `GET /api/v1/requetes` (50 plus récentes) et `GET /api/v1/requetes/{id}` (404 pour la
+    demande d'un autre) ;
+  - relais de l'outbox : un passage toutes les `OUTBOX_INTERVALLE_MS`, jamais deux à la
+    fois ; 100 messages au plus, pris dans l'ordre avec `FOR UPDATE SKIP LOCKED` (deux
+    instances ne prennent pas les mêmes) ; publiés un par un, il s'arrête au premier échec ;
+  - consommateur de `mozart.requetes.statuts` (groupe `requetes`) : l'UPDATE ne passe que
+    depuis un statut antérieur, donc un statut relu ou en retard est ignoré ; offset validé
+    après le traitement ; 3 nouveaux essais (1, 2, 4 s) si la base ne répond pas.
+- Repris du catalogue (branche `feat/b3-catalogue`, pas encore fusionnée) : `commun/`
+  (journaux, Problem Details, 503 sans la base), `kafka/` (serveur, suivi de santé, arrêt
+  définitif), la configuration et la forme du consommateur. Les services ne partagent pas de
+  code : si la relecture de B3 corrige l'un de ces fichiers, corriger aussi la copie de
+  requetes.
+- Choix à valider par l'équipe :
+  - `Idempotency-Key` : 1 à 200 caractères ASCII visibles, sinon 400 (le contrat ne donne
+    pas de format ; la passerelle simulée accepte 1 à 200 caractères) ;
+  - la même clé avec un autre corps renvoie quand même la demande d'origine, en 200 ;
+  - `echec` sans `erreur` : la demande échoue avec « Le traitement a échoué. » ; l'erreur
+    est coupée à 500 caractères. `termine` sans `resultatId` valide est refusé et
+    journalisé ;
+  - le `mediaId` reçu n'est pas gardé : la ressource Requete du contrat n'en a pas ;
+    l'interface le lit dans le résultat.
+- Problèmes rencontrés :
+  - Kafka marqué « unhealthy » par Docker : sa commande de santé met plus de 10 s à
+    répondre sur ce poste, mais le broker fonctionne (topics listés, messages lus). À
+    surveiller en B7, où les services attendent la santé de Kafka.
+- Vérifications lancées et résultat :
+  - lint, build et 151 tests sur 151, sans Docker (base remplacée par un double), dont les
+    transitions de statut, l'idempotence (même clé, autre utilisateur, envois simultanés) et
+    l'ordre de l'outbox ;
+  - avec PostgreSQL, Kafka, auth et la passerelle réels, par le port 8080 : `/sante/pret`
+    200 ; sans jeton 401 ; type `TRADUCTION` 400 ; première demande 202 et `Location` ;
+    même clé 200 et même `id`, sans nouveau message dans l'outbox ; liste 200 ; demande d'un
+    autre étudiant 404 ;
+  - Kafka : le message sur la partition 2, clé `requeteId`, en-tête
+    `x-request-id: verif-b5-premiere`, `correlationId` identique ; `publie_le` rempli ;
+  - statuts publiés à la main : `en_cours`, `termine`, puis un `en_cours` et un `echec` en
+    retard : la demande reste `termine` avec son `resultatId` ; groupe `requetes` à jour
+    (retard 0) ;
+  - comptes d'essai `essai.b5.…@mozart.test` créés dans la base `auth` locale, avec des
+    mots de passe aléatoires jamais affichés.
+- Ce qui reste fragile :
+  - Kafka arrêté pendant que le service tourne : couvert par les tests seulement, pas
+    essayé en vrai (le broker est partagé) ;
+  - le relais garde sa transaction ouverte pendant l'envoi à Kafka (5 s par message au
+    plus) ;
+  - la suite complète (une demande « terminée ») attend traitement (B6) ;
+  - image Docker non faite : à vérifier en B7.
+- Commits :
+  - `e8da997` `requetes: créer le service (demandes, idempotence, outbox, statuts)`
