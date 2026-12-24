@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { cheminDe } from './contexte-requete.js';
+import { estPanneBase } from './panne-base.js';
 import { Probleme } from './probleme.js';
 
 const TITRES: Record<number, string> = {
@@ -44,6 +45,12 @@ export class FiltreProblemes implements ExceptionFilter {
     const reponse = http.getResponse<Response>();
     const statut = statutDe(erreur);
 
+    if (statut === 503 && estPanneBase(erreur)) {
+      // Panne passagère, pas un défaut du service : une ligne suffit, sans la pile.
+      this.journal.warn(
+        `MongoDB ne répond pas : ${erreur instanceof Error ? erreur.name : 'erreur'}`,
+      );
+    }
     if (statut === 500) {
       // Seulement la pile : les autres champs d'une erreur SQL contiennent ses paramètres.
       this.journal.error(
@@ -86,5 +93,6 @@ function statutDe(erreur: unknown): number {
       return status;
     }
   }
+  if (estPanneBase(erreur)) return 503;
   return 500;
 }

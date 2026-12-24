@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { mongo } from 'mongoose';
 import request from 'supertest';
 import { demarrer, nouveauxDoubles, type Doubles } from './doubles.js';
 
@@ -91,6 +92,31 @@ describe('résultats et médias', () => {
       const rep = await resume().expect(200);
       expect(doubles.resultats.lignes).toHaveLength(1);
       expect(rep.body.resultatId).toBe(doubles.resultats.lignes[0].id);
+    });
+
+    it('la même demande écrite en majuscules : 200 et le même résultat', async () => {
+      const premier = await resume().expect(201);
+      const second = await resume({
+        requeteId: REQUETE.toUpperCase(),
+        livreId: LIVRE.toUpperCase(),
+      }).expect(200);
+      expect(second.body).toEqual(premier.body);
+      expect(doubles.resultats.lignes).toHaveLength(1);
+      expect(doubles.resultats.lignes[0]).toMatchObject({
+        requeteId: REQUETE,
+        livreId: LIVRE,
+      });
+    });
+
+    it('MongoDB ne répond pas : 503 Problem Details', async () => {
+      doubles.resultats.trouverParRequete = () =>
+        Promise.reject(new mongo.MongoNetworkError('connection closed'));
+      const rep = await resume().expect(503);
+      expect(rep.headers['content-type']).toContain('application/problem+json');
+      expect(rep.body).toMatchObject({
+        status: 503,
+        detail: 'Une dépendance du service ne répond pas.',
+      });
     });
 
     it('corps invalide : 400 Problem Details', async () => {

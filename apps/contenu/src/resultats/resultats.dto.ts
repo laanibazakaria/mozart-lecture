@@ -1,11 +1,19 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { IsIn, IsInt, IsString, IsUUID, Min, MinLength } from 'class-validator';
+
+function enMinuscules({ value }: { value: unknown }): unknown {
+  return typeof value === 'string' ? value.toLowerCase() : value;
+}
 
 /** Champs communs aux deux routes POST /internal/resultats… */
 class ResultatDto {
+  // En minuscules, comme les identifiants des routes : l'index unique sur requeteId ne
+  // reconnaîtrait pas la même demande écrite en majuscules.
+  @Transform(enMinuscules)
   @IsUUID('all', { message: '« requeteId » : UUID attendu.' })
   requeteId: string;
 
+  @Transform(enMinuscules)
   @IsUUID('all', { message: '« livreId » : UUID attendu.' })
   livreId: string;
 
