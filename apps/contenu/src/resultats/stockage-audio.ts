@@ -17,6 +17,8 @@ export const TYPE_AUDIO = 'audio/wav';
 @Injectable()
 export class StockageAudio {
   private seau: GridFSBucket | undefined;
+  /** Les tests d'intégration le remplacent, pour travailler dans un seau à part. */
+  protected readonly nomSeau: string = 'audios';
 
   constructor(@InjectConnection() private readonly connexion: Connection) {}
 
@@ -25,7 +27,7 @@ export class StockageAudio {
       // Ouverte avant la création des fournisseurs, la connexion a déjà sa base.
       const base = this.connexion.db;
       if (!base) throw new Error('connexion MongoDB sans base');
-      this.seau = new GridFSBucket(base, { bucketName: 'audios' });
+      this.seau = new GridFSBucket(base, { bucketName: this.nomSeau });
     }
     return this.seau;
   }
