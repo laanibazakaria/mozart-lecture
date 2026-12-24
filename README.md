@@ -15,6 +15,13 @@ node --env-file-if-exists=.env scripts/recette.mjs              # terminal 2
 La recette doit afficher 26 critères satisfaits : la passerelle simulée respecte déjà le
 contrat. Votre système devra faire de même.
 
+Pour remplir le catalogue avec des livres du domaine public (Project Gutenberg et
+Wikisource), voir `docs/import-livres.md` :
+
+```bash
+node --env-file-if-exists=.env scripts/importer-livres.mjs gutenberg --langue fr --nombre 5
+```
+
 ## À lire
 
 - `docs/PRD.md` : le besoin, les exigences, la pile et les jalons.

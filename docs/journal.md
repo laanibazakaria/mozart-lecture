@@ -1812,3 +1812,33 @@ il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
   - `c52ee91` `requetes: tester le relais et le SQL du dépôt contre PostgreSQL`
   - `requetes: vérifier l'ordre de l'outbox ; journal de la relecture B5`
   - et pour le journal seul : `bd85124`, `8602cae`
+
+### Hors jalon · Import de livres du domaine public (24 décembre)
+
+- Demande de l'équipe : B6, B7 et B8 restent à Abdessamade. Notre apport est d'enrichir le
+  catalogue par scraping, comme le professeur l'a proposé. Les deux sources retenues sont
+  Project Gutenberg et Wikisource ; le détail est dans `docs/import-livres.md`.
+- Recherche sur GitHub : `garethbjohnson/gutendex` (API du catalogue Gutenberg, retenue),
+  `c-w/gutenberg` et `pgcorpus/gutenberg` (Python, pour le corpus entier, trop lourds ici),
+  quelques outils pour Wikisource et Gallica, peu suivis (Gallica donne surtout des images).
+  Le script est écrit de zéro, en Node.js sans dépendance, comme les autres de `scripts/`.
+- Ajouts : `scripts/importer-livres.mjs` et `scripts/import-livres/` (texte, html, reseau,
+  gutenberg, wikisource, mozart, tests) ; `docs/import-livres.md` ; une ligne du README.
+  Aucun service ni contrat touché : le script passe par l'API publique.
+- Constaté pendant le travail : gutendex.com répondait 522 (serveur d'origine injoignable).
+  D'où le recours au catalogue hors ligne `pg_catalog.csv.gz` du miroir `gutenberg.pglaf.org`.
+  Une page Wikisource d'homonymie était prise pour un livre de 32 mots : les livres de moins
+  de 500 mots sont maintenant écartés.
+- Vérifications : 12 tests sur 12 (`node --test scripts/import-livres/import-livres.test.mjs`).
+  Contre la passerelle simulée : *Candide* (Gutenberg 4650, 31 chapitres, 33 268 mots),
+  *Le Fantôme de l'Opéra* (62215, 29 chapitres, 100 447 mots) et *Le Tour du monde en
+  quatre-vingts jours* (Wikisource, 37 chapitres, 69 116 mots, 1873) sont importés et
+  deviennent « disponible » ; un second import de *Candide* est ignoré comme doublon.
+  En mode essai : 3 recueils de la catégorie « Contes et Nouvelles de Maupassant » et
+  2 romans de Verne (recherche Gutenberg).
+- Non vérifié : contre les vrais services dans Docker (B7 n'est pas fini) ; une très grosse
+  œuvre à plusieurs tomes sur Wikisource (le seuil de 2 Mo l'arrête en cours de lecture) ;
+  le script avec Gutendex en état de marche (seule une liste de livres en français y a été
+  lue à la main, avant sa panne ; le script a toujours basculé sur le catalogue hors ligne).
+- Version de Node.js : la machine a la 24.20 ; le script n'emploie que `fetch`, `parseArgs`,
+  `zlib` et `node:test`, présents depuis la 22.
