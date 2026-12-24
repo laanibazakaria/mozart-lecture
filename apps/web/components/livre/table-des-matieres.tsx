@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronRightIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErreurTable } from "@/components/livre/etats";
 import type { Chapitre } from "@/lib/api/types";
@@ -7,8 +8,8 @@ import { dureeCourte } from "@/lib/livre";
 import { composerSelonLangue } from "@/lib/typographie";
 import { VOILE } from "@/components/squelette";
 
-// Table des matières de la fiche (section 12 de la charte) : une ligne par chapitre, entre
-// deux filets, sans points de conduite. Toute la ligne est le lien vers la lecture.
+// Table des matières de la fiche (Atelier) : une carte, une ligne par chapitre (numéro en
+// pastille, titre, durée, chevron). Toute la ligne est le lien vers la lecture.
 
 type TableProps = {
   livreId: string;
@@ -18,7 +19,7 @@ type TableProps = {
 
 function EnTeteTable() {
   return (
-    <h2 id="table-des-matieres" tabIndex={-1} className="w-fit text-2xl sm:text-3xl">
+    <h2 id="table-des-matieres" tabIndex={-1} className="w-fit text-lg">
       Table des matières
     </h2>
   );
@@ -30,39 +31,49 @@ export async function TableDesMatieres({ livreId, langue, chapitres }: TableProp
   const liste = resultat.donnees;
 
   return (
-    <section aria-labelledby="table-des-matieres">
-      <EnTeteTable />
+    <section aria-labelledby="table-des-matieres" className={classeCarteTable}>
+      <div className="flex items-baseline justify-between gap-4 px-5 py-4 sm:px-6">
+        <EnTeteTable />
+        {liste.length > 0 && (
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {liste.length === 1 ? "1 chapitre" : `${liste.length} chapitres`}
+          </p>
+        )}
+      </div>
       {liste.length === 0 ? (
-        <p className="mt-4 border-t-2 border-foreground/85 pt-4 text-muted-foreground dark:border-foreground/60">
+        <p className="border-t border-border px-5 py-4 text-muted-foreground sm:px-6">
           Aucun chapitre n’est encore disponible pour ce livre.
         </p>
       ) : (
-        <ol className="mt-4 border-t-2 border-foreground/85 dark:border-foreground/60">
+        <ol className="border-t border-border">
           {liste.map((c) => {
             const duree = dureeCourte(c.nbMots);
             return (
-              <li key={c.numero} className="border-b border-border">
+              <li key={c.numero} className="border-b border-border last:border-b-0">
                 <Link
                   href={`/livres/${livreId}/lire/${c.numero}`}
-                  className="group grid min-h-12 grid-cols-[2rem_1fr_auto] items-baseline gap-x-3 py-3 sm:grid-cols-[2.5rem_1fr_auto] sm:gap-x-4 sm:py-3.5"
+                  className="group grid min-h-14 grid-cols-[2rem_1fr_auto] items-center gap-x-3 px-4 py-2.5 transition-colors outline-offset-[-2px] hover:bg-accent sm:grid-cols-[2.25rem_1fr_auto] sm:gap-x-4 sm:px-6"
                 >
-                  <span className="font-serif text-lg text-muted-foreground tabular-nums">
+                  <span className="flex size-8 items-center justify-center rounded-lg bg-accent text-sm font-semibold text-accent-foreground tabular-nums group-hover:bg-card sm:size-9">
                     <span className="sr-only">Chapitre </span>
                     {c.numero}
                     <span className="sr-only"> : </span>
                   </span>
                   <span
                     lang={langue}
-                    className="font-serif text-lg leading-snug decoration-mise-en-avant decoration-2 underline-offset-4 group-hover:underline sm:text-xl"
+                    className="leading-snug font-medium"
                   >
                     {composerSelonLangue(c.titre, langue)}
                   </span>
-                  {duree && (
-                    <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
-                      <span className="sr-only">, lecture : </span>
-                      {duree}
-                    </span>
-                  )}
+                  <span className="flex items-center gap-2 text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+                    {duree && (
+                      <>
+                        <span className="sr-only">, lecture : </span>
+                        {duree}
+                      </>
+                    )}
+                    <ChevronRightIcon aria-hidden="true" className="size-4" />
+                  </span>
                 </Link>
               </li>
             );
@@ -73,17 +84,22 @@ export async function TableDesMatieres({ livreId, langue, chapitres }: TableProp
   );
 }
 
-/** Chargement : la forme de la table (titre, lignes entre filets). */
+/** La carte de la table : blanche, bordée, aux coins de 14 px. */
+const classeCarteTable = "overflow-hidden rounded-xl border border-border bg-card";
+
+/** Chargement : la forme de la table (la carte, son titre, ses lignes). */
 export function SqueletteTable() {
   return (
-    <div role="status">
+    <div role="status" className={classeCarteTable}>
       <span className="sr-only">Chargement des chapitres…</span>
       <div aria-hidden="true">
-        <Skeleton className={`h-8 w-56 rounded-sm ${VOILE}`} />
-        <ul className="mt-4 border-t-2 border-foreground/20">
+        <div className="flex h-[3.75rem] items-center px-5 sm:px-6">
+          <Skeleton className={`h-5 w-44 rounded-sm ${VOILE}`} />
+        </div>
+        <ul className="border-t border-border">
           {Array.from({ length: 5 }, (_, i) => (
-            <li key={i} className="flex items-center gap-4 border-b border-border py-4">
-              <Skeleton className={`h-5 w-5 rounded-sm ${VOILE}`} />
+            <li key={i} className="flex min-h-14 items-center gap-4 border-b border-border px-4 last:border-b-0 sm:px-6">
+              <Skeleton className={`size-8 rounded-lg sm:size-9 ${VOILE}`} />
               <Skeleton className={`h-5 rounded-sm ${VOILE}`} style={{ width: `${55 - i * 6}%` }} />
               <Skeleton className={`ml-auto h-4 w-12 rounded-sm ${VOILE}`} />
             </li>

@@ -7,8 +7,8 @@ Charte de l'interface web (`apps/web`), posée en F1 ; une règle ne change qu'a
 Choisie parmi trois maquettes (Revue, Atelier, Nuit de lecture) : une interface
 d'application, plus que de livre. **Elle prime sur les sections 1, 2 et 5** et sur la carte
 du catalogue ; le reste de la charte (couleurs imposées, contrastes, couvertures, lecteur,
-états, ton, mouvement) tient toujours. Première étape : thème, barre latérale, catalogue ;
-les autres pages suivront.
+états, ton, mouvement) tient toujours. Déjà passés : thème, barre latérale, catalogue, fiche et
+lecteur ; les autres pages suivront.
 
 - **Polices** : Inter pour l'interface, Space Grotesk (600) pour les titres et la marque.
   Newsreader reste la police **des livres** : texte de lecture et couvertures générées.
@@ -28,6 +28,18 @@ les autres pages suivront.
   l'ombre, titre (lien qui couvre la carte), auteur · année, étiquettes langue et chapitres
   sur l'accent. Grille de 2, 3 (640 px) puis 4 colonnes (1 280 px).
 - **Pied de page** : un filet fin, puis le colophon.
+- **Fiche** (prime sur la section 12 pour la fiche) : retour « ‹ Catalogue » ; la couverture
+  sur un panneau d'ombre aux coins de 14 px (collé dès 1 024 px, colonne de 17 rem) ; titre
+  en Space Grotesk (28, 36 puis 48 px), auteur en Inter ; les métadonnées en **tuiles**
+  (étiquette 12 px, valeur en demi-gras), autant que la largeur en tient, 7,5 rem au moins ;
+  le résumé et la table des matières en **cartes**. Table : numéro en pastille sur l'accent,
+  titre en Inter, durée et chevron ; toute la ligne est le lien, survol sur l'accent.
+- **Lecteur** : la **feuille** (`.lecteur`) sur le papier de lecture `--papier-lecture`
+  (`#FDFBF6` en clair ; la carte en sombre), bord fin, coins de 16 px. Le texte reste en
+  Newsreader, à 7:1 au moins sur la feuille (testé), à la même mesure (65 à 70 signes) :
+  la largeur de page compte le rembourrage. Au-dessus, le repère : « ‹ titre du livre » et
+  la pastille « Chapitre n sur N ». Dessous, le précédent et le suivant en deux cartes de
+  même poids.
 
 ## 1. Intention : « papier, encre et signet »
 

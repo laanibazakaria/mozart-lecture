@@ -48,6 +48,7 @@
   --color-mise-en-avant-texte: var(--mise-en-avant-texte);
   /* Encre du texte de lecture (lecteur), 7:1 au moins sur le papier. */
   --color-lecture-encre: var(--lecture-encre);
+  --color-papier-lecture: var(--papier-lecture);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -91,6 +92,8 @@
   --mise-en-avant-texte: oklch(0.525 0.15 40); /* #AF4318 */
   /* Encre de lecture : à peine plus douce que l'encre, 13,8:1 (7:1 au moins, testé). */
   --lecture-encre: oklch(0.27 0.03 220);
+  /* Papier de la feuille de lecture (Atelier) : les livres gardent leur papier chaud. */
+  --papier-lecture: oklch(0.988 0.007 84); /* #FDFBF6 */
   --chart-1: oklch(0.326 0.049 211.9);
   --chart-2: oklch(0.536 0.085 214.3);
   --chart-3: oklch(0.685 0.16 44.7);
@@ -160,6 +163,7 @@
     /* Lecture du soir : un papier moins éclatant que l'encre de l'interface, contre le
        halo des lettres claires sur fond sombre ; 12,3:1 (7:1 au moins, testé). */
     --lecture-encre: oklch(0.86 0.02 82);
+    --papier-lecture: oklch(0.22 0.026 226);
     --chart-1: oklch(0.81 0.075 200);
     --chart-2: oklch(0.76 0.1 205);
     --chart-3: oklch(0.74 0.15 50);
@@ -377,7 +381,8 @@
 }
 
 /*
- * Fiche d'un livre (section 12 de la charte) : une page de titre d'édition.
+ * Fiche d'un livre (sections 12 et 0 de la charte) : la couverture sur son panneau, puis
+ * des cartes (tuiles, résumé, table des matières).
  * Mobile : la couverture et le titre partagent la première ligne, l'entrée dans la lecture
  * reste au premier écran. À partir de 1 024 px : la grande couverture à gauche, qui reste en
  * vue pendant qu'on parcourt la table des matières ; tout le reste dans une colonne.
@@ -392,7 +397,7 @@
       "resume resume"
       "table table";
     column-gap: 1rem;
-    row-gap: 2rem;
+    row-gap: 1.5rem;
   }
   .fiche-couverture {
     grid-area: couverture;
@@ -415,7 +420,7 @@
     .fiche {
       grid-template-columns: 10rem minmax(0, 1fr);
       column-gap: 2rem;
-      row-gap: 2.5rem;
+      row-gap: 1.5rem;
     }
     .fiche-titre {
       align-self: end;
@@ -423,15 +428,15 @@
   }
   @media (min-width: 1024px) {
     .fiche {
-      grid-template-columns: 18rem minmax(0, 42rem);
+      grid-template-columns: 17rem minmax(0, 46rem);
       grid-template-areas:
         "couverture titre"
         "couverture infos"
         "couverture resume"
         "couverture table";
       grid-template-rows: auto auto auto 1fr;
-      column-gap: 4rem;
-      row-gap: 2.5rem;
+      column-gap: 2.5rem;
+      row-gap: 1.5rem;
     }
     .fiche-couverture {
       align-self: start;
@@ -448,18 +453,16 @@
 }
 
 /*
- * Lecteur (section 12 de la charte) : une page de livre au milieu de la table.
+ * Lecteur (sections 12 et 0 de la charte) : une feuille de papier posée sur l'atelier.
  * Une seule colonne centrée ; le texte en Newsreader, fer à gauche, sans justification,
- * césure selon la langue de l'<article>. Mesure de 65 à 70 signes par ligne à 1 440 px
- * (comptée par script sur les captures du lot 2).
+ * césure selon la langue de l'<article>. Mesure de 65 à 70 signes par ligne à 1 440 px :
+ * la largeur de la page compte le rembourrage de la feuille.
  */
 @layer components {
   .lecteur-page {
     width: 100%;
     margin-inline: auto;
-    /* 2,5 rem en haut, comme le catalogue en mobile : la queue du signet, qui pend du
-       double filet de l'en-tête, ne touche pas le repère. */
-    padding: 2.5rem 1rem 1.5rem;
+    padding: 1rem 1rem 1.5rem;
   }
   .lecteur-repere {
     display: flex;
@@ -467,16 +470,22 @@
     justify-content: space-between;
     gap: 1rem;
   }
-  .lecteur-ouverture {
-    margin-top: 2.5rem;
+  /* La feuille : le papier de lecture, un bord fin, des coins de 16 px. */
+  .lecteur {
+    margin-top: 0.75rem;
+    padding: 1.75rem 1.25rem 2rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background-color: var(--papier-lecture);
   }
   .lecteur-ouverture h1 {
-    font-size: 2rem;
+    font-size: 1.75rem;
     line-height: 1.12;
+    letter-spacing: -0.015em;
     hyphens: auto;
   }
   .lecteur-texte {
-    margin-top: 2.5rem;
+    margin-top: 2rem;
     font-family: var(--font-serif);
     font-size: 1.125rem;
     line-height: 1.65;
@@ -497,19 +506,19 @@
     margin-top: 0.9em;
   }
   .lecteur-fin {
-    margin-top: 3rem;
+    margin-top: 1rem;
   }
   @media (min-width: 640px) {
-    /* 19 px : une colonne de 31,75 rem (508 px) donne environ 67 signes. */
+    /* 19 px : une colonne de 32,5 rem (520 px) donne environ 67 signes. */
     .lecteur-page {
-      max-width: 34.75rem;
-      padding: 2.5rem 1.5rem 2rem;
+      max-width: 40.5rem;
+      padding: 1.5rem 1.5rem 2rem;
     }
-    .lecteur-ouverture {
-      margin-top: 4rem;
+    .lecteur {
+      padding: 2.5rem;
     }
     .lecteur-ouverture h1 {
-      font-size: 2.75rem;
+      font-size: 2.25rem;
     }
     .lecteur-texte {
       font-size: 1.1875rem;
@@ -517,23 +526,20 @@
     }
   }
   @media (min-width: 1024px) {
-    /* 21 px : une colonne de 35,5 rem (568 px) donne environ 67 signes. */
+    /* 21 px : une colonne de 36 rem (576 px) donne environ 67 signes. */
     .lecteur-page {
-      max-width: 39.5rem;
-      padding-inline: 2rem;
+      max-width: 46rem;
+      padding: 2rem 2rem 2rem;
     }
-    .lecteur-ouverture {
-      margin-top: 5rem;
+    .lecteur {
+      padding: 3rem;
     }
     .lecteur-ouverture h1 {
-      font-size: 3.25rem;
+      font-size: 2.75rem;
     }
     .lecteur-texte {
-      margin-top: 3rem;
+      margin-top: 2.5rem;
       font-size: 1.3125rem;
-    }
-    .lecteur-fin {
-      margin-top: 4rem;
     }
   }
 
