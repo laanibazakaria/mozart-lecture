@@ -1,6 +1,8 @@
 import { Logger } from '@nestjs/common';
 import type { DataSourceOptions } from 'typeorm';
 import type { Configuration } from './config.js';
+import { Livre } from './livres/livre.entity.js';
+import { CreerLivres1798110000000 } from './migrations/1798110000000-creer-livres.js';
 
 type Connexion = Pick<
   Configuration,
@@ -16,12 +18,12 @@ export function optionsBase(connexion: Connexion) {
     database: connexion.PGDATABASE,
     username: connexion.PGUSER,
     password: connexion.PGPASSWORD,
-    entities: [],
+    entities: [Livre],
     // Le schéma ne vient que des migrations. TypeORM note dans la table « migrations »
     // celles qu'il a appliquées : un redémarrage ne les rejoue pas.
     synchronize: false,
     migrationsRun: true,
-    migrations: [],
+    migrations: [CreerLivres1798110000000],
     // gen_random_uuid() est intégrée à PostgreSQL ; toute autre extension vient d'une
     // migration, jamais de TypeORM.
     uuidExtension: 'pgcrypto',
