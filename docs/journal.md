@@ -1537,7 +1537,18 @@ il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
     total.
   Essais refaits après correction : mise à niveau d'une base déjà migrée, base arrêtée puis
   figée, verrou de 85 s, arrêt sur une erreur définitive de Kafka (code de sortie 1).
+- Deuxième relecture, des seules corrections, dans les mêmes conditions : un point bloquant,
+  ajouté par la limite de 4,5 s, corrigé à la demande d'Abdessamad. Si la base se figeait plus
+  de 9 s pendant la transaction d'un import, le pilote rendait à la réserve une connexion dont
+  la transaction était encore ouverte : l'événement était noté sans que le livre change, et un
+  livre créé avec la réponse 201 pouvait disparaître. Une connexion dont une requête dépasse le
+  délai est maintenant fermée (`ClientBorne`). Vérifié avec un vrai PostgreSQL, figé pendant
+  l'INSERT, l'UPDATE puis le COMMIT, et par deux tests de plus (191).
 - Ce qui reste fragile :
+  - un POST qui répond 503 parce que la base est figée peut quand même créer le livre quand elle
+    repart : recommencer peut donc créer un doublon ;
+  - la deuxième migration ne connaît que le dernier événement de chaque livre : un événement
+    plus ancien, reçu de nouveau après la mise à niveau, serait appliqué ;
   - `TimeoutNegativeWarning` au démarrage : KafkaJS 2.2.4, qui n'est plus maintenu, calcule un
     délai négatif, que Node.js remplace par 1 ms. Sans effet observé ; non masqué ;
   - la table `evenements_traites` grandit d'une ligne par import, sans nettoyage ;
@@ -1560,3 +1571,7 @@ il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
   - `8afdd23` `catalogue: ajouter la liste, la fiche et la création des livres`
   - `9ac27ea` `catalogue: rendre un livre disponible à la réception de contenu.importe`
   - `d7c1b14` `catalogue: citer la cause d'un démarrage impossible`
+  - `f3044d3` `docs: compléter le journal du jalon B3`
+  - `51fd5cf` `catalogue: répondre 503 sans la base, borner les requêtes et retenir les
+    événements traités`
+  - `5cf09f5` `docs: contrat (503) et relecture du jalon B3`
