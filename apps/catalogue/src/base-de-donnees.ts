@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import type { DataSourceOptions } from 'typeorm';
+import { messageDe } from './commun/message-erreur.js';
 import type { Configuration } from './config.js';
 import { Livre } from './livres/livre.entity.js';
 import { CreerLivres1798110000000 } from './migrations/1798110000000-creer-livres.js';
@@ -33,8 +34,6 @@ export function optionsBase(connexion: Connexion) {
     connectTimeoutMS: 3000,
     // Une connexion inactive perdue (PostgreSQL arrêté) ne doit pas arrêter le service.
     poolErrorHandler: (erreur: unknown) =>
-      new Logger('PostgreSQL').warn(
-        `Connexion perdue : ${erreur instanceof Error ? erreur.message : 'cause inconnue'}`,
-      ),
+      new Logger('PostgreSQL').warn(`Connexion perdue : ${messageDe(erreur)}`),
   } satisfies DataSourceOptions;
 }

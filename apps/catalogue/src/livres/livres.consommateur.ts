@@ -7,6 +7,7 @@ import {
   Payload,
 } from '@nestjs/microservices';
 import { avecIdRequete } from '../commun/contexte-requete.js';
+import { messageDe } from '../commun/message-erreur.js';
 import {
   lireContenuImporte,
   TOPIC_CONTENU_IMPORTE,
@@ -137,9 +138,6 @@ function aRelire(erreur: unknown): KafkaRetriableException {
     type: type ?? (cause as { type?: unknown } | undefined)?.type,
   });
 }
-
-const messageDe = (erreur: unknown): string =>
-  erreur instanceof Error ? erreur.message : 'cause inconnue';
 
 const positionDe = (contexte: KafkaContext): string =>
   `partition ${contexte.getPartition()}, offset ${contexte.getMessage().offset}`;
