@@ -8,6 +8,7 @@ import {
 } from '@nestjs/microservices';
 import { avecIdRequete } from '../commun/contexte-requete.js';
 import { messageDe } from '../commun/message-erreur.js';
+import { estPanneBase } from '../commun/panne-base.js';
 import { TOPIC_REQUETES_STATUTS } from '../contrats/requete.js';
 import {
   lireRequeteStatut,
@@ -27,8 +28,9 @@ export class StatutsConsommateur {
 
   /**
    * requete.statut, groupe « requetes ». L'offset n'est validé qu'après le traitement, ou
-   * après le refus d'un message qui ne sera jamais valable. En cas de panne, l'erreur
-   * remonte à KafkaJS, qui relit le message.
+   * après le refus d'un message qui ne sera jamais valable. Seule une panne passagère (base
+   * injoignable ou figée) remonte à KafkaJS, qui relit le message : une erreur définitive
+   * ne doit jamais bloquer la partition.
    */
   @EventPattern<string>(TOPIC_REQUETES_STATUTS)
   statutRecu(
@@ -47,7 +49,7 @@ export class StatutsConsommateur {
             `Message ignoré (${positionDe(contexte)}) : ${evenement}`,
           );
         } else {
-          await this.appliquer(evenement, contexte);
+          await this.appliquerOuAbandonner(evenement, contexte);
         }
         await contexte.getConsumer().commitOffsets([
           {
@@ -63,6 +65,21 @@ export class StatutsConsommateur {
         throw aRelire(erreur);
       }
     });
+  }
+
+  /** Une erreur définitive (contrainte, donnée refusée) est journalisée, puis passée. */
+  private async appliquerOuAbandonner(
+    evenement: StatutRecu,
+    contexte: KafkaContext,
+  ): Promise<void> {
+    try {
+      await this.appliquer(evenement, contexte);
+    } catch (erreur) {
+      if (estPassagere(erreur)) throw erreur;
+      this.journal.error(
+        `Statut ${evenement.statut} de la demande ${evenement.requeteId} abandonné (${positionDe(contexte)}), erreur définitive : ${messageDe(erreur)}`,
+      );
+    }
   }
 
   /**
@@ -84,14 +101,14 @@ export class StatutsConsommateur {
       );
     } else if (issue === 'ignore') {
       this.journal.log(
-        `Demande ${requeteId} déjà au-delà de ${statut} : statut ignoré (message ${id})`,
+        `Demande ${requeteId} : statut ${statut} ignoré, il ne la fait pas avancer (message ${id})`,
       );
     } else {
       this.journal.log(`Demande ${requeteId} : ${statut} (message ${id})`);
     }
   }
 
-  /** Un essai, puis trois autres après 1, 2 et 4 s. */
+  /** Un essai, puis trois autres après 1, 2 et 4 s, pour une panne passagère seulement. */
   private async avecReprises<T>(
     action: () => Promise<T>,
     signeDeVie: () => Promise<void>,
@@ -102,6 +119,7 @@ export class StatutsConsommateur {
       try {
         return await avecDelai(action());
       } catch (erreur) {
+        if (!estPassagere(erreur)) throw erreur;
         this.journal.warn(
           `Base indisponible, nouvel essai dans ${attente} ms : ${messageDe(erreur)}`,
         );
@@ -118,12 +136,19 @@ const attendre = (ms: number): Promise<void> =>
     setTimeout(suite, ms);
   });
 
+/** La base n'a pas répondu à temps : une panne passagère, comme une base injoignable. */
+class DelaiDepasse extends Error {}
+
+/** Base injoignable ou figée : le message sera relu. Toute autre erreur est définitive. */
+const estPassagere = (erreur: unknown): boolean =>
+  erreur instanceof DelaiDepasse || estPanneBase(erreur);
+
 /** Une base figée ne doit pas bloquer la partition. L'écriture est idempotente. */
 async function avecDelai<T>(action: Promise<T>): Promise<T> {
   let minuteur: NodeJS.Timeout | undefined;
   const delai = new Promise<never>((_, refuser) => {
     minuteur = setTimeout(
-      () => refuser(new Error(`pas de réponse en ${DELAI_MAX_MS} ms`)),
+      () => refuser(new DelaiDepasse(`pas de réponse en ${DELAI_MAX_MS} ms`)),
       DELAI_MAX_MS,
     );
   });

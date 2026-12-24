@@ -48,6 +48,20 @@ describe('lireRequeteStatut', () => {
     });
   });
 
+  it('retire le caractère nul et les caractères de contrôle, refusés par PostgreSQL', () => {
+    expect(
+      lireRequeteStatut(
+        message({
+          statut: 'echec',
+          erreur: 'stderr\u0000 :\u0007 ligne 1\nligne 2',
+        }),
+      ),
+    ).toMatchObject({ erreur: 'stderr : ligne 1\nligne 2' });
+    expect(
+      lireRequeteStatut(message({ statut: 'echec', erreur: '\u0000\u0000' })),
+    ).toMatchObject({ erreur: 'Le traitement a échoué.' });
+  });
+
   it(`coupe une erreur à ${ERREUR_MAX} caractères`, () => {
     const lu = lireRequeteStatut(
       message({ statut: 'echec', erreur: 'x'.repeat(2000) }),

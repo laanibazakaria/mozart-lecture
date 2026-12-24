@@ -54,9 +54,26 @@ export function lireRequeteStatut(message: unknown): StatutRecu | string {
   }
 }
 
+/**
+ * Caractères de contrôle, sauf la tabulation et les fins de ligne. PostgreSQL refuse le
+ * caractère nul dans un texte (22021) : gardé, il ferait relire le message sans fin.
+ */
+const estControle = (code: number): boolean =>
+  (code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d) ||
+  code === 0x7f;
+
+/** Parcourt les unités UTF-16 : un emoji (deux unités) n'est jamais coupé. */
+function sansControles(texte: string): string {
+  let propre = '';
+  for (let i = 0; i < texte.length; i += 1) {
+    if (!estControle(texte.charCodeAt(i))) propre += texte[i];
+  }
+  return propre;
+}
+
 /** Le contrat donne un texte pour « echec » ; sans lui, la demande échoue quand même. */
 function messageErreur(erreur: unknown): string {
-  const texte = typeof erreur === 'string' ? erreur.trim() : '';
+  const texte = typeof erreur === 'string' ? sansControles(erreur).trim() : '';
   if (texte === '') return ERREUR_PAR_DEFAUT;
   return texte.length > ERREUR_MAX
     ? `${texte.slice(0, ERREUR_MAX - 1)}…`

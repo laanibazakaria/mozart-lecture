@@ -36,7 +36,13 @@ export function optionsBase(connexion: Connexion) {
     // PostgreSQL annule une requête trop longue ; s'il est figé, le pilote l'abandonne. Sans
     // cela, des requêtes bloquées finiraient par occuper toutes les connexions. Plus court
     // que le délai du consommateur Kafka (5 s). Vaut aussi pour les migrations.
-    extra: { statement_timeout: 4000, query_timeout: 4500 },
+    extra: {
+      statement_timeout: 4000,
+      query_timeout: 4500,
+      // Le relais garde sa transaction ouverte pendant les envois à Kafka (5 s par message
+      // au plus) : au-delà, PostgreSQL la ferme et libère les lignes de l'outbox.
+      idle_in_transaction_session_timeout: 15000,
+    },
     // Une connexion inactive perdue (PostgreSQL arrêté) ne doit pas arrêter le service.
     poolErrorHandler: (erreur: unknown) =>
       new Logger('PostgreSQL').warn(`Connexion perdue : ${messageDe(erreur)}`),

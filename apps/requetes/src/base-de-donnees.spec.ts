@@ -37,6 +37,7 @@ describe('optionsBase', () => {
     expect(options.extra).toEqual({
       statement_timeout: 4000,
       query_timeout: 4500,
+      idle_in_transaction_session_timeout: 15000,
     });
   });
 

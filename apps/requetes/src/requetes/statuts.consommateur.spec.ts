@@ -9,6 +9,11 @@ import type { RequetesService } from './requetes.service.js';
 import { StatutsConsommateur } from './statuts.consommateur.js';
 
 const ID = '6f1c2b9e-4a8d-4f61-9a55-2f4f1d3c8e10';
+/** Ce que lève le pilote pg quand PostgreSQL ne répond pas : une panne passagère. */
+const panneBase = () =>
+  Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:5432'), {
+    code: 'ECONNREFUSED',
+  });
 const MESSAGE = {
   id: ID,
   type: 'requete.statut',
@@ -113,9 +118,9 @@ describe('StatutsConsommateur', () => {
 
   it('réessaie après 1, 2 puis 4 s, avec un signe de vie à chaque essai', async () => {
     appliquerStatut
-      .mockRejectedValueOnce(new Error('panne'))
-      .mockRejectedValueOnce(new Error('panne'))
-      .mockRejectedValueOnce(new Error('panne'));
+      .mockRejectedValueOnce(panneBase())
+      .mockRejectedValueOnce(panneBase())
+      .mockRejectedValueOnce(panneBase());
     const fin = recevoir();
     await vi.advanceTimersByTimeAsync(6999);
     expect(appliquerStatut).toHaveBeenCalledTimes(3);
@@ -128,13 +133,32 @@ describe('StatutsConsommateur', () => {
   });
 
   it('rend le message à KafkaJS si la panne dure, sans valider l’offset', async () => {
-    appliquerStatut.mockRejectedValue(new TypeError('panne'));
+    appliquerStatut.mockRejectedValue(panneBase());
     const fin = expect(recevoir()).rejects.toBeInstanceOf(
       KafkaRetriableException,
     );
     await vi.advanceTimersByTimeAsync(7000);
     await fin;
     expect(commitOffsets).not.toHaveBeenCalled();
+  });
+
+  it('passe un statut que la base refuse pour de bon, sans nouvel essai', async () => {
+    // Le caractère nul, si la validation le laissait passer : 22021 de PostgreSQL.
+    appliquerStatut.mockRejectedValue(
+      Object.assign(
+        new Error('invalid byte sequence for encoding "UTF8": 0x00'),
+        {
+          code: '22021',
+        },
+      ),
+    );
+    await recevoir();
+    expect(appliquerStatut).toHaveBeenCalledOnce();
+    expect(signeDeVie).toHaveBeenCalledOnce();
+    expect(commitOffsets.mock.calls).toEqual([[VALIDE]]);
+    expect(lignes.map((l) => l.niveau)).toEqual(['error']);
+    expect(lignes[0].texte).toContain('erreur définitive');
+    expect(lignes[0].texte).not.toContain('Base indisponible');
   });
 
   it('n’attend pas plus de 5 s une base figée', async () => {
