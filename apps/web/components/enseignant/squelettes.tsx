@@ -1,10 +1,10 @@
+import { classeTitreTravail, classeTuile, classeTuiles } from "@/components/enseignant/fiche-travail";
 import { RappelFormat } from "@/components/enseignant/rappel-format";
 import { RepereEnseignant } from "@/components/enseignant/repere";
 import {
   Barre,
   BoutonSquelette,
   ChampSquelette,
-  ColophonSquelette,
   TexteVoile,
   TitreSquelette,
   ZoneChargement,
@@ -48,13 +48,24 @@ export function SqueletteFicheTravail() {
                 <Barre className="aspect-[2/3] w-full rounded-[2px_4px_4px_2px]" />
               </div>
               <div className="atelier-titre">
-                <TitreSquelette className="text-[1.75rem] leading-[1.1] sm:text-[2.5rem] lg:text-5xl" />
-                <div className="mt-2 text-lg sm:mt-3 sm:text-xl">
+                <TitreSquelette className={classeTitreTravail} />
+                <div className="mt-2 text-base sm:mt-3 sm:text-lg">
                   <Barre className="inline-block h-[0.7em] w-[min(100%,9ch)] align-middle" />
                 </div>
               </div>
               <div className="atelier-infos">
-                <ColophonSquelette termes={4} className="items-start" />
+                <div className={classeTuiles}>
+                  {Array.from({ length: 4 }, (_, i) => (
+                    <div key={i} className={classeTuile}>
+                      <div className="flex h-4 items-center">
+                        <Barre className="h-3 w-14" />
+                      </div>
+                      <div className="mt-0.5 flex h-6 items-center">
+                        <Barre className="h-4" style={{ width: `${3 + (i % 3) * 1.25}rem` }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
                 <p className="mt-4 max-w-[38rem] text-[0.9375rem]">
                   <TexteVoile>
                     Ce livre est un brouillon : il n’apparaît pas encore dans le catalogue. Il y
@@ -65,7 +76,7 @@ export function SqueletteFicheTravail() {
               <div className="atelier-suite">
                 <div className="import">
                   <div className="import-colonne">
-                    <h2 className="text-2xl sm:text-3xl">Le texte</h2>
+                    <h2 className="text-xl sm:text-2xl">Le texte</h2>
                     <p className="mt-2 text-[0.9375rem] sm:text-base">
                       <TexteVoile>Choisissez le fichier du livre, puis importez-le.</TexteVoile>
                     </p>

@@ -1,4 +1,5 @@
 import Form from "next/form";
+import { SearchIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,20 +19,26 @@ export function Recherche({ q, langue }: RechercheProps) {
         Rechercher un titre ou un auteur
       </Label>
       <div className="flex gap-2">
-        <Input
-          // La clé remet le champ à jour quand la recherche change par un lien.
-          key={q ?? ""}
-          id="recherche"
-          name="q"
-          type="search"
-          defaultValue={q ?? ""}
-          maxLength={LONGUEUR_MAX_RECHERCHE}
-          autoComplete="off"
-          enterKeyHint="search"
-          className="h-11 rounded-md bg-card px-3 text-base md:text-base dark:bg-card"
-        />
+        <div className="relative flex-1">
+          <SearchIcon
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3.5 size-[1.125rem] -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            // La clé remet le champ à jour quand la recherche change par un lien.
+            key={q ?? ""}
+            id="recherche"
+            name="q"
+            type="search"
+            defaultValue={q ?? ""}
+            maxLength={LONGUEUR_MAX_RECHERCHE}
+            autoComplete="off"
+            enterKeyHint="search"
+            className="h-11 rounded-lg bg-card pr-3 pl-10 text-base md:text-base dark:bg-card"
+          />
+        </div>
         {langue && <input type="hidden" name="langue" value={langue} />}
-        <Button type="submit" className="h-11 rounded-md px-5 text-[0.9375rem]">
+        <Button type="submit" className="h-11 rounded-lg px-5 text-[0.9375rem]">
           Rechercher
         </Button>
       </div>

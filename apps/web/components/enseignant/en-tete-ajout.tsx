@@ -8,10 +8,10 @@ export function EnTeteAjout() {
     <>
       <RepereEnseignant retour={{ href: "/", libelle: "Catalogue" }} etape={1} />
       <header className="atelier-ouverture">
-        <h1 id="titre-page" className="text-[2rem] leading-tight sm:text-5xl">
+        <h1 id="titre-page" className="text-[1.75rem] leading-tight tracking-[-0.015em] sm:text-[2rem]">
           Ajouter un livre
         </h1>
-        <p className="mt-3 text-[1.0625rem] text-muted-foreground sm:mt-4 sm:text-lg">
+        <p className="mt-2 text-muted-foreground">
           {typographier(
             "Créez la fiche, puis importez le texte. Le livre reste en brouillon, invisible dans le catalogue, jusqu’à l’import.",
           )}

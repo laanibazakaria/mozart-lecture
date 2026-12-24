@@ -31,7 +31,7 @@ export function SqueletteInscription() {
       sortie={<TexteVoile>{typographier("Déjà un compte ? Se connecter")}</TexteVoile>}
     >
       <ZoneChargement annonce="Chargement du formulaire d’inscription…">
-        <ChampSquelette libelle="Nom" aide="Il s’affichera dans l’en-tête du site." />
+        <ChampSquelette libelle="Nom" aide="Il s’affichera dans la navigation du site." />
         <ChampSquelette libelle="Adresse électronique" />
         <ChampSquelette libelle="Mot de passe" aide={`${LONGUEUR_MIN_MOT_DE_PASSE} caractères au moins.`} />
         <BoutonSquelette libelle="Créer mon compte" />

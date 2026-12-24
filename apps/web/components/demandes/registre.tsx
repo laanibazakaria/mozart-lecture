@@ -8,9 +8,9 @@ import { adresseChapitre } from "@/lib/lecture";
 import type { Resultat } from "@/lib/livre-charge";
 import { composerSelonLangue } from "@/lib/typographie";
 
-// Le registre des demandes (section 14 de la charte) : une liste ordonnée, plus récente
-// d'abord, ouverte par le filet d'encre des états ; une entrée par demande, séparée par un
-// filet fin. Ni carte, ni ombre, ni compteur : un registre, pas un tableau de bord.
+// Le registre des demandes (sections 14 et 0 de la charte) : une liste ordonnée, plus récente
+// d'abord, dans une carte blanche ; une ligne par demande, séparée par un filet fin. Ni
+// ombre, ni compteur : un registre, pas un tableau de bord.
 // Sous l'entrée : le résumé, le lecteur audio ou la raison de l'échec (lot 2).
 
 /** Identifiant du titre d'une entrée : cible du focus pour la demande envoyée. */

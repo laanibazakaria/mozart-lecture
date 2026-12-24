@@ -57,7 +57,7 @@ export function ChampSquelette({
   return (
     <div className="champ">
       <p className="mb-2 text-[0.9375rem] leading-snug font-medium">{libelle}</p>
-      <Barre className={cn("w-full rounded-md", hauteur)} />
+      <Barre className={cn("w-full rounded-lg", hauteur)} />
       {aide && <p className="champ-aide">{aide}</p>}
     </div>
   );
@@ -68,31 +68,12 @@ export function BoutonSquelette({ libelle, className }: { libelle: string; class
   return (
     <Barre
       className={cn(
-        "mt-7 flex h-11 w-full items-center justify-center rounded-md px-6 text-[0.9375rem] font-medium sm:inline-flex sm:w-auto",
+        "bouton-squelette mt-7 flex h-11 w-full items-center justify-center rounded-lg px-6 text-[0.9375rem] font-medium sm:inline-flex sm:w-auto",
         className,
       )}
     >
       <span className="invisible">{libelle}</span>
     </Barre>
-  );
-}
-
-/** Un colophon (fiche publique, fiche de travail) : termes et valeurs en barres. */
-export function ColophonSquelette({ termes, className }: { termes: number; className?: string }) {
-  return (
-    <div className={cn("flex flex-wrap gap-x-8 gap-y-4 border-y border-border py-4 sm:gap-x-10", className)}>
-      {Array.from({ length: termes }, (_, i) => (
-        <div key={i}>
-          {/* Capitales (12 px, interligne 1 rem) puis valeur de 15 px (interligne 1,6). */}
-          <div className="flex h-4 items-center">
-            <Barre className="h-3 w-14" />
-          </div>
-          <div className="mt-1 flex h-[1.5rem] items-center">
-            <Barre className="h-4" style={{ width: `${4 + (i % 3) * 1.5}rem` }} />
-          </div>
-        </div>
-      ))}
-    </div>
   );
 }
 
