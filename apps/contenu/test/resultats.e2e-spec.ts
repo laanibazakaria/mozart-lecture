@@ -94,6 +94,13 @@ describe('résultats et médias', () => {
       expect(rep.body.resultatId).toBe(doubles.resultats.lignes[0].id);
     });
 
+    it('une demande déjà traitée est relue, sans nouvelle écriture', async () => {
+      await resume().expect(201);
+      const inserer = vi.spyOn(doubles.resultats, 'inserer');
+      await resume().expect(200);
+      expect(inserer).not.toHaveBeenCalled();
+    });
+
     it('la même demande écrite en majuscules : 200 et le même résultat', async () => {
       const premier = await resume().expect(201);
       const second = await resume({
