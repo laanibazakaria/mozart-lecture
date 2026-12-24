@@ -1636,3 +1636,165 @@ il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
 - Commits :
   - `2281d37` `contenu: créer le service (import, chapitres, résultats, audio par plages)`
   - `cc959a6` `contenu: laisser les essais de KafkaJS par défaut pour le producteur idempotent`
+
+### Hors jalon · Nouvelle direction visuelle « Atelier » de l'interface
+
+- Date : 24 décembre (commits de 12 h 47 à 13 h 32, après une étape de maquettes).
+- Qui pilotait : Zakaria, en attendant la fin de B3.
+- Agent : Claude Code 2.1.353 (modèle Claude Opus 5.5), dans la session qui a ensuite fait
+  B5. Branche : `feat/design-interface`, créée depuis `main` ; PR #17.
+- Ce n'est pas un jalon du prof : aucun prompt de `docs/prompts-jalons.md` ne le demande.
+  Ni `META_PROMPT` ni plan validé avant le code ; à la place, trois maquettes comparées
+  (choix « B · Atelier »), puis une page à la fois, chacune vérifiée à l'écran avant la
+  suivante.
+- Ce que l'agent a fait (`apps/web` et `docs/direction-artistique.md` seulement) : polices
+  Inter et Space Grotesk (Newsreader gardée pour les livres), surfaces claires et cartes
+  blanches, barre latérale pétrole, puis la fiche et le lecteur, les demandes et les états,
+  la connexion et l'inscription, l'espace enseignant. Charte : nouvelle section 0.
+- Écart avec une consigne du prof : le prompt F0 demande « un en-tête avec le nom
+  « MOZART Lecture » et les liens « Catalogue » et « Connexion » ». L'en-tête est remplacé
+  par une barre latérale qui porte le nom et les mêmes liens (en haut de la page sur
+  mobile). À faire confirmer par le prof, ou à défaut par l'équipe.
+- Gardé tel quel : les quatre couleurs imposées par le skill (`--primary` #0E3B43,
+  `--ring` #1F7A8C, `--accent` #EAF2F2, `--mise-en-avant` #E8743B), l'orange réservé à la
+  position courante et à « en cours » ; aucun contrat, aucune version, aucun service.
+- Erreurs repérées et corrections : une icône passée d'un composant serveur à un composant
+  client (« Functions cannot be passed directly to Client Components »), remplacée par
+  l'élément rendu ; une tuile de durée qui débordait sur la fiche ; le lecteur audio
+  confondu avec la ligne active de « Mes demandes » ; un remplacement CSS qui avait élargi
+  la couverture de la fiche publique, remis avant le commit.
+- Vérifications lancées et résultat : à chaque page, `npm run lint`, `npx tsc --noEmit`,
+  `npm run build` et `npm test` (249 sur 249, dont les contrastes et les couleurs imposées
+  dans `tests/theme.test.mjs`) ; rendu vérifié contre la passerelle simulée en clair, en
+  sombre et à 375 px. Le badge orange « En cours » n'a pas été vu à l'écran (la passerelle
+  simulée termine trop vite).
+- Ce qui reste fragile :
+  - la PR #17 a été fusionnée par Zakaria moins d'une minute après son ouverture, sans
+    relecture d'Abdessamad. La charte dit que ses règles se changent avec l'équipe : la
+    relecture reste à faire, après coup ;
+  - Google Fonts injoignable pendant le développement : rendu vu avec les polices de
+    secours seulement.
+- Commits : `7b4cba2` `web: direction Atelier (thème, barre latérale, catalogue)`,
+  `3d6b54e` `web: fiche et lecteur en Atelier`, `eade2be` `web: demandes et états en
+  Atelier`, `0117b83` `web: connexion et inscription en Atelier`, `05ccb3a` `web: espace
+  enseignant en Atelier`.
+
+### Jalon B5 · Le service requetes
+
+- Date et durée : 24 décembre, environ 1 heure
+- Qui pilotait : Zakaria, pendant qu'Abdessamad finissait B3.
+- Agent : Claude Code 2.1.353 (modèle Claude Opus 5.5). Branche : `feat/b5-requetes`, créée
+  depuis `main` à `2abb7de`.
+- Prompt : celui de `docs/prompts-jalons.md`, sans précision ajoutée. B5 ne dépend pas de
+  B3 : requetes n'appelle pas le catalogue et ne lit aucun de ses événements.
+- Écarts avec la méthode du prof (`docs/META_PROMPT.md`, `docs/prompts-jalons.md`) :
+  - pas de session neuve : B5 a été fait dans la session du design « Atelier », sans le
+    prompt de démarrage ni l'étape « Avant toute chose » ;
+  - pas de plan présenté ni accepté avant le code : sur « Oui, démarre B5 », l'agent a lu
+    le prompt, les trois skills et les contrats, puis il a codé directement ;
+  - les commits ont été faits par l'agent, pas par l'équipe après relecture.
+  Pour rattraper la relecture, une session indépendante, qui n'a pas écrit le code, relit
+  la branche (voir « Relecture » ci-dessous). B6 reprendra la méthode complète.
+- Plan de l'agent : aucun plan soumis (voir ci-dessus). Le découpage suivi : socle repris
+  du catalogue, migration, routes et idempotence, outbox et relais, consommateur des
+  statuts, tests, essai réel.
+- Ce que l'agent a fait : `apps/requetes` (NestJS 12.6, TypeORM 1.1, KafkaJS 2.2.4) :
+  - tables `requetes` et `outbox` par une migration ; index unique
+    `(utilisateur_id, cle_idempotence)`, index de « Mes demandes », index partiel des
+    messages en attente ; contraintes `CHECK` pour le type, le statut, le chapitre ;
+  - `POST /api/v1/requetes` : validation (400), identité de la passerelle (401) ; même clé,
+    même utilisateur : 200 et la même demande ; sinon la demande et son message
+    `requete.soumise` dans une seule transaction, puis 202 et `Location`. Deux envois
+    simultanés de la même clé : le second relit la demande du premier ;
+  - `GET /api/v1/requetes` (50 plus récentes) et `GET /api/v1/requetes/{id}` (404 pour la
+    demande d'un autre) ;
+  - relais de l'outbox : un passage toutes les `OUTBOX_INTERVALLE_MS`, jamais deux à la
+    fois ; 100 messages au plus, pris dans l'ordre avec `FOR UPDATE SKIP LOCKED` (deux
+    instances ne prennent pas les mêmes) ; publiés un par un, il s'arrête au premier échec ;
+  - consommateur de `mozart.requetes.statuts` (groupe `requetes`) : l'UPDATE ne passe que
+    depuis un statut antérieur, donc un statut relu ou en retard est ignoré ; offset validé
+    après le traitement ; 3 nouveaux essais (1, 2, 4 s) si la base ne répond pas.
+- Repris du catalogue (branche `feat/b3-catalogue`, pas encore fusionnée) : `commun/`
+  (journaux, Problem Details, 503 sans la base), `kafka/` (serveur, suivi de santé, arrêt
+  définitif), la configuration et la forme du consommateur. Les services ne partagent pas de
+  code : si la relecture de B3 corrige l'un de ces fichiers, corriger aussi la copie de
+  requetes.
+- Choix à valider par l'équipe :
+  - `Idempotency-Key` : 1 à 200 caractères ASCII visibles, sinon 400 (le contrat ne donne
+    pas de format ; la passerelle simulée accepte 1 à 200 caractères) ;
+  - la même clé avec un autre corps renvoie quand même la demande d'origine, en 200 ;
+  - `echec` sans `erreur` : la demande échoue avec « Le traitement a échoué. » ; l'erreur
+    est coupée à 500 caractères. `termine` sans `resultatId` valide est refusé et
+    journalisé ;
+  - le `mediaId` reçu n'est pas gardé : la ressource Requete du contrat n'en a pas ;
+    l'interface le lit dans le résultat.
+- Problèmes rencontrés :
+  - Kafka marqué « unhealthy » par Docker : sa commande de santé met plus de 10 s à
+    répondre sur ce poste, mais le broker fonctionne (topics listés, messages lus). À
+    surveiller en B7, où les services attendent la santé de Kafka.
+- Vérifications lancées et résultat :
+  - lint, build et 151 tests sur 151, sans Docker (base remplacée par un double), dont les
+    transitions de statut, l'idempotence (même clé, autre utilisateur, envois simultanés) et
+    l'ordre de l'outbox ;
+  - avec PostgreSQL, Kafka, auth et la passerelle réels, par le port 8080 : `/sante/pret`
+    200 ; sans jeton 401 ; type `TRADUCTION` 400 ; première demande 202 et `Location` ;
+    même clé 200 et même `id`, sans nouveau message dans l'outbox ; liste 200 ; demande d'un
+    autre étudiant 404 ;
+  - Kafka : le message sur la partition 2, clé `requeteId`, en-tête
+    `x-request-id: verif-b5-premiere`, `correlationId` identique ; `publie_le` rempli ;
+  - statuts publiés à la main : `en_cours`, `termine`, puis un `en_cours` et un `echec` en
+    retard : la demande reste `termine` avec son `resultatId` ; groupe `requetes` à jour
+    (retard 0) ;
+  - comptes d'essai `essai.b5.…@mozart.test` créés dans la base `auth` locale, avec des
+    mots de passe aléatoires jamais affichés.
+- Ce qui reste fragile :
+  - Kafka arrêté pendant que le service tourne : couvert par les tests seulement, pas
+    essayé en vrai (le broker est partagé) ;
+  - le relais garde sa transaction ouverte pendant l'envoi à Kafka (5 s par message au
+    plus) ; PostgreSQL la ferme après 15 s d'inactivité ;
+  - la suite complète (une demande « terminée ») attend traitement (B6) ;
+  - image Docker non faite : à vérifier en B7.
+- Relecture indépendante, le 24 décembre, par une autre session de Claude Code qui n'avait
+  pas écrit le code, sur une copie de la branche à `bd85124` (`git worktree --detach`) :
+  - verdict : la PR peut être ouverte ; aucun point bloquant ; contrat conforme, rejoué par
+    le port 8080 et dans Kafka (dont 10 envois simultanés de la même clé : un 202, neuf 200,
+    une seule demande, un seul message) ; base coupée par un proxy TCP : 503, puis retour à
+    200 ;
+  - important 1 : un `echec` dont l'erreur contient le caractère nul (U+0000) est refusé par
+    PostgreSQL (22021) ; le consommateur le réessayait comme une panne, sans valider
+    l'offset : partition bloquée pour toujours, reproduit sur le vrai consommateur ;
+  - important 2 : les tests remplaçaient le dépôt par un double en mémoire ; 13 mutations
+    volontaires du code sur 26 passaient inaperçues (outbox, transaction, UPDATE
+    conditionnel, relais, clé et en-tête Kafka, lectures limitées à l'utilisateur, tri) ;
+  - mineurs : même clé avec un autre corps (200, le brouillon IETF conseille 422) ; deux
+    journaux trompeurs ; transaction du relais ouverte pendant les envois ; 503 en 9,2 s
+    quand la base est figée, près des 10 s de la passerelle ; socle copié de B3 et un seul
+    gros commit ;
+  - non vérifié par la relecture : Kafka coupé pendant que le service tourne, le message
+    poison sur le vrai Kafka partagé, deux relais sous charge.
+- Corrections après la relecture (plan présenté, accepté par Zakaria, puis appliqué) :
+  - important 1 (`b233af9`) : le caractère nul et les caractères de contrôle sont retirés
+    du message d'erreur ; le consommateur ne réessaie et ne relit que les pannes passagères
+    de la base (`estPanneBase`, délai dépassé) ; une erreur définitive est journalisée et
+    l'offset validé ;
+  - important 2 (`c52ee91`, puis le commit de ce journal) : test du relais avec un faux
+    Kafka ; `npm run test:integration` contre le vrai PostgreSQL, dans un schéma temporaire
+    supprimé à la fin (garde-fou sur le schéma courant), lecture par index interdite pour
+    que l'ordre de l'outbox ne tienne qu'à son `ORDER BY` ; le message poison y est rejoué ;
+    `npm test` reste sans Docker ;
+  - mineurs 2 et 3 : journaux corrigés ; `idle_in_transaction_session_timeout` de 15 s ;
+  - laissés à l'équipe : 200 ou 422 pour la même clé avec un autre corps (il faudrait
+    changer le contrat) ; le 503 en 9 s ; l'historique n'est pas réécrit.
+- Vérifications après les corrections : lint, build, 158 tests sur 158 (`npm test`) et
+  15 sur 15 (`npm run test:integration`, PostgreSQL réel) ; les vraies tables `requetes` et
+  `outbox` inchangées, aucun schéma d'essai restant. Les 13 mutations que la relecture
+  avait vues passer, rejouées une à une sur la copie de relecture : 12 détectées au premier
+  essai ; la treizième (outbox sans `ORDER BY`) passait parce que PostgreSQL lisait l'index
+  partiel, déjà trié ; après le test ajouté, 13 sur 13. L'app s'est fermée pendant ce
+  travail : aucun fichier muté ni schéma d'essai n'est resté.
+- Commits :
+  - `e8da997` `requetes: créer le service (demandes, idempotence, outbox, statuts)`
+  - `b233af9` `requetes: ne plus bloquer une partition sur une erreur définitive`
+  - `c52ee91` `requetes: tester le relais et le SQL du dépôt contre PostgreSQL`
+  - `requetes: vérifier l'ordre de l'outbox ; journal de la relecture B5`
+  - et pour le journal seul : `bd85124`, `8602cae`
