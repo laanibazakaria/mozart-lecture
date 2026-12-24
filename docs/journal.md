@@ -1444,8 +1444,13 @@ il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
   seulement. Avec le vrai auth, par le port 8080 : inscription 201, connexion 200, `moi` 200,
   401 avec un jeton falsifié ou absent, fausse identité ignorée, 404 sur `/internal` et
   `/.well-known`, 502 sur `/api/v1/livres` (normal avant B3), `x-request-id` dans chaque
-  réponse. Compte `b2-essai@essai.local` créé puis supprimé avec l'accord d'Abdessamad ; les
-  2 autres comptes vérifiés inchangés.
+  réponse de ces essais (exceptions ci-dessous). Compte `b2-essai@essai.local` créé puis
+  supprimé avec l'accord d'Abdessamad ; les 2 autres comptes vérifiés inchangés.
+- Relecture indépendante, le 24 décembre, par un agent qui n'avait pas écrit le code, sur une
+  copie de la branche, avec de faux services et une clé de test : rien de bloquant ni
+  d'important, 5 points mineurs ; la PR peut être ouverte. Lint, build et 198 tests passent ;
+  sur 31 modifications qui affaiblissent le code, 30 font échouer au moins un test. Les
+  essais avec le vrai auth n'ont pas été refaits.
 - Ce qui reste fragile :
   - les demandes qui passent par l'interface web ont toutes la même adresse IP : ses
     utilisateurs partagent les 300 demandes par minute ;
@@ -1462,7 +1467,18 @@ il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
     auraient chacune le leur ;
   - si un service se tait au milieu d'une réponse sans couper, la passerelle attend ;
   - avec `Connection: close`, un client peut perdre la réponse 413 d'un envoi trop gros ;
+  - `x-request-id` manque quand Node.js répond lui-même, avant le code de la passerelle : 400
+    (requête mal formée), 417 (`Expect` inconnu), 431 (en-têtes trop gros). Ces réponses ne
+    sont pas non plus au format Problem Details ;
   - image Docker non faite : à vérifier en B7.
+- Corrections reportées, relevées par la relecture :
+  - `/sante` tolère la casse et la barre finale : `/SANTE/vivant` et `/sante/vivant/` donnent
+    200 au lieu de 404 ;
+  - `/sante/pret` appelle auth à chaque demande, sans limite de débit ;
+  - aucun test ne prouve qu'un jeton RS384 ou PS256 est refusé ; il l'est bien (401), vérifié
+    pendant la relecture ;
+  - quatre paquets NestJS sont en `~12.6.3`, pas en version exacte, comme dans auth ;
+    `package-lock.json` fixe 12.6.3.
 - Commits :
   - `a611f85` `gateway: créer la base de la passerelle (configuration, journaux, erreurs, santé)`
   - `ec27876` `gateway: relayer en flux les 14 routes du contrat`
