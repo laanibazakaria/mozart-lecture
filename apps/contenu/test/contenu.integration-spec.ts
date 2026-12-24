@@ -123,15 +123,23 @@ describe('contenu contre MongoDB', () => {
     });
 
     it('liste dans l’ordre des numéros, sans le texte, quel que soit l’ordre d’écriture', async () => {
+      // Sans l'index { livreId, numero }, MongoDB rend les documents dans l'ordre
+      // d'écriture : seul le tri du dépôt peut les remettre dans l'ordre.
+      const sansIndex = connexion.model(
+        `${ChapitreDocument.name}SansIndex`,
+        SchemaChapitre.clone().clearIndexes(),
+        `${PREFIXE}chapitres_sans_index`,
+      );
+      await sansIndex.init();
       const livreId = randomUUID();
-      await chapitres.insertMany(
+      await sansIndex.insertMany(
         [3, 1, 2].map((n) => ({
           livreId,
           ...chapitre(n),
           importeLe: new Date(),
         })),
       );
-      expect(await depotChapitres.lister(livreId)).toEqual([
+      expect(await new DepotChapitres(sansIndex).lister(livreId)).toEqual([
         { numero: 1, titre: 'Chapitre 1', nbMots: 2 },
         { numero: 2, titre: 'Chapitre 2', nbMots: 2 },
         { numero: 3, titre: 'Chapitre 3', nbMots: 2 },
