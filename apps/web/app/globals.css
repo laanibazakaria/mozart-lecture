@@ -8,10 +8,11 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  /* Instrument Sans pour l'interface, Newsreader pour les titres et les livres. */
-  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  /* Atelier : Inter pour l'interface, Space Grotesk pour les titres ; Newsreader reste la
+     police des livres (texte de lecture, couvertures). */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-newsreader), Georgia, "Times New Roman", serif;
-  --font-heading: var(--font-serif);
+  --font-heading: var(--font-grotesk), var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -57,7 +58,9 @@
 }
 
 /*
- * Thème MOZART, clair : « papier, encre et signet ».
+ * Thème MOZART, clair : direction « Atelier » (décembre 2026) : un fond gris-sarcelle, des
+ * cartes blanches, la barre latérale pétrole. Les livres gardent leur papier (lecteur,
+ * couvertures). Section 0 de docs/direction-artistique.md.
  * Couleurs imposées (identiques à F0) : --primary pétrole #0E3B43, --ring sarcelle #1F7A8C,
  * --accent sarcelle très clair #EAF2F2, --mise-en-avant orange #E8743B.
  * L'orange est le ruban du signet : en clair (2,8:1 sur le papier), il ne porte jamais seul
@@ -65,22 +68,22 @@
  * Contrastes vérifiés par tests/theme.test.mjs (WCAG 2.2 AA).
  */
 :root {
-  --background: oklch(0.972 0.013 84); /* papier #FAF5EC */
+  --background: oklch(0.971 0.003 197.1); /* fond d'atelier #F3F6F6 */
   --foreground: oklch(0.235 0.032 220); /* encre #0A2229 */
-  --card: oklch(0.988 0.007 84); /* feuille #FDFBF6 */
+  --card: oklch(1 0 0); /* carte blanche */
   --card-foreground: oklch(0.235 0.032 220);
-  --popover: oklch(0.988 0.007 84);
+  --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.235 0.032 220);
   --primary: oklch(0.326 0.049 211.9); /* #0E3B43 */
   --primary-foreground: oklch(0.985 0.008 84);
-  --secondary: oklch(0.94 0.017 82); /* ombre #F1EADF */
+  --secondary: oklch(0.939 0.007 208.8); /* #E6ECED */
   --secondary-foreground: oklch(0.235 0.032 220);
-  --muted: oklch(0.94 0.017 82);
-  --muted-foreground: oklch(0.455 0.03 220); /* encre douce #445B62 */
+  --muted: oklch(0.939 0.007 208.8);
+  --muted-foreground: oklch(0.47 0.027 217.1); /* encre douce #4A5F65 */
   --accent: oklch(0.955 0.009 197); /* #EAF2F2 */
   --accent-foreground: oklch(0.326 0.049 211.9);
   --destructive: oklch(0.52 0.19 27);
-  --border: oklch(0.885 0.018 80); /* filet #DFD8CC */
+  --border: oklch(0.913 0.009 205.9); /* bord des cartes #DCE4E5 */
   --input: oklch(0.6 0.022 220); /* bord des champs, 3:1 au moins */
   --ring: oklch(0.536 0.085 214.3); /* #1F7A8C */
   --mise-en-avant: oklch(0.685 0.16 44.7); /* #E8743B, le signet */
@@ -93,15 +96,17 @@
   --chart-3: oklch(0.685 0.16 44.7);
   --chart-4: oklch(0.37 0.028 235);
   --chart-5: oklch(0.455 0.03 220);
-  --radius: 0.375rem;
-  --sidebar: oklch(0.972 0.013 84);
-  --sidebar-foreground: oklch(0.235 0.032 220);
-  --sidebar-primary: oklch(0.326 0.049 211.9);
-  --sidebar-primary-foreground: oklch(0.985 0.008 84);
+  --radius: 0.625rem;
+  /* Barre latérale (Atelier) : le pétrole imposé, un texte clair, l'élément actif sur
+     l'accent imposé #EAF2F2. */
+  --sidebar: oklch(0.326 0.049 211.9);
+  --sidebar-foreground: oklch(0.945 0.01 197); /* #E6EFEF, 10,4:1 */
+  --sidebar-primary: oklch(0.955 0.009 197);
+  --sidebar-primary-foreground: oklch(0.326 0.049 211.9);
   --sidebar-accent: oklch(0.955 0.009 197);
   --sidebar-accent-foreground: oklch(0.326 0.049 211.9);
-  --sidebar-border: oklch(0.885 0.018 80);
-  --sidebar-ring: oklch(0.536 0.085 214.3);
+  --sidebar-border: oklch(0.434 0.053 209.9); /* #2A5961 */
+  --sidebar-ring: oklch(0.81 0.075 200);
 
   /*
    * Toiles de reliure des couvertures générées : une famille issue de la palette MOZART,
@@ -199,7 +204,7 @@
   h2,
   h3 {
     font-family: var(--font-heading);
-    font-weight: 500;
+    font-weight: 600;
     line-height: 1.15;
     letter-spacing: -0.01em;
     text-wrap: balance;
@@ -588,40 +593,6 @@
   outline: 2px solid var(--ring);
   outline-offset: 2px;
   --tw-ring-shadow: 0 0 #0000;
-}
-
-/*
- * Menu de l'utilisateur (F3, components/session/menu-utilisateur.tsx) : une petite fiche,
- * comme un état : filet d'encre de 2 px en haut, filet fin autour, rayon de panneau (8 px),
- * pas d'ombre (seules les couvertures en ont). Un fondu de 150 ms, sans zoom ni glissement
- * (section 9). Hors de tout @layer, ces règles l'emportent sur les utilitaires du
- * DropdownMenu de shadcn, qui reste composé, jamais réécrit.
- */
-.menu-utilisateur[data-slot="dropdown-menu-content"] {
-  width: 16rem;
-  min-width: 16rem;
-  padding: 0.25rem;
-  border-radius: 0.5rem;
-  border: 1px solid var(--border);
-  border-top: 2px solid color-mix(in oklch, var(--foreground) 85%, transparent);
-  box-shadow: none;
-  --tw-enter-scale: 1;
-  --tw-exit-scale: 1;
-  --tw-enter-translate-x: 0;
-  --tw-enter-translate-y: 0;
-  --tw-exit-translate-x: 0;
-  --tw-exit-translate-y: 0;
-  animation-duration: 150ms;
-  animation-timing-function: ease-out;
-}
-@media (prefers-color-scheme: dark) {
-  .menu-utilisateur[data-slot="dropdown-menu-content"] {
-    border-top-color: color-mix(in oklch, var(--foreground) 60%, transparent);
-  }
-}
-/* Le contour de focus d'un élément reste dans le panneau. */
-.menu-utilisateur [data-slot="dropdown-menu-item"]:focus-visible {
-  outline-offset: -2px;
 }
 
 /* Transitions de vue : les clics passent, même pendant une animation. */

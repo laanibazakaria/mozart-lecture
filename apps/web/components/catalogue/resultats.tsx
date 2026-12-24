@@ -41,10 +41,10 @@ export async function Resultats({ criteres }: { criteres: CriteresCatalogue }) {
         Livres
       </h2>
       <Annoncer texte={texteCompte(resultat.total, criteres)} />
-      <p id="compte-resultats" tabIndex={-1} className="mt-6 w-fit text-[0.9375rem] text-muted-foreground">
+      <p id="compte-resultats" tabIndex={-1} className="mt-6 w-fit text-sm text-muted-foreground">
         <Compte total={resultat.total} criteres={criteres} />
       </p>
-      <ul className="mt-6 grid grid-cols-2 gap-x-5 gap-y-10 sm:mt-8 sm:grid-cols-3 sm:gap-x-6 md:grid-cols-4 xl:grid-cols-6">
+      <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 xl:grid-cols-4">
         {resultat.elements.map((livre) => (
           <li key={livre.id}>
             <CarteLivre livre={livre} />
@@ -77,7 +77,7 @@ function Compte({ total, criteres }: { total: number; criteres: CriteresCatalogu
       {criteres.q && (
         <>
           {" pour «\u00A0"}
-          <span className="font-serif text-base italic text-mise-en-avant-texte">{criteres.q}</span>
+          <span className="font-medium text-foreground">{criteres.q}</span>
           {"\u00A0»"}
         </>
       )}

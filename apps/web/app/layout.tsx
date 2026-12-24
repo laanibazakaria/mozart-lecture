@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { EnTete } from "@/components/en-tete";
+import { BarreLaterale } from "@/components/barre-laterale";
 import { PiedDePage } from "@/components/pied-de-page";
 import { Toaster } from "@/components/ui/sonner";
 import { classePolices } from "./polices";
@@ -20,7 +20,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="fr"
       className={`${classePolices} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col">
+      {/* Atelier : la barre latérale à gauche dès 1 024 px, en bandeau au-dessus en dessous. */}
+      <body className="min-h-full lg:flex">
         {/* Lien d'évitement : visible seulement au clavier. */}
         <a
           href="#contenu"
@@ -28,11 +29,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Aller au contenu
         </a>
-        <EnTete />
-        <main id="contenu" tabIndex={-1} className="flex-1 outline-none">
-          {children}
-        </main>
-        <PiedDePage />
+        <BarreLaterale />
+        <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
+          <main id="contenu" tabIndex={-1} className="flex-1 outline-none">
+            {children}
+          </main>
+          <PiedDePage />
+        </div>
         <Toaster />
       </body>
     </html>

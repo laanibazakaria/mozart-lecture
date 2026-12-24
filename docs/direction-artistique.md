@@ -2,6 +2,33 @@
 
 Charte de l'interface web (`apps/web`), posée en F1 ; une règle ne change qu'avec l'équipe.
 
+## 0. Direction « Atelier » (décembre 2026)
+
+Choisie parmi trois maquettes (Revue, Atelier, Nuit de lecture) : une interface
+d'application, plus que de livre. **Elle prime sur les sections 1, 2 et 5** et sur la carte
+du catalogue ; le reste de la charte (couleurs imposées, contrastes, couvertures, lecteur,
+états, ton, mouvement) tient toujours. Première étape : thème, barre latérale, catalogue ;
+les autres pages suivront.
+
+- **Polices** : Inter pour l'interface, Space Grotesk (600) pour les titres et la marque.
+  Newsreader reste la police **des livres** : texte de lecture et couvertures générées.
+- **Surfaces** (clair) : fond `#F3F6F6`, cartes blanches au bord `#DCE4E5`, ombre
+  `#E6ECED`, encre douce `#4A5F65` (5,6:1 au moins). Rayon de base 10 px ; cartes 14 px ;
+  pastilles en rond complet. Le sombre garde « la lecture du soir ».
+- **Barre latérale** (`components/barre-laterale.tsx`) : remplace l'en-tête, le signet et le
+  menu déroulant du compte. Dès 1 024 px, une colonne pétrole de 240 px, collée, haute de
+  l'écran ; en dessous, un bandeau en haut de page dont les liens passent à la ligne. Liens
+  de 44 px avec icône ; **lien actif** : fond `#EAF2F2`, graisse forte, trait orange à
+  gauche, `aria-current` (« page », ou « true » pour la section). En bas, le compte : la
+  pastille d'initiales, le nom, le rôle, et « Se déconnecter » (un bouton de formulaire).
+  Visiteur : « Connexion » et « Inscription ».
+- **Marque** : « **mozart** lecture » en Space Grotesk, sans signet ni orange.
+- **Catalogue** : titre à 2 rem ; recherche avec loupe ; langue en **pastilles** (active :
+  fond pétrole plein, graisse forte, `aria-current`). Carte : blanche, la couverture sur
+  l'ombre, titre (lien qui couvre la carte), auteur · année, étiquettes langue et chapitres
+  sur l'accent. Grille de 2, 3 (640 px) puis 4 colonnes (1 280 px).
+- **Pied de page** : un filet fin, puis le colophon.
+
 ## 1. Intention : « papier, encre et signet »
 
 Le livre est un objet, et l'interface le traite comme tel : les filets, les marges, les
