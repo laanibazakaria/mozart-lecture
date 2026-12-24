@@ -1523,12 +1523,27 @@ il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
     un `contenu.importe` publié à la main, livre disponible et présent dans la liste ;
   - même `x-request-id` dans les journaux de la passerelle et du catalogue ;
   - livres et compte d'essai supprimés avec l'accord d'Abdessamad.
-- Relecture indépendante : … (à compléter).
+- Relecture indépendante : par Claude Code, dans une autre session, sur une copie et des
+  conteneurs jetables. Rien de bloquant ; quatre points importants, corrigés à la demande
+  d'Abdessamad :
+  - base arrêtée ou figée, les routes répondaient 500 ou restaient sans réponse : elles
+    répondent 503, ajouté au contrat ;
+  - un message bloqué par un verrou finissait par occuper les 10 connexions à la base, et la
+    liste ne répondait plus : chaque requête SQL est limitée à 4 s (4,5 s si la base est
+    figée) ;
+  - un ancien événement, reçu de nouveau après un autre, était appliqué : une deuxième
+    migration crée la table `evenements_traites`, qui retient tous les événements appliqués ;
+  - 14 affaiblissements du code sur 32 n'étaient vus par aucun test : tests ajoutés, 189 au
+    total.
+  Essais refaits après correction : mise à niveau d'une base déjà migrée, base arrêtée puis
+  figée, verrou de 85 s, arrêt sur une erreur définitive de Kafka (code de sortie 1).
 - Ce qui reste fragile :
   - `TimeoutNegativeWarning` au démarrage : KafkaJS 2.2.4, qui n'est plus maintenu, calcule un
     délai négatif, que Node.js remplace par 1 ms. Sans effet observé ; non masqué ;
-  - seul le dernier événement de chaque livre est reconnu : un événement plus ancien, reçu de
-    nouveau après un autre, serait appliqué ;
+  - la table `evenements_traites` grandit d'une ligne par import, sans nettoyage ;
+  - la limite de 4 s par requête SQL vaut aussi pour les migrations : une future migration
+    longue devra la lever ;
+  - auth répond encore 500, et non 503, quand sa base est absente ;
   - la recherche ignore la casse, pas les accents, et son index aide peu sous trois lettres ;
   - si Kafka est absent au démarrage, le service s'arrête : Docker devra le relancer ;
   - les lignes écrites par KafkaJS lui-même n'ont pas de `x-request-id` ;
