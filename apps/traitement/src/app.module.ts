@@ -2,8 +2,8 @@ import { resolve } from 'node:path';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { lireConfiguration } from './config.js';
+import { DemandesModule } from './demandes/demandes.module.js';
 import { SanteModule } from './sante/sante.module.js';
-import { TraitementModule } from './traitement/traitement.module.js';
 
 @Module({
   imports: [
@@ -14,7 +14,7 @@ import { TraitementModule } from './traitement/traitement.module.js';
       validate: lireConfiguration,
     }),
     SanteModule,
-    TraitementModule,
+    DemandesModule,
   ],
 })
 export class AppModule {}

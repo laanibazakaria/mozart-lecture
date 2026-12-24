@@ -8,12 +8,14 @@ import type { AddressInfo } from 'node:net';
 import { Controller, Get, Logger, Module, Res } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { HealthIndicatorService } from '@nestjs/terminus';
 import { Test } from '@nestjs/testing';
 import type { Response } from 'express';
 import request from 'supertest';
 import { configurerApplication } from '../src/application.js';
 import { JournalJson } from '../src/commun/journal-json.js';
 import { lireConfiguration } from '../src/config.js';
+import { EtatKafka } from '../src/kafka/etat-kafka.js';
 import { SanteModule } from '../src/sante/sante.module.js';
 
 const UUID_V4 =
@@ -47,6 +49,7 @@ describe('socle HTTP du service', () => {
   let contenu: Server;
   let recues: { chemin?: string; id?: unknown }[];
   let repondre: (requete: IncomingMessage, reponse: ServerResponse) => void;
+  let kafkaDisponible = true;
   let sorties: string[];
 
   const lignes = () =>
@@ -87,7 +90,18 @@ describe('socle HTTP du service', () => {
 
     const module = await Test.createTestingModule({
       imports: [ModuleEssai],
-    }).compile();
+    })
+      .overrideProvider(EtatKafka)
+      .useFactory({
+        inject: [HealthIndicatorService],
+        factory: (indicateurs: HealthIndicatorService) => ({
+          verifier: () => {
+            const indicateur = indicateurs.check('kafka');
+            return kafkaDisponible ? indicateur.up() : indicateur.down();
+          },
+        }),
+      })
+      .compile();
     app = module.createNestApplication<NestExpressApplication>({
       logger: new JournalJson(),
     });
@@ -97,6 +111,7 @@ describe('socle HTTP du service', () => {
 
   beforeEach(() => {
     recues = [];
+    kafkaDisponible = true;
     repondre = (_requete, reponse) => reponse.end('{"statut":"pret"}');
     sorties = [];
     const capter = (morceau: unknown) => {
@@ -164,6 +179,12 @@ describe('socle HTTP du service', () => {
       await http().get('/sante/vivant').expect(200);
     },
   );
+
+  it('répond 503 sur /sante/pret seulement, sans Kafka', async () => {
+    kafkaDisponible = false;
+    await http().get('/sante/pret').expect(503);
+    await http().get('/sante/vivant').expect(200);
+  });
 
   it('reprend un x-request-id valide et remplace un invalide', async () => {
     const repris = await http()

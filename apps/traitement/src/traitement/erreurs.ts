@@ -4,6 +4,7 @@
  */
 export const MESSAGES = {
   chapitreIntrouvable: 'Ce chapitre est introuvable dans ce livre.',
+  demandeIllisible: "Votre demande n'a pas pu être lue. Refaites-la.",
   chapitreVide: 'Ce chapitre ne contient aucun texte.',
   indisponible:
     'Le service est momentanément indisponible. Refaites votre demande dans quelques minutes.',
