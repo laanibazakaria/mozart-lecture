@@ -1545,14 +1545,67 @@ il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
   - `2281d37` `contenu: créer le service (import, chapitres, résultats, audio par plages)`
   - `cc959a6` `contenu: laisser les essais de KafkaJS par défaut pour le producteur idempotent`
 
+### Hors jalon · Nouvelle direction visuelle « Atelier » de l'interface
+
+- Date : 24 décembre (commits de 12 h 47 à 13 h 32, après une étape de maquettes).
+- Qui pilotait : Zakaria, en attendant la fin de B3.
+- Agent : Claude Code 2.1.353 (modèle Claude Opus 5.5), dans la session qui a ensuite fait
+  B5. Branche : `feat/design-interface`, créée depuis `main` ; PR #17.
+- Ce n'est pas un jalon du prof : aucun prompt de `docs/prompts-jalons.md` ne le demande.
+  Ni `META_PROMPT` ni plan validé avant le code ; à la place, trois maquettes comparées
+  (choix « B · Atelier »), puis une page à la fois, chacune vérifiée à l'écran avant la
+  suivante.
+- Ce que l'agent a fait (`apps/web` et `docs/direction-artistique.md` seulement) : polices
+  Inter et Space Grotesk (Newsreader gardée pour les livres), surfaces claires et cartes
+  blanches, barre latérale pétrole, puis la fiche et le lecteur, les demandes et les états,
+  la connexion et l'inscription, l'espace enseignant. Charte : nouvelle section 0.
+- Écart avec une consigne du prof : le prompt F0 demande « un en-tête avec le nom
+  « MOZART Lecture » et les liens « Catalogue » et « Connexion » ». L'en-tête est remplacé
+  par une barre latérale qui porte le nom et les mêmes liens (en haut de la page sur
+  mobile). À faire confirmer par le prof, ou à défaut par l'équipe.
+- Gardé tel quel : les quatre couleurs imposées par le skill (`--primary` #0E3B43,
+  `--ring` #1F7A8C, `--accent` #EAF2F2, `--mise-en-avant` #E8743B), l'orange réservé à la
+  position courante et à « en cours » ; aucun contrat, aucune version, aucun service.
+- Erreurs repérées et corrections : une icône passée d'un composant serveur à un composant
+  client (« Functions cannot be passed directly to Client Components »), remplacée par
+  l'élément rendu ; une tuile de durée qui débordait sur la fiche ; le lecteur audio
+  confondu avec la ligne active de « Mes demandes » ; un remplacement CSS qui avait élargi
+  la couverture de la fiche publique, remis avant le commit.
+- Vérifications lancées et résultat : à chaque page, `npm run lint`, `npx tsc --noEmit`,
+  `npm run build` et `npm test` (249 sur 249, dont les contrastes et les couleurs imposées
+  dans `tests/theme.test.mjs`) ; rendu vérifié contre la passerelle simulée en clair, en
+  sombre et à 375 px. Le badge orange « En cours » n'a pas été vu à l'écran (la passerelle
+  simulée termine trop vite).
+- Ce qui reste fragile :
+  - la PR #17 a été fusionnée par Zakaria moins d'une minute après son ouverture, sans
+    relecture d'Abdessamad. La charte dit que ses règles se changent avec l'équipe : la
+    relecture reste à faire, après coup ;
+  - Google Fonts injoignable pendant le développement : rendu vu avec les polices de
+    secours seulement.
+- Commits : `7b4cba2` `web: direction Atelier (thème, barre latérale, catalogue)`,
+  `3d6b54e` `web: fiche et lecteur en Atelier`, `eade2be` `web: demandes et états en
+  Atelier`, `0117b83` `web: connexion et inscription en Atelier`, `05ccb3a` `web: espace
+  enseignant en Atelier`.
+
 ### Jalon B5 · Le service requetes
 
 - Date et durée : 24 décembre, environ 1 heure
 - Qui pilotait : Zakaria, pendant qu'Abdessamad finissait B3.
-- Agent : Claude Code (modèle Claude Opus 5.5). Branche : `feat/b5-requetes`, créée depuis
-  `main` à `2abb7de`.
-- Prompt : celui de `docs/prompts-jalons.md`. B5 ne dépend pas de B3 : requetes n'appelle
-  pas le catalogue et ne lit aucun de ses événements.
+- Agent : Claude Code 2.1.353 (modèle Claude Opus 5.5). Branche : `feat/b5-requetes`, créée
+  depuis `main` à `2abb7de`.
+- Prompt : celui de `docs/prompts-jalons.md`, sans précision ajoutée. B5 ne dépend pas de
+  B3 : requetes n'appelle pas le catalogue et ne lit aucun de ses événements.
+- Écarts avec la méthode du prof (`docs/META_PROMPT.md`, `docs/prompts-jalons.md`) :
+  - pas de session neuve : B5 a été fait dans la session du design « Atelier », sans le
+    prompt de démarrage ni l'étape « Avant toute chose » ;
+  - pas de plan présenté ni accepté avant le code : sur « Oui, démarre B5 », l'agent a lu
+    le prompt, les trois skills et les contrats, puis il a codé directement ;
+  - les commits ont été faits par l'agent, pas par l'équipe après relecture.
+  Pour rattraper la relecture, une session indépendante, qui n'a pas écrit le code, relit
+  la branche (voir « Relecture » ci-dessous). B6 reprendra la méthode complète.
+- Plan de l'agent : aucun plan soumis (voir ci-dessus). Le découpage suivi : socle repris
+  du catalogue, migration, routes et idempotence, outbox et relais, consommateur des
+  statuts, tests, essai réel.
 - Ce que l'agent a fait : `apps/requetes` (NestJS 12.6, TypeORM 1.1, KafkaJS 2.2.4) :
   - tables `requetes` et `outbox` par une migration ; index unique
     `(utilisateur_id, cle_idempotence)`, index de « Mes demandes », index partiel des
@@ -1609,5 +1662,7 @@ il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
     plus) ;
   - la suite complète (une demande « terminée ») attend traitement (B6) ;
   - image Docker non faite : à vérifier en B7.
+- Relecture : lancée le 24 décembre dans une autre session, sur une copie de la branche à
+  `bd85124` ; son verdict est à reporter ici avant d'ouvrir la PR.
 - Commits :
   - `e8da997` `requetes: créer le service (demandes, idempotence, outbox, statuts)`
