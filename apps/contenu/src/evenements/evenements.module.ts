@@ -17,9 +17,10 @@ import { CLIENT_KAFKA, PublicationService } from './publication.service.js';
             client: {
               clientId: 'contenu',
               brokers: config.get('KAFKA_BROKERS', { infer: true }),
+              // Essais de KafkaJS laissés par défaut : les limiter désactive les garanties
+              // du producteur idempotent. L'import n'attend pas plus de 5 s pour autant
+              // (PublicationService).
               connectionTimeout: 3000,
-              // Quelques essais courts : un import ne doit pas attendre Kafka longtemps.
-              retry: { retries: 2, initialRetryTime: 300 },
             },
             postfixId: '',
             // contenu ne consomme rien : pas de consommateur ni de groupe.
