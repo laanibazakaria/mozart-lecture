@@ -1,10 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { Repository, SelectQueryBuilder } from 'typeorm';
+import type { ContenuImporte } from '../contrats/contenu-importe.js';
 import type { LivrePublic, Page } from '../contrats/livre.js';
 import type { CreationLivreDto } from './creation-livre.dto.js';
 import type { CriteresLivresDto } from './criteres-livres.dto.js';
 import { Livre } from './livre.entity.js';
+
+export type IssueImport = 'applique' | 'deja-traite' | 'inconnu';
 
 @Injectable()
 export class LivresService {
@@ -36,6 +39,32 @@ export class LivresService {
     ).getManyAndCount();
     const { page, taille } = criteres;
     return { elements: livres.map(versPublic), total, page, taille };
+  }
+
+  /**
+   * Rend le livre disponible, avec ses nombres. La comparaison de l'événement et la mise à
+   * jour tiennent dans une seule instruction : un message reçu deux fois ne change rien.
+   */
+  async appliquerImport(evenement: ContenuImporte): Promise<IssueImport> {
+    const { id, livreId, nbChapitres, nbMots } = evenement;
+    const { affected } = await this.livres
+      .createQueryBuilder()
+      .update()
+      .set({
+        nbChapitres,
+        nbMots,
+        statut: 'disponible',
+        dernierEvenementId: id,
+        // Avance toujours d'au moins 1 ms, la précision des dates de l'API.
+        majLe: () => "greatest(now(), maj_le + interval '1 millisecond')",
+      })
+      .where('id = :livreId', { livreId })
+      .andWhere('dernier_evenement_id IS DISTINCT FROM :id', { id })
+      .execute();
+    if (affected) return 'applique';
+    return (await this.livres.existsBy({ id: livreId }))
+      ? 'deja-traite'
+      : 'inconnu';
   }
 }
 

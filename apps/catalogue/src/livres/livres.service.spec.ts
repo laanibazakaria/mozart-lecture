@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { DataSource } from 'typeorm';
+import { DataSource, UpdateQueryBuilder } from 'typeorm';
 import { optionsBase } from '../base-de-donnees.js';
 import { CriteresLivresDto } from './criteres-livres.dto.js';
 import { Livre } from './livre.entity.js';
-import { requeteListe } from './livres.service.js';
+import { LivresService, requeteListe } from './livres.service.js';
 
 describe('requête de la liste', () => {
   // Jamais connectée : elle sert seulement à écrire le SQL.
@@ -62,5 +62,25 @@ describe('requête de la liste', () => {
 
   it('ne lit pas dernier_evenement_id', () => {
     expect(ecrire().sql).not.toContain('evenement');
+  });
+
+  it('compare et applique un événement dans un seul UPDATE', async () => {
+    let ecrit: [string, unknown[]] | undefined;
+    const executer = vi
+      .spyOn(UpdateQueryBuilder.prototype, 'execute')
+      .mockImplementation(async function (this: UpdateQueryBuilder<Livre>) {
+        ecrit = this.getQueryAndParameters() as [string, unknown[]];
+        return { raw: [], affected: 1, generatedMaps: [] };
+      });
+    const issue = await new LivresService(
+      base.getRepository(Livre),
+    ).appliquerImport({ id: 'e', livreId: 'l', nbChapitres: 3, nbMots: 5210 });
+    executer.mockRestore();
+    expect(issue).toBe('applique');
+    expect(ecrit?.[0]).toMatch(/"maj_le" = greatest\(now\(\), "maj_le" \+/);
+    expect(ecrit?.[0]).toMatch(/"dernier_evenement_id" IS DISTINCT FROM \$\d$/);
+    expect(ecrit?.[1]).toEqual(
+      expect.arrayContaining([3, 5210, 'disponible', 'e', 'l']),
+    );
   });
 });

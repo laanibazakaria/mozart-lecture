@@ -20,6 +20,7 @@ import request from 'supertest';
 import { configurerApplication } from '../src/application.js';
 import { JournalJson } from '../src/commun/journal-json.js';
 import { Probleme } from '../src/commun/probleme.js';
+import { EtatKafka } from '../src/kafka/etat-kafka.js';
 import { SanteModule } from '../src/sante/sante.module.js';
 
 const UUID_V4 =
@@ -67,6 +68,7 @@ class ModuleEssai {}
 describe('socle HTTP du service', () => {
   let app: NestExpressApplication;
   let baseDisponible = true;
+  let kafkaDisponible = true;
   let sorties: string[];
 
   const lignes = () =>
@@ -88,6 +90,16 @@ describe('socle HTTP du service', () => {
             }),
         }),
       })
+      .overrideProvider(EtatKafka)
+      .useFactory({
+        inject: [HealthIndicatorService],
+        factory: (indicateurs: HealthIndicatorService) => ({
+          verifier: () => {
+            const indicateur = indicateurs.check('kafka');
+            return kafkaDisponible ? indicateur.up() : indicateur.down();
+          },
+        }),
+      })
       .compile();
     app = module.createNestApplication<NestExpressApplication>({
       logger: new JournalJson(),
@@ -98,6 +110,7 @@ describe('socle HTTP du service', () => {
 
   beforeEach(() => {
     baseDisponible = true;
+    kafkaDisponible = true;
     sorties = [];
     const capter = (morceau: unknown) => {
       sorties.push(String(morceau));
@@ -122,19 +135,23 @@ describe('socle HTTP du service', () => {
     await http().get('/sante/pret').expect(200, { statut: 'pret' });
   });
 
-  it('répond 503 sur /sante/pret seulement, si la base ne répond pas', async () => {
-    baseDisponible = false;
-    await http().get('/sante/vivant').expect(200);
-    const rep = await http().get('/sante/pret').expect(503);
-    expect(rep.type).toBe('application/problem+json');
-    expect(JSON.parse(rep.text)).toEqual({
-      type: 'about:blank',
-      title: 'Service indisponible',
-      status: 503,
-      detail: 'Une dépendance du service ne répond pas.',
-      instance: '/sante/pret',
-    });
-  });
+  it.each(['la base', 'Kafka'])(
+    'répond 503 sur /sante/pret seulement, sans %s',
+    async (panne) => {
+      if (panne === 'Kafka') kafkaDisponible = false;
+      else baseDisponible = false;
+      await http().get('/sante/vivant').expect(200);
+      const rep = await http().get('/sante/pret').expect(503);
+      expect(rep.type).toBe('application/problem+json');
+      expect(JSON.parse(rep.text)).toEqual({
+        type: 'about:blank',
+        title: 'Service indisponible',
+        status: 503,
+        detail: 'Une dépendance du service ne répond pas.',
+        instance: '/sante/pret',
+      });
+    },
+  );
 
   it('reprend un x-request-id valide et remplace un invalide', async () => {
     const repris = await http()
