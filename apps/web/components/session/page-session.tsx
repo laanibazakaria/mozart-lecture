@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
 
-// Page de garde de la connexion et de l'inscription (charte, section 13) : une seule colonne
-// de 28 rem, alignée à gauche, à toutes les largeurs : le titre, la phrase, le formulaire
-// sous le filet d'encre, puis la sortie vers l'autre page. Même conteneur et même marge
-// haute que le catalogue et la page 404 (2,5 rem en mobile) : le signet ne touche pas le titre.
+// Page de la connexion et de l'inscription (Atelier, sections 13 et 0 de la charte) : une
+// carte blanche de 28 rem, centrée, qui porte le titre, la phrase et le formulaire ; la
+// sortie vers l'autre page vient sous la carte.
 type PageSessionProps = {
   titre: string;
   /** Une phrase ; un texte voilé dans le squelette du loading.tsx. */
@@ -14,15 +13,17 @@ type PageSessionProps = {
 
 export function PageSession({ titre, phrase, sortie, children }: PageSessionProps) {
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pt-10 pb-16 sm:px-6 sm:pt-16 sm:pb-20 lg:px-8">
-      <div className="max-w-[28rem]">
-        <header>
-          <h1 id="titre-page" className="text-[2rem] leading-tight sm:text-5xl">
-            {titre}
-          </h1>
-          <p className="mt-3 text-[1.0625rem] text-muted-foreground sm:mt-4 sm:text-lg">{phrase}</p>
-        </header>
-        <div className="page-session-formulaire">{children}</div>
+    <div className="mx-auto w-full max-w-6xl px-4 pt-6 pb-16 sm:px-6 sm:pt-16 sm:pb-20 lg:px-10">
+      <div className="mx-auto max-w-[28rem]">
+        <div className="page-session-carte">
+          <header>
+            <h1 id="titre-page" className="text-[1.625rem] leading-tight tracking-[-0.015em] sm:text-[1.875rem]">
+              {titre}
+            </h1>
+            <p className="mt-2 text-muted-foreground">{phrase}</p>
+          </header>
+          <div className="page-session-formulaire">{children}</div>
+        </div>
         <p className="page-session-sortie text-[0.9375rem] text-muted-foreground">{sortie}</p>
       </div>
     </div>

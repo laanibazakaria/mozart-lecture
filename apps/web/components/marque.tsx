@@ -5,43 +5,20 @@ type MarqueProps = {
   className?: string;
 };
 
-// La marque MOZART Lecture : le nom composé en Newsreader, « Lecture » en italique.
-// Le signet orange qui l'accompagne est dessiné par <Signet />, dans l'en-tête.
+// La marque MOZART Lecture (direction Atelier) : « mozart » en Space Grotesk gras, puis
+// « lecture » en graisse normale. Couleur héritée : claire dans la barre latérale pétrole.
 export function Marque({ className }: MarqueProps) {
   return (
     <Link
       href="/"
+      aria-label="MOZART Lecture, accueil"
       className={cn(
-        "group inline-flex items-baseline gap-1.5 rounded-sm font-serif leading-none whitespace-nowrap",
+        "inline-flex items-baseline gap-[0.22em] rounded-md font-heading text-[1.375rem] leading-none tracking-[-0.01em] whitespace-nowrap",
         className,
       )}
     >
-      <span className="text-[1.375rem] font-semibold tracking-[0.01em] text-foreground sm:text-2xl">
-        MOZART
-      </span>
-      <span className="text-[1.375rem] text-muted-foreground italic transition-colors group-hover:text-foreground sm:text-2xl">
-        Lecture
-      </span>
+      <span className="font-semibold">mozart</span>
+      <span className="font-normal opacity-85">lecture</span>
     </Link>
-  );
-}
-
-type SignetProps = {
-  className?: string;
-};
-
-// Le ruban du marque-page : il pend du filet de l'en-tête, sous le nom. Décoratif.
-// Proportions de ruban (plus de trois fois plus haut que large), queue fendue en V.
-export function Signet({ className }: SignetProps) {
-  return (
-    <svg
-      aria-hidden="true"
-      focusable="false"
-      viewBox="0 0 10 34"
-      className={cn("pointer-events-none h-8.5 w-2.5 fill-mise-en-avant sm:h-10 sm:w-3", className)}
-      preserveAspectRatio="none"
-    >
-      <path d="M0 0H10V34L5 27L0 34Z" />
-    </svg>
   );
 }

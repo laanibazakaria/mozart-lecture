@@ -4,8 +4,9 @@ Une entrée par jalon, écrite au fil du travail, pas après coup. Ce journal fa
 l'évaluation : il montre comment vous avez piloté l'agent.
 
 ## Équipe
-- Pilotes : Zakaria Laaniba pour l'interface (jalons F0 à F6) ; Abdessamad Abdaoui pour
-  l'infrastructure, les services auth et catalogue, et la passerelle (jalons B0 à B3).
+- Pilotes : Zakaria Laaniba pour l'interface (jalons F0 à F6) et le service contenu
+  (jalon B4) ; Abdessamad Abdaoui pour l'infrastructure, les services auth et catalogue, et la
+  passerelle (jalons B0 à B3).
 - Responsable produit, services et qualité : Zakaria Laaniba, seul du 19 au 22 décembre 2026,
   pendant l'absence d'Abdessamad.
 - Agent de code utilisé, et sa version : Claude Code 2.1.353
@@ -1575,3 +1576,63 @@ il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
   - `51fd5cf` `catalogue: répondre 503 sans la base, borner les requêtes et retenir les
     événements traités`
   - `5cf09f5` `docs: contrat (503) et relecture du jalon B3`
+
+### Jalon B4 · Le service contenu
+
+- Date et durée : 24 décembre, 3 heures
+- Qui pilotait : Zakaria, pendant qu'Abdessamad préparait B3.
+- Agent : Claude Code 2.1.353 (modèle Claude Opus 5.5). Branche : `feat/b4-contenu`.
+- Prompt : celui de `docs/prompts-jalons.md`, en parallèle de B3 : les deux services ne
+  partagent que l'événement `contenu.importe`.
+- Ce que l'agent a fait : `apps/contenu` (NestJS 12.6, Mongoose 9.13, KafkaJS 2.2.4) :
+  - import multipart réservé aux enseignants (401, 403 avant la lecture du fichier) ;
+    découpage du contrat dans une fonction pure (`chapitres/decoupage.ts`) ; 400 pour un
+    fichier sans texte ou non UTF-8, 413 au-delà de 2 Mo ; publication de `contenu.importe`
+    (clé `livreId`, en-tête `x-request-id`, enveloppe du contrat), puis 202 ;
+  - lecture des chapitres, des résultats, et des médias en flux GridFS avec plages (206,
+    416), sans charger le fichier en mémoire ;
+  - routes internes pour traitement, idempotentes sur `requeteId` (index unique) ;
+  - `/sante/pret` : MongoDB, et le topic `mozart.contenu.importe` sur Kafka.
+- Choix à valider par l'équipe :
+  - les routes `POST /internal/resultats…` renvoient `{ resultatId, mediaId? }` en 201 comme
+    en 200 ; le contrat ne dit pas le corps du 200. B6 (traitement) peut s'y fier ;
+  - Kafka injoignable pendant un import : 503. Le texte est déjà enregistré, l'enseignant
+    réimporte le même fichier ;
+  - MongoDB tourne sans jeu de réplicas, donc sans transaction : un réimport remplace les
+    chapitres un par un, puis supprime les numéros en trop. Deux imports simultanés du même
+    livre peuvent se mélanger ;
+  - un titre de chapitre vide devient « Chapitre n », comme dans la passerelle simulée.
+- Problèmes rencontrés et corrections :
+  - `.env` racine encore à « a-changer » : mots de passe aléatoires générés sur le poste,
+    jamais affichés ; `apps/contenu/.env` et `apps/auth/.env` créés de la même façon ;
+  - téléchargement des images Docker interrompu (délai dépassé) : Docker Desktop redémarré,
+    images retéléchargées par Zakaria ;
+  - KafkaJS : « Limiting retries for the idempotent producer may invalidate EoS
+    guarantees » : les essais du client sont revenus aux valeurs par défaut (`cc959a6`) ;
+  - KafkaJS, premier envoi sur un broker neuf : `InitProducerId` « coordinator is loading »,
+    réessayé seul avec succès.
+- Vérifications lancées et résultat :
+  - lint, build et 51 tests sur 51, sans Docker (MongoDB et Kafka remplacés par des
+    doubles) ;
+  - avec MongoDB, Kafka, auth et la passerelle réels, par le port 8080 : `/sante/pret` 200 ;
+    import de `docs/exemple-livre.txt` 202 `{ nbChapitres: 3, nbMots: 127 }` ; sans jeton
+    401, étudiant 403, 2 Mo + 1 octet 413 ; chapitres 200 (3, page de titre ignorée) ;
+    chapitre 2 200 pour un étudiant, 401 sans jeton, 99 → 404 ; `/internal` 404 par la
+    passerelle, 200 en direct ; réimport du même livre 202, toujours 3 chapitres ;
+  - Kafka : un message sur la partition 1, clé `livreId`, en-tête
+    `x-request-id: verif-b4-import`, `correlationId` identique ;
+  - résumé interne 201 puis 200, même `resultatId` ; WAV de 50 000 octets 201 puis 200, un
+    seul fichier dans `audios.files` ; média 200 (octets identiques), `bytes=1000-1999` 206,
+    `bytes=-100` 206, `bytes=50000-` 416 `bytes */50000`, sans jeton 401 ;
+  - MongoDB : index uniques `{ livreId, numero }` et `{ requeteId }`.
+- Ce qui reste fragile :
+  - « le livre devient disponible dans le catalogue » n'est pas vérifié : catalogue (B3)
+    n'existe pas encore. À refaire après la fusion de B3 ;
+  - KafkaJS 2.2.4, plus maintenu, affiche `TimeoutNegativeWarning` avec Node.js 24
+    (`requestQueue/index.js`) ; sans effet, mais catalogue, requetes et traitement l'auront
+    aussi ;
+  - un audio est gardé en mémoire (32 Mo au plus) le temps de le copier dans GridFS ;
+  - image Docker non faite : à vérifier en B7.
+- Commits :
+  - `2281d37` `contenu: créer le service (import, chapitres, résultats, audio par plages)`
+  - `cc959a6` `contenu: laisser les essais de KafkaJS par défaut pour le producteur idempotent`

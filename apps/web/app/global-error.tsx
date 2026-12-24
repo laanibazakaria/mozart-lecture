@@ -13,9 +13,9 @@ export default function ErreurGlobale({ error, retry }: { error: unknown; retry:
     <html lang="fr" className={`${classePolices} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <header className="mx-auto w-full max-w-6xl px-4 pt-5 sm:px-6 lg:px-8">
-          <p className="font-serif text-[1.375rem] leading-none sm:text-2xl">
-            <span className="font-semibold">MOZART</span>{" "}
-            <span className="text-muted-foreground italic">Lecture</span>
+          <p className="font-heading text-[1.375rem] leading-none sm:text-2xl">
+            <span className="font-semibold">mozart</span>{" "}
+            <span className="text-muted-foreground">lecture</span>
           </p>
         </header>
         <main className="flex-1">

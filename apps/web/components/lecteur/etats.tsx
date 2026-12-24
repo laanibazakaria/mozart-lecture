@@ -130,10 +130,13 @@ export function SqueletteLecteur() {
           <div className="flex min-h-11 items-center sm:min-h-9">
             <Barre className="h-4 w-44" />
           </div>
-          <Barre className="h-3 w-28 shrink-0" />
+          <Barre className="h-7 w-36 shrink-0 rounded-full" />
         </div>
-        <div className="lecteur-ouverture">
-          <div className="text-[2rem] leading-[1.12] sm:text-[2.75rem] lg:text-[3.25rem]">
+      </ZoneChargement>
+      {/* La feuille, à sa place : l'ouverture puis le texte. */}
+      <div className="lecteur">
+        <div aria-hidden="true" className="lecteur-ouverture">
+          <div className="text-[1.75rem] leading-[1.12] sm:text-[2.25rem] lg:text-[2.75rem]">
             <Barre className="inline-block h-[0.75em] w-[min(100%,11ch)] align-middle" />
           </div>
           <p className="mt-3 text-[0.9375rem] sm:mt-4">
@@ -141,8 +144,8 @@ export function SqueletteLecteur() {
           </p>
           <SqueletteDemandes />
         </div>
-      </ZoneChargement>
-      <SqueletteTexte />
+        <SqueletteTexte />
+      </div>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 // Tests de la décision de l'en-tête (lib/navigation.ts, F6) : liens courants, section du
-// menu, entrées selon le rôle. Le rendu, lui, est vérifié dans le navigateur.
+// liens du compte selon le rôle. Le rendu, lui, est vérifié dans le navigateur.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -8,7 +8,6 @@ import {
   courantLien,
   dansChemin,
   entreesMenu,
-  sectionMenu,
 } from "../lib/navigation.ts";
 
 describe("en-tête", () => {
@@ -29,13 +28,6 @@ describe("en-tête", () => {
     assert.equal(courantLien("/connexion", "/connexion", SECTION_CONNEXION), "page");
     assert.equal(courantLien("/inscription", "/connexion", SECTION_CONNEXION), "true");
     assert.equal(courantLien("/", "/connexion", SECTION_CONNEXION), undefined);
-  });
-
-  it("menu (connecté) : section sur /demandes, et sur l'espace enseignant pour un enseignant", () => {
-    assert.equal(sectionMenu("/demandes", "etudiant"), true);
-    assert.equal(sectionMenu("/enseignant/livres", "enseignant"), true);
-    assert.equal(sectionMenu("/enseignant/livres", "etudiant"), false);
-    assert.equal(sectionMenu("/", "enseignant"), false);
   });
 
   it("menu : l'espace enseignant n'est offert qu'aux enseignants", () => {

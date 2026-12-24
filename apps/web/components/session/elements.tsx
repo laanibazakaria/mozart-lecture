@@ -49,7 +49,7 @@ export function BoutonEnvoi({
           if (enCours) evenement.preventDefault();
         }}
         className={cn(
-          "mt-7 h-11 w-full rounded-md px-6 text-[0.9375rem] sm:w-auto",
+          "mt-7 h-11 w-full rounded-lg px-6 text-[0.9375rem] sm:w-auto",
           enCours && "cursor-progress hover:bg-primary",
         )}
       >

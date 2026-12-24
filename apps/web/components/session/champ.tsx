@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 /** Classes communes : 44 px, 16 px de texte (pas de zoom sur iOS), feuille, rayon de contrôle. */
 const classeChamp = cn(
-  "h-11 rounded-md bg-card px-3 text-base md:text-base dark:bg-card",
+  "h-11 rounded-lg bg-card px-3 text-base md:text-base dark:bg-card",
   "aria-invalid:border-destructive aria-invalid:ring-0 dark:aria-invalid:border-destructive",
   "focus-visible:ring-0",
 );
@@ -103,7 +103,7 @@ export function ChampMotDePasse({ envoi, ...props }: ChampMotDePasseProps) {
           onClick={() => setVisible((v) => !v)}
           aria-controls={props.id}
           aria-label={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-          className="absolute inset-y-0 right-0 flex min-w-20 items-center justify-center rounded-r-md px-3 text-sm font-medium text-muted-foreground underline decoration-transparent underline-offset-4 transition-colors hover:text-foreground hover:decoration-current"
+          className="absolute inset-y-0 right-0 flex min-w-20 items-center justify-center rounded-r-lg px-3 text-sm font-medium text-muted-foreground underline decoration-transparent underline-offset-4 transition-colors hover:text-foreground hover:decoration-current"
         >
           {visible ? "Masquer" : "Afficher"}
         </button>

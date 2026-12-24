@@ -42,8 +42,9 @@ export function SqueletteDemandes() {
         {["Résumer ce chapitre", "Écouter ce chapitre"].map((libelle) => (
           <Barre
             key={libelle}
-            className="flex h-11 items-center justify-center rounded-md border border-transparent px-4 text-[0.9375rem] font-medium max-[479.98px]:w-full"
+            className="flex h-11 items-center justify-center gap-2 rounded-[0.625rem] border border-transparent px-4 text-[0.9375rem] font-medium max-[479.98px]:w-full"
           >
+            <span className="invisible size-4" />
             <span className="invisible">{libelle}</span>
           </Barre>
         ))}
