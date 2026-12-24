@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
+import { FileTextIcon, HeadphonesIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BlocErreur, useFocusApresEnvoi } from "@/components/session/elements";
 import type { TypeRequete } from "@/lib/api/types";
@@ -17,6 +18,12 @@ import { cn } from "@/lib/utils";
 const LIBELLES: Readonly<Record<TypeRequete, string>> = {
   RESUME: "Résumer ce chapitre",
   AUDIO: "Écouter ce chapitre",
+};
+
+/** Icône de chaque demande (décorative : le libellé dit tout). */
+const ICONES: Readonly<Record<TypeRequete, typeof FileTextIcon>> = {
+  RESUME: FileTextIcon,
+  AUDIO: HeadphonesIcon,
 };
 
 const ENVOI_EN_COURS = "Envoi de la demande…";
@@ -41,6 +48,7 @@ type FormulaireProps = {
 };
 
 function Formulaire({ type, livreId, numero, cle, action, occupe, enCours }: FormulaireProps) {
+  const Icone = ICONES[type];
   return (
     <form action={action}>
       <input type="hidden" name="livreId" value={livreId} />
@@ -56,6 +64,7 @@ function Formulaire({ type, livreId, numero, cle, action, occupe, enCours }: For
         }}
         className={cn("bouton-demande", occupe && "cursor-progress")}
       >
+        <Icone aria-hidden="true" className="size-4" />
         {enCours ? ENVOI_EN_COURS : LIBELLES[type]}
       </Button>
     </form>

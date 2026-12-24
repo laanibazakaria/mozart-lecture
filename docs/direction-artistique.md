@@ -7,8 +7,8 @@ Charte de l'interface web (`apps/web`), posée en F1 ; une règle ne change qu'a
 Choisie parmi trois maquettes (Revue, Atelier, Nuit de lecture) : une interface
 d'application, plus que de livre. **Elle prime sur les sections 1, 2 et 5** et sur la carte
 du catalogue ; le reste de la charte (couleurs imposées, contrastes, couvertures, lecteur,
-états, ton, mouvement) tient toujours. Déjà passés : thème, barre latérale, catalogue, fiche et
-lecteur ; les autres pages suivront.
+états, ton, mouvement) tient toujours. Déjà passés : thème, barre latérale, catalogue, fiche,
+lecteur, demandes et états ; restent la connexion et l'espace enseignant.
 
 - **Polices** : Inter pour l'interface, Space Grotesk (600) pour les titres et la marque.
   Newsreader reste la police **des livres** : texte de lecture et couvertures générées.
@@ -40,6 +40,14 @@ lecteur ; les autres pages suivront.
   la largeur de page compte le rembourrage. Au-dessus, le repère : « ‹ titre du livre » et
   la pastille « Chapitre n sur N ». Dessous, le précédent et le suivant en deux cartes de
   même poids.
+- **Demandes** (prime sur la section 14 pour la forme ; le sens des statuts ne change pas) :
+  le registre est une carte blanche, une ligne par demande ; la demande qu'on vient
+  d'envoyer prend l'accent en fond, avec le trait d'encre à gauche. Le résumé est sur le
+  papier de lecture (Newsreader), l'audio sur l'ombre. **Badges** : des pastilles (rond
+  complet), toujours avec leur mot, mêmes couleurs (filet, orange plein « en cours »,
+  pétrole plein « terminée », filet rouge « échec »). Boutons « Résumer » et « Écouter »
+  avec une icône (`FileText`, `Headphones`), coins de 10 px.
+- **États** (`components/etat.tsx`, partagé) : une carte blanche au lieu du filet d'encre.
 
 ## 1. Intention : « papier, encre et signet »
 

@@ -84,7 +84,7 @@ export function SqueletteRegistre() {
               <Skeleton className={`h-4 w-40 rounded-sm ${VOILE}`} />
             </div>
             <div className="demande-statut">
-              <Skeleton className={`h-6 w-20 rounded-[2px] ${VOILE}`} />
+              <Skeleton className={`h-6 w-20 rounded-full ${VOILE}`} />
             </div>
           </div>
         ))}

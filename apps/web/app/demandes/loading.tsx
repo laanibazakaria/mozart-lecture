@@ -6,8 +6,8 @@ export default function ChargementDemandes() {
   return (
     <div className="page-demandes">
       <header className="max-w-2xl">
-        <h1 className="text-[2rem] leading-tight sm:text-5xl">Mes demandes</h1>
-        <p className="mt-3 text-muted-foreground sm:text-lg">
+        <h1 className="text-[1.75rem] leading-tight tracking-[-0.015em] sm:text-[2rem]">Mes demandes</h1>
+        <p className="mt-2 text-muted-foreground">
           Résumés et versions audio de vos chapitres, du plus récent au plus ancien.
         </p>
       </header>

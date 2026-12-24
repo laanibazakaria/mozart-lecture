@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 // Bloc d'un état de page autre que « des données à montrer » (vide, aucun résultat, erreur,
-// connexion requise) : un filet d'encre, un titre, une phrase, puis des sorties. Partagé par
-// le catalogue, la fiche et le lecteur (section 7 de la charte).
+// connexion requise) : une carte (Atelier), un titre, une phrase, puis des sorties. Partagé
+// par le catalogue, la fiche, le lecteur et les demandes (sections 7 et 0 de la charte).
 
 /** Lien de sortie d'un état : souligné à l'encre, 44 px de haut en mobile. */
 export const classeLienSortie =
@@ -25,7 +25,7 @@ export function Etat({ titre, role, niveau = "h2", className, children }: EtatPr
       role={role}
       aria-labelledby="titre-etat"
       className={cn(
-        "max-w-xl border-t-2 border-foreground/85 pt-6 dark:border-foreground/60",
+        "max-w-xl rounded-xl border border-border bg-card p-5 sm:p-6",
         className ?? "mt-8 sm:mt-12",
       )}
     >
@@ -34,7 +34,7 @@ export function Etat({ titre, role, niveau = "h2", className, children }: EtatPr
         tabIndex={-1}
         className={cn(
           "w-fit",
-          niveau === "h1" ? "text-[2rem] leading-tight sm:text-4xl" : "text-2xl sm:text-3xl",
+          niveau === "h1" ? "text-[1.75rem] leading-tight sm:text-[2rem]" : "text-xl sm:text-2xl",
         )}
       >
         {titre}
