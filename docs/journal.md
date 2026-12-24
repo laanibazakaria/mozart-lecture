@@ -4,9 +4,9 @@ Une entrée par jalon, écrite au fil du travail, pas après coup. Ce journal fa
 l'évaluation : il montre comment vous avez piloté l'agent.
 
 ## Équipe
-- Pilotes : Zakaria Laaniba pour l'interface (jalons F0 à F6) et le service contenu
-  (jalon B4) ; Abdessamad Abdaoui pour l'infrastructure, les services auth et catalogue, et la
-  passerelle (jalons B0 à B3).
+- Pilotes : Zakaria Laaniba pour l'interface (jalons F0 à F6) et les services contenu et
+  requetes (jalons B4 et B5) ; Abdessamad Abdaoui pour l'infrastructure, les services auth et
+  catalogue, la passerelle (jalons B0 à B3) et le service traitement (jalon B6).
 - Responsable produit, services et qualité : Zakaria Laaniba, seul du 19 au 22 décembre 2026,
   pendant l'absence d'Abdessamad.
 - Agent de code utilisé, et sa version : Claude Code 2.1.353
@@ -1812,3 +1812,57 @@ il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
   - `c52ee91` `requetes: tester le relais et le SQL du dépôt contre PostgreSQL`
   - `requetes: vérifier l'ordre de l'outbox ; journal de la relecture B5`
   - et pour le journal seul : `bd85124`, `8602cae`
+
+### Jalon B6 · Le service traitement
+
+- Date et durée : 24 décembre, durée : 3h
+- Qui pilotait : Abdessamad. Relecteur prévu : à compléter.
+- Agent : Claude Code (version à compléter). Branche : `feat/b6-traitement`.
+- Prompt : `docs/META_PROMPT.md`, puis le prompt B6, découpé en 5 étapes avec un arrêt, une
+  relecture et un commit après chacune.
+- Plan de l'agent : accepté avec deux précisions (preuve qu'un statut en retard ne fait pas
+  reculer une demande ; limite d'une longue panne de contenu à noter ici).
+- Décisions :
+  - 1 essai et 3 reprises (1, 2, 4 s) pour une panne passagère de contenu ; aucune reprise pour
+    un chapitre introuvable ou vide ;
+  - l'offset n'est validé qu'après la publication du statut final ; un message peut donc être
+    relu, et contenu garde un seul résultat par demande ;
+  - un envoi à Kafka est abandonné après 5 s, puis le message est relu ;
+  - un signe de vie toutes les 3 s pendant tout le traitement ;
+  - un message invalide dont le `requeteId` est lisible donne `echec` ; sinon il est journalisé
+    et passé ;
+  - sans espeak-ng, l'audio échoue avec un message clair et le service reste prêt.
+- Vérifications lancées et résultat :
+  - lint, build et 217 tests sur 217, sans Docker ;
+  - sur un Kafka jetable, avec un faux contenu, 9 essais conformes : résumé, message en double,
+    chapitre introuvable, contenu en panne, service tué avant `termine`, demandes reçues service
+    éteint, Kafka arrêté 69 s, deux instances, traitement de 40 s ;
+  - Kafka gelé pendant l'envoi du statut : offset inchangé, statut arrivé en retard, message relu,
+    demande restée `termine` selon le code de requetes (base remplacée par une mémoire) ;
+  - Kafka arrêté : `/sante/pret` 503, puis 200 environ 38 s après son retour, sans redémarrage ;
+    erreur définitive de KafkaJS : arrêt avec le code 1 ;
+  - avec les vrais services et l'interface : résumé `termine`, audio `echec` avec son message, même
+    `x-request-id` de web à traitement et contenu, retard du groupe `traitement` à 0 ;
+  - données d'essai supprimées ensuite, sauf les messages Kafka, déjà lus.
+- Problèmes rencontrés :
+  - deux `npm ci` lancés en même temps dans `apps/requetes`, par le pilote et par l'agent : celui de
+    l'agent a été arrêté, puis les fichiers comparés à une copie saine, sans différence ;
+  - sous Windows, un arrêt normal par signal rend aussi le code 1 : cela vient de la plateforme.
+- Ce qui reste fragile :
+  - si contenu reste en panne plus longtemps que les reprises, la demande finit en `echec` et
+    l'étudiant doit la refaire ;
+  - résumé extractif : le singulier et le pluriel comptent comme deux mots ; une citation entre
+    guillemets droits peut être coupée ; des phrases sans majuscule ne sont pas séparées ;
+  - si un chapitre est supprimé entre l'enregistrement et une relecture, la demande finit en
+    `echec` alors que son résultat existe ;
+  - une seule voix : un livre anglais est lu avec un accent français ;
+  - vrai espeak-ng jamais essayé, image Docker non faite : à vérifier en B7 ;
+  - après un arrêt brutal, la reprise a pris 29 s : Kafka attend avant d'exclure l'ancien
+    consommateur ;
+  - `TimeoutNegativeWarning` au démarrage : défaut connu de KafkaJS 2.2.4, non masqué.
+- Relecture indépendante : à venir.
+- Commits :
+  - `da92896` `traitement: créer la base du service (configuration, journaux, erreurs, santé)`
+  - `c4d527e` `traitement: ajouter le résumé extractif et la coupe du texte pour l'audio`
+  - `1a15e87` `traitement: traiter une demande de bout en bout, avec reprises et synthèse vocale`
+  - `6c28e45` `traitement: consommer les demandes et publier leurs statuts sur Kafka`
