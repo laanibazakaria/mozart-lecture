@@ -1974,3 +1974,43 @@ il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
     poste. Deux sondes sur cinq ont dépassé la limite de 10 s, sans rendre Kafka « unhealthy »
     (il faut 12 échecs de suite). À décider : l'espacer et allonger sa limite.
 - Relecture indépendante : à venir.
+
+### Jalon B8 · Recette, mise à l'échelle et pannes
+
+- Date et durée : 25 décembre, durée : à compléter.
+- Qui pilotait : à compléter. Relecteur prévu : à compléter.
+- Agent : Claude Code (version à compléter). `docs/prompts-jalons.md` prévoit B8 sans agent.
+  Étapes 1 à 5 lancées à la main, l'agent servant de guide ; étapes 6 à 8 lancées par l'agent, à
+  la demande du pilote. Le plan et cette entrée sont aussi de l'agent.
+- Conditions : tout MOZART dans Docker (B7), poste de 8 Go, `DELAI_TRAITEMENT_MS` à 2000. Limite
+  de la passerelle portée à 5 000 requêtes par minute pendant les essais, par un fichier Compose
+  temporaire hors du dépôt, puis remise à 300.
+- Vérifications lancées et résultat :
+  1. recette avant les essais : 26 critères sur 26, p95 du catalogue à 12 ms ;
+  2. limite de la passerelle : 5 000, vérifiée dans le conteneur ;
+  3. une instance, 30 demandes : 63,3 s, 0 échec ; demandes acceptées en 38 ms en moyenne ;
+  4. trois instances, 30 demandes : 29,9 s, 0 échec, 2 partitions chacune. Gain de 2,1 et non de
+     3 : la clé répartit les demandes par partition, et les instances en ont reçu 5, 11 et 14 ;
+     la durée est celle de la plus chargée ;
+  5. traitement arrêté : 24 demandes acceptées, en attente dans Kafka (retard de 24), toutes
+     terminées après le redémarrage. C'étaient deux lots de 12 : le script du premier a été
+     interrompu, ses demandes ont abouti quand même ;
+  6. une instance sur trois tuée (`docker kill`) pendant 30 demandes : 45,8 s, 0 échec. Elle
+     avait déjà enregistré le résultat de la demande `0dd11765` ; une autre instance l'a reprise
+     environ 29 s plus tard et contenu a rendu le même résultat, sans doublon ;
+  7. Kafka arrêté : 12 demandes acceptées en 389 ms, gardées dans l'outbox. Après le redémarrage,
+     outbox vide en moins de 18 s, traitement reparti en moins de 45 s, 12 sur 12 terminées. Aucun
+     service n'a redémarré ;
+  8. réglages normaux rétablis (une instance, limite de 300) : recette à 26 sur 26, p95 à 17 ms.
+  - Bilan avant la dernière recette : 134 demandes, toutes `termine`, et 134 résultats dans
+    contenu, un par demande.
+- Décision : la sonde de Kafka reste telle quelle (point noté « à décider » en B7).
+- Ce qui reste fragile :
+  - après la mort brutale d'une instance, ses demandes attendent environ 30 s ;
+  - Kafka ne s'est pas arrêté dans les 10 s laissées par Docker, qui l'a tué (code 137) ; aucune
+    demande perdue ici ;
+  - Kafka n'a toujours pas de volume : `docker compose down` efface ses messages ;
+  - non essayé : 6 instances (maximum d'ENF-02), 8 instances, panne de PostgreSQL, de MongoDB ou
+    de contenu ;
+  - la limite de 300 requêtes par minute gêne `scripts/charge.mjs` avec 30 demandes.
+- Relecture indépendante : à venir.
