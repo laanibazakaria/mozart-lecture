@@ -32,5 +32,5 @@ export class ErreurDefinitive extends Error {
   }
 }
 
-/** Réseau, délai dépassé, réponse 5xx : un nouvel essai peut réussir. */
+/** Réseau, délai dépassé, réponse 5xx, machine saturée : un nouvel essai peut réussir. */
 export class PannePassagere extends Error {}

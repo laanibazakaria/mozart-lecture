@@ -27,4 +27,5 @@ contenu est prêt et si le consommateur Kafka travaille, 503 sinon).
 
 Résumé : un tiers des phrases, celles dont les mots sont les plus fréquents (`src/resume/`).
 Audio : `espeak-ng`, qui doit être installé ; sans lui, une demande d'audio finit en `echec` et
-les résumés fonctionnent. Une panne passagère de contenu est reprise après 1, 2 et 4 s.
+les résumés fonctionnent. Une panne passagère, de contenu ou de la machine pendant la synthèse, est
+reprise après 1, 2 et 4 s.

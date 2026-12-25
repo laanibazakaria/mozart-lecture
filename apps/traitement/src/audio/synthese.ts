@@ -11,7 +11,11 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { messageDe } from '../commun/message-erreur.js';
 import type { Configuration } from '../config.js';
-import { ErreurDefinitive, MESSAGES } from '../traitement/erreurs.js';
+import {
+  ErreurDefinitive,
+  MESSAGES,
+  PannePassagere,
+} from '../traitement/erreurs.js';
 
 export interface ReglagesSynthese {
   /** Le programme, puis ses éventuels premiers arguments (tests). */
@@ -33,9 +37,20 @@ const SORTIE_MAX = 500;
  * d'entre eux comme des commandes.
  */
 const CONTROLES = /[^\P{Cc}\t\n]/gu;
+/** La machine manque de processus, de fichiers, de mémoire ou de disque, un instant. */
+const PENURIES = new Set([
+  'EAGAIN',
+  'EBUSY',
+  'EMFILE',
+  'ENFILE',
+  'ENOMEM',
+  'ENOSPC',
+]);
 
 class ProgrammeAbsent extends Error {}
 class DelaiDepasse extends Error {}
+/** Arrêté de l'extérieur : mémoire épuisée (SIGKILL) ou arrêt demandé (SIGTERM). */
+class ProgrammeInterrompu extends Error {}
 
 /** Synthèse vocale par espeak-ng, un programme à part, lancé pour chaque demande. */
 @Injectable()
@@ -63,8 +78,9 @@ export class Synthese implements OnApplicationBootstrap {
   }
 
   /**
-   * Le texte lu à voix haute, au format WAV. Toute erreur est définitive : relancer le même
-   * programme sur le même texte donnerait le même résultat.
+   * Le texte lu à voix haute, au format WAV. PannePassagere si la machine manque de
+   * ressources ou si le programme est interrompu. Toute autre erreur est définitive :
+   * relancer le même programme sur le même texte donnerait le même résultat.
    */
   async synthetiser(texte: string): Promise<Uint8Array<ArrayBuffer>> {
     let dossier: string | undefined;
@@ -73,18 +89,22 @@ export class Synthese implements OnApplicationBootstrap {
       const fichier = join(dossier, 'chapitre.wav');
       await this.lancer(
         ['-v', this.voix, '--stdin', '-w', fichier],
-        texte.replace(CONTROLES, ' '),
+        // Avec --stdin, espeak-ng 1.52 efface le dernier octet reçu : il compte sur une fin
+        // de ligne. Sans elle, la dernière lettre du texte serait perdue.
+        `${texte.replace(CONTROLES, ' ')}\n`,
         this.reglages.delaiMs,
       );
       const wav = new Uint8Array(await readFile(fichier));
       if (!estWav(wav)) throw new Error("le fichier produit n'est pas un WAV");
       return wav;
     } catch (erreur) {
-      throw new ErreurDefinitive(
-        messageEtudiant(erreur),
-        `synthèse vocale : ${messageDe(erreur)}`,
-        { cause: erreur },
-      );
+      const detail = `synthèse vocale : ${messageDe(erreur)}`;
+      if (estPassagere(erreur)) {
+        throw new PannePassagere(detail, { cause: erreur });
+      }
+      throw new ErreurDefinitive(messageEtudiant(erreur), detail, {
+        cause: erreur,
+      });
     } finally {
       if (dossier !== undefined) await this.supprimer(dossier);
     }
@@ -114,12 +134,6 @@ export class Synthese implements OnApplicationBootstrap {
         enfant.kill('SIGKILL');
       }, delaiMs);
 
-      enfant.stdout.setEncoding('utf8').on('data', (morceau: string) => {
-        sortie = (sortie + morceau).slice(0, SORTIE_MAX);
-      });
-      enfant.stderr.setEncoding('utf8').on('data', (morceau: string) => {
-        erreurs = (erreurs + morceau).slice(0, SORTIE_MAX);
-      });
       enfant.once('error', (erreur: NodeJS.ErrnoException) => {
         clearTimeout(minuteur);
         echouer(
@@ -128,6 +142,16 @@ export class Synthese implements OnApplicationBootstrap {
             : erreur,
         );
       });
+      // Lancement raté : « error » va suivre. Sans fichier disponible (EMFILE), Node.js ne
+      // crée même pas les flux : y toucher arrêterait tout le service.
+      if (enfant.pid === undefined) return;
+
+      enfant.stdout.setEncoding('utf8').on('data', (morceau: string) => {
+        sortie = (sortie + morceau).slice(0, SORTIE_MAX);
+      });
+      enfant.stderr.setEncoding('utf8').on('data', (morceau: string) => {
+        erreurs = (erreurs + morceau).slice(0, SORTIE_MAX);
+      });
       enfant.once('close', (code, signal) => {
         clearTimeout(minuteur);
         if (tropLong) {
@@ -135,10 +159,11 @@ export class Synthese implements OnApplicationBootstrap {
         } else if (code === 0) {
           reussir(sortie);
         } else {
+          const message =
+            `${programme} a échoué (${signal ?? `code ${code}`}) ${erreurs.trim()}`.trimEnd();
+          const interrompu = signal === 'SIGKILL' || signal === 'SIGTERM';
           echouer(
-            new Error(
-              `${programme} a échoué (${signal ?? `code ${code}`}) ${erreurs.trim()}`.trimEnd(),
-            ),
+            interrompu ? new ProgrammeInterrompu(message) : new Error(message),
           );
         }
       });
@@ -158,6 +183,12 @@ export class Synthese implements OnApplicationBootstrap {
       );
     }
   }
+}
+
+function estPassagere(erreur: unknown): boolean {
+  if (erreur instanceof ProgrammeInterrompu) return true;
+  const { code } = erreur as { code?: unknown };
+  return typeof code === 'string' && PENURIES.has(code);
 }
 
 function messageEtudiant(erreur: unknown): string {
