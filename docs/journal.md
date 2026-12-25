@@ -1932,3 +1932,45 @@ il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
   lue à la main, avant sa panne ; le script a toujours basculé sur le catalogue hors ligne).
 - Version de Node.js : la machine a la 24.20 ; le script n'emploie que `fetch`, `parseArgs`,
   `zlib` et `node:test`, présents depuis la 22.
+
+### Jalon B7 · Tout MOZART dans Docker
+
+- Date et durée : 25 décembre, durée : à compléter.
+- Qui pilotait : à compléter. Relecteur prévu : à compléter.
+- Agent : Claude Code (version à compléter). Branche : `feat/b7-conteneurs`, partie de
+  `fix/b6-audio` (B6 et ses corrections), avec `main` fusionné.
+- Plan de l'agent : accepté, avec l'ajout d'une sonde de santé à web dans `compose.yaml`.
+- Fait :
+  - un `Dockerfile` et un `.dockerignore` pour chacune des sept applications ; espeak-ng dans
+    l'image de traitement ; `output: "standalone"` pour web ;
+  - la sonde de web lit `/connexion`, qui n'appelle pas la passerelle sans session.
+- Écart avec le modèle du skill : les dépendances de production sont installées dans une étape
+  à part (`npm ci --omit=dev`), à la place de `npm prune --omit=dev`. Deux constructions sont
+  restées figées sur `npm prune`. Rejoué avec assez de mémoire : 50 s pour contenu, plus de 60 s
+  (arrêté) pour catalogue. Le skill n'a pas été modifié.
+- Correction de la relecture de B6 : elle disait qu'espeak-ng 1.52 perd la dernière lettre du
+  texte. C'est vrai du code d'origine, pas du paquet Debian de notre image (1.52.0+dfsg-5), qui
+  le corrige : avec ou sans fin de ligne, le son est identique. La fin de ligne ajoutée par
+  `2c638fc` reste, sans effet dans l'image ; les commentaires sont corrigés.
+- Vérifications lancées et résultat :
+  - `docker compose --profile app up -d` : les dix conteneurs « healthy », aucun redémarrage ;
+  - `node --env-file=.env scripts/recette.mjs` : 26 critères sur 26, deux fois ;
+  - aucun des sept secrets de `.env` dans les images ni dans leur historique ; aucun outil de
+    développement ; processus lancés par l'utilisateur `node` ;
+  - navigateur, sur http://localhost:3000 : inscription, catalogue, lecture, résumé, puis audio
+    de 21 s chargé par le lecteur ;
+  - arrêt de web, passerelle et traitement en 4 s ;
+  - traitement : lint et 230 tests sur 230 ; web : lint et 249 tests sur 249.
+- Problèmes rencontrés :
+  - poste de 8 Go : avec un autre projet Docker lancé en même temps, la mémoire était épuisée et
+    Docker ne répondait plus. Il a fallu arrêter cet autre projet, puis construire les images une
+    par une ;
+  - les erreurs `GroupCoordinator` de KafkaJS dans les premières secondes sont passagères.
+- Ce qui reste fragile :
+  - l'import d'un livre par l'enseignant est vérifié par la recette (API), pas dans le navigateur ;
+  - la construction de web demande Internet : `next/font` télécharge les polices ;
+  - `docker compose up --build` construit les images en parallèle : lourd sur 8 Go ;
+  - la sonde de Kafka lance un programme Java toutes les 10 s : 6 à 10 s et plus d'un cœur sur ce
+    poste. Deux sondes sur cinq ont dépassé la limite de 10 s, sans rendre Kafka « unhealthy »
+    (il faut 12 échecs de suite). À décider : l'espacer et allonger sa limite.
+- Relecture indépendante : à venir.
