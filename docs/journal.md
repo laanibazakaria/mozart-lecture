@@ -1650,6 +1650,42 @@ il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
 - Commits :
   - `2281d37` `contenu: créer le service (import, chapitres, résultats, audio par plages)`
   - `cc959a6` `contenu: laisser les essais de KafkaJS par défaut pour le producteur idempotent`
+  - après la relecture : `4576041`, `eb55856`, `1a2b4d5`, puis
+    `contenu: vérifier le tri des chapitres ; journal de la relecture B4`
+- Relecture indépendante, le 24 décembre, par une autre session de Claude Code qui n'avait
+  pas écrit le code, sur `155a2d7` (B4 déjà fusionné, PR #16) :
+  - verdict : aucun point bloquant ; contrat conforme en vrai (import, plages, routes
+    internes idempotentes, 8 envois simultanés → un seul 201, `contenu.importe` conforme) ;
+  - important : les tests remplaçaient MongoDB, GridFS et la publication par des doubles ;
+    11 mutations volontaires sur 24 passaient inaperçues (index uniques, `end` de GridFS,
+    réimport plus court, clé, en-tête, `correlationId` et `type` de l'événement, doublon,
+    tri, relecture avant écriture) ;
+  - mineurs : MongoDB en panne → 500 au lieu de 503 ; `requeteId` en majuscules → un second
+    résultat ; un même `requeteId` sur l'autre route renvoie le résultat existant.
+- Corrections après la relecture (plan présenté, accepté par Zakaria « sans le 409 »), sur
+  la branche `fix/b4-relecture` :
+  - mineurs 1 et 2 (`4576041`) : `estPanneBase` pour MongoDB (réseau, choix de serveur,
+    attente de connexion dépassée, serveur en arrêt) → 503 et une ligne de journal ;
+    `requeteId` et `livreId` des routes internes en minuscules ;
+  - important (`eb55856`, `1a2b4d5`, puis le commit de ce journal) : test de `PublicationService` avec un faux Kafka ;
+    `npm run test:integration` contre le vrai MongoDB, dans des collections et un seau
+    préfixés `essai_…`, supprimés à la fin ; `npm test` reste sans Docker ;
+  - laissé à l'équipe : le mineur 3 (409 si le type diffère) n'est pas appliqué, choix de
+    Zakaria ; le contrat des routes internes ne prévoit pas ce cas.
+- Vérifications après les corrections :
+  - lint, build, 70 tests sur 70 (`npm test`), 11 sur 11 (`npm run test:integration`,
+    MongoDB réel) ; aucune collection `essai_` restante ;
+  - les 11 mutations non détectées, rejouées une à une sur une copie temporaire : 10
+    détectées au premier essai ; la onzième (chapitres non triés) passait parce que MongoDB
+    lisait l'index `{ livreId, numero }`, déjà trié ; le test du tri se fait désormais sur
+    une collection sans index : 11 sur 11 ;
+  - catalogue (B3) et contenu lancés depuis leur `dist`, appelés en direct avec les en-têtes
+    d'identité de la passerelle : fiche créée « brouillon », import 202 `{ nbChapitres: 3,
+    nbMots: 127 }`, fiche « disponible », 3 chapitres, 127 mots, environ 1 s après ; le
+    `x-request-id` de l'import se retrouve dans le journal du catalogue. Le point fragile
+    « le livre devient disponible » est donc vérifié ;
+  - non vérifié en vrai : le 503 avec MongoDB coupé (les conteneurs sont partagés ; couvert
+    par les tests), l'import par la passerelle avec un vrai compte enseignant.
 
 ### Hors jalon · Nouvelle direction visuelle « Atelier » de l'interface
 
@@ -1866,3 +1902,33 @@ il a seulement relevé des oublis dans ce journal, corrigés dans cette entrée.
   - `c4d527e` `traitement: ajouter le résumé extractif et la coupe du texte pour l'audio`
   - `1a15e87` `traitement: traiter une demande de bout en bout, avec reprises et synthèse vocale`
   - `6c28e45` `traitement: consommer les demandes et publier leurs statuts sur Kafka`
+
+### Hors jalon · Import de livres du domaine public (24 décembre)
+
+- Demande de l'équipe : B6, B7 et B8 restent à Abdessamade. Notre apport est d'enrichir le
+  catalogue par scraping, comme le professeur l'a proposé. Les deux sources retenues sont
+  Project Gutenberg et Wikisource ; le détail est dans `docs/import-livres.md`.
+- Recherche sur GitHub : `garethbjohnson/gutendex` (API du catalogue Gutenberg, retenue),
+  `c-w/gutenberg` et `pgcorpus/gutenberg` (Python, pour le corpus entier, trop lourds ici),
+  quelques outils pour Wikisource et Gallica, peu suivis (Gallica donne surtout des images).
+  Le script est écrit de zéro, en Node.js sans dépendance, comme les autres de `scripts/`.
+- Ajouts : `scripts/importer-livres.mjs` et `scripts/import-livres/` (texte, html, reseau,
+  gutenberg, wikisource, mozart, tests) ; `docs/import-livres.md` ; une ligne du README.
+  Aucun service ni contrat touché : le script passe par l'API publique.
+- Constaté pendant le travail : gutendex.com répondait 522 (serveur d'origine injoignable).
+  D'où le recours au catalogue hors ligne `pg_catalog.csv.gz` du miroir `gutenberg.pglaf.org`.
+  Une page Wikisource d'homonymie était prise pour un livre de 32 mots : les livres de moins
+  de 500 mots sont maintenant écartés.
+- Vérifications : 12 tests sur 12 (`node --test scripts/import-livres/import-livres.test.mjs`).
+  Contre la passerelle simulée : *Candide* (Gutenberg 4650, 31 chapitres, 33 268 mots),
+  *Le Fantôme de l'Opéra* (62215, 29 chapitres, 100 447 mots) et *Le Tour du monde en
+  quatre-vingts jours* (Wikisource, 37 chapitres, 69 116 mots, 1873) sont importés et
+  deviennent « disponible » ; un second import de *Candide* est ignoré comme doublon.
+  En mode essai : 3 recueils de la catégorie « Contes et Nouvelles de Maupassant » et
+  2 romans de Verne (recherche Gutenberg).
+- Non vérifié : contre les vrais services dans Docker (B7 n'est pas fini) ; une très grosse
+  œuvre à plusieurs tomes sur Wikisource (le seuil de 2 Mo l'arrête en cours de lecture) ;
+  le script avec Gutendex en état de marche (seule une liste de livres en français y a été
+  lue à la main, avant sa panne ; le script a toujours basculé sur le catalogue hors ligne).
+- Version de Node.js : la machine a la 24.20 ; le script n'emploie que `fetch`, `parseArgs`,
+  `zlib` et `node:test`, présents depuis la 22.
