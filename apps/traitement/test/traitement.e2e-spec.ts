@@ -19,7 +19,7 @@ import {
 } from '../src/contenu/client-contenu.js';
 import type { Demande, TypeRequete } from '../src/contrats/traitement.js';
 import { resumer } from '../src/resume/resume.js';
-import { MESSAGES } from '../src/traitement/erreurs.js';
+import { MESSAGES, PannePassagere } from '../src/traitement/erreurs.js';
 import { TraitementModule } from '../src/traitement/traitement.module.js';
 import {
   ATTENDRE,
@@ -325,6 +325,36 @@ describe('traitement d’une demande, sans Kafka', () => {
         expect.stringContaining('mozart-audio-'),
       ]);
       expect(recu.texte).toBe('Été  ; ls "$HOME" & œuvre.\nFin.');
+    });
+
+    it('donne à espeak-ng la dernière lettre d’un texte sans ponctuation', async () => {
+      contenu.chapitres.set(LECTURE, 'Il revient cet été');
+      await service.traiter(demande('AUDIO'));
+      const corps = contenu.recus[1].corps.toString();
+      expect(corps).toContain('"texte":"Il revient cet été"');
+    });
+
+    it('reprend la synthèse après une panne de la machine', async () => {
+      const synthetiser = vi
+        .spyOn(synthese, 'synthetiser')
+        .mockRejectedValueOnce(new PannePassagere('spawn EAGAIN'));
+      expect(await service.traiter(demande('AUDIO'))).toMatchObject({
+        statut: 'termine',
+      });
+      expect(synthetiser).toHaveBeenCalledTimes(2);
+      expect(attentes).toEqual([2000, 1000]);
+    });
+
+    it('abandonne la synthèse après un essai et trois reprises', async () => {
+      const synthetiser = vi
+        .spyOn(synthese, 'synthetiser')
+        .mockRejectedValue(new PannePassagere('spawn EAGAIN'));
+      expect(await service.traiter(demande('AUDIO'))).toEqual({
+        statut: 'echec',
+        erreur: MESSAGES.indisponible,
+      });
+      expect(synthetiser).toHaveBeenCalledTimes(4);
+      expect(chemins()).toEqual([`GET ${LECTURE}`]);
     });
 
     it('ne lit que les AUDIO_MAX_CARACTERES premiers caractères', async () => {

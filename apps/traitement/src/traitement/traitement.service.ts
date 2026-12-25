@@ -70,13 +70,12 @@ export class TraitementService {
         this.contenu.enregistrerResume(demande, resume),
       );
     }
-    const wav = await this.synthese.synthetiser(
-      texteAudio(texte, this.audioMax),
-    );
+    const extrait = texteAudio(texte, this.audioMax);
+    const wav = await this.appeler(() => this.synthese.synthetiser(extrait));
     return this.appeler(() => this.contenu.enregistrerAudio(demande, wav));
   }
 
-  /** Un appel à contenu, repris si la panne est passagère. */
+  /** Un appel à contenu ou une synthèse vocale, repris si la panne est passagère. */
   private appeler<T>(action: () => Promise<T>): Promise<T> {
     return avecReprises(action, {
       reprises: this.reprises,
