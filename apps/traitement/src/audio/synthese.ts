@@ -89,8 +89,8 @@ export class Synthese implements OnApplicationBootstrap {
       const fichier = join(dossier, 'chapitre.wav');
       await this.lancer(
         ['-v', this.voix, '--stdin', '-w', fichier],
-        // Avec --stdin, espeak-ng 1.52 efface le dernier octet reçu : il compte sur une fin
-        // de ligne. Sans elle, la dernière lettre du texte serait perdue.
+        // La fin de ligne protège la dernière lettre : avec --stdin, le code d'origine
+        // d'espeak-ng 1.52 efface le dernier octet. Debian, donc notre image, le corrige.
         `${texte.replace(CONTROLES, ' ')}\n`,
         this.reglages.delaiMs,
       );

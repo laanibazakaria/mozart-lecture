@@ -17,7 +17,8 @@ if (args[0] === '--version') {
   } else if (mode === 'pas-un-wav') {
     writeFileSync(fichier, 'autre chose');
   } else if (mode !== 'aucun-fichier') {
-    // Comme espeak-ng 1.52 avec --stdin : le dernier octet reçu est perdu.
+    // Comme le code d'origine d'espeak-ng 1.52 (sans le correctif de Debian) avec --stdin :
+    // le dernier octet reçu est perdu.
     const texte = readFileSync(0).subarray(0, -1).toString('utf8');
     const recu = JSON.stringify({ args, texte });
     writeFileSync(fichier, `RIFF0000WAVE${recu}`);
