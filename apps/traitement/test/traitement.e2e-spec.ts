@@ -320,6 +320,10 @@ describe('traitement d’une demande, sans Kafka', () => {
       expect(recu.args).toEqual([
         '-v',
         'fr',
+        '-s',
+        '140',
+        '-g',
+        '3',
         '--stdin',
         '-w',
         expect.stringContaining('mozart-audio-'),

@@ -1,9 +1,6 @@
 import { Module } from '@nestjs/common';
-import {
-  REGLAGES_PAR_DEFAUT,
-  REGLAGES_SYNTHESE,
-  Synthese,
-} from '../audio/synthese.js';
+import { ConfigService } from '@nestjs/config';
+import { REGLAGES_SYNTHESE, reglagesDe, Synthese } from '../audio/synthese.js';
 import {
   ClientContenu,
   DELAIS_CONTENU,
@@ -17,10 +14,14 @@ import { ATTENDRE, TraitementService } from './traitement.service.js';
     TraitementService,
     ClientContenu,
     Synthese,
-    // Remplacés dans les tests, pour ne pas attendre vraiment ni lancer espeak-ng.
+    // Remplacés dans les tests, pour ne pas attendre vraiment ni lancer le vrai programme.
     { provide: ATTENDRE, useValue: attendre },
     { provide: DELAIS_CONTENU, useValue: DELAIS_PAR_DEFAUT },
-    { provide: REGLAGES_SYNTHESE, useValue: REGLAGES_PAR_DEFAUT },
+    {
+      provide: REGLAGES_SYNTHESE,
+      useFactory: reglagesDe,
+      inject: [ConfigService],
+    },
   ],
   exports: [TraitementService],
 })

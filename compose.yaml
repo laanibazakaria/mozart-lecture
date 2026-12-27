@@ -198,7 +198,12 @@ services:
       CONTENU_URL: http://contenu:3103
       DELAI_TRAITEMENT_MS: 2000
       AUDIO_MAX_CARACTERES: 1500
+      # piper : voix naturelle ; espeak-ng : robotique, mais bien plus rapide et léger.
+      MOTEUR_AUDIO: piper
+      # Les trois réglages suivants ne servent qu'à espeak-ng.
       VOIX_AUDIO: fr
+      VITESSE_AUDIO: 140
+      PAUSE_MOTS_AUDIO: 3
       TENTATIVES_MAX: 3
     depends_on:
       kafka-init:

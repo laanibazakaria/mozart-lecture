@@ -1,3 +1,6 @@
+export const MOTEURS_AUDIO = ['espeak-ng', 'piper'] as const;
+export type MoteurAudio = (typeof MOTEURS_AUDIO)[number];
+
 /** Variables d'environnement du service, lues et validées une fois, au démarrage. */
 export interface Configuration {
   /** Port des sondes de santé, seules routes HTTP du service. */
@@ -10,16 +13,28 @@ export interface Configuration {
   DELAI_TRAITEMENT_MS: number;
   /** Longueur maximale du texte lu par la synthèse vocale, en caractères. */
   AUDIO_MAX_CARACTERES: number;
-  /** Voix d'espeak-ng. */
+  /** Programme de synthèse vocale : piper (voix neuronale) ou espeak-ng (léger). */
+  MOTEUR_AUDIO: MoteurAudio;
+  /** Voix d'espeak-ng. Comme les deux réglages suivants, sans effet sur piper. */
   VOIX_AUDIO: string;
+  /** Débit de la voix, en mots par minute. */
+  VITESSE_AUDIO: number;
+  /** Silence ajouté entre les mots, en centièmes de seconde. */
+  PAUSE_MOTS_AUDIO: number;
   /** Nouveaux essais après une panne passagère, en plus du premier. */
   TENTATIVES_MAX: number;
 }
 
 const PORT_MAX = 65_535;
 const DELAI_MAX_MS = 60_000;
-/** Environ 15 Mo de WAV : contenu en accepte 32. */
+/**
+ * Environ 14 Mo de WAV avec la voix par défaut, 23 Mo avec la plus lente admise : contenu en
+ * accepte 32.
+ */
 const CARACTERES_MAX = 5_000;
+const VITESSE_MIN = 100;
+const VITESSE_MAX = 300;
+const PAUSE_MAX = 5;
 /** Attentes de 1, 2, 4, 8 et 16 s : au-delà, une demande occuperait trop sa partition. */
 const REPRISES_MAX = 5;
 const BROKER = /^[\w.-]+:(\d{1,5})$/;
@@ -93,6 +108,15 @@ export function lireConfiguration(env: Record<string, unknown>): Configuration {
     return valeur;
   };
 
+  const moteur = (nom: string, defaut: MoteurAudio): MoteurAudio => {
+    const valeur = lire(nom) ?? defaut;
+    const connu = MOTEURS_AUDIO.find((m) => m === valeur);
+    if (connu === undefined) {
+      problemes.push(`${nom} : ${MOTEURS_AUDIO.join(' ou ')} attendu`);
+    }
+    return connu ?? defaut;
+  };
+
   const configuration: Configuration = {
     PORT: entier('PORT', 3105, 1, PORT_MAX),
     KAFKA_BROKERS: brokers('KAFKA_BROKERS', 'localhost:9094'),
@@ -104,7 +128,10 @@ export function lireConfiguration(env: Record<string, unknown>): Configuration {
       1,
       CARACTERES_MAX,
     ),
+    MOTEUR_AUDIO: moteur('MOTEUR_AUDIO', 'espeak-ng'),
     VOIX_AUDIO: voix('VOIX_AUDIO', 'fr'),
+    VITESSE_AUDIO: entier('VITESSE_AUDIO', 140, VITESSE_MIN, VITESSE_MAX),
+    PAUSE_MOTS_AUDIO: entier('PAUSE_MOTS_AUDIO', 3, 0, PAUSE_MAX),
     TENTATIVES_MAX: entier('TENTATIVES_MAX', 3, 1, REPRISES_MAX),
   };
 

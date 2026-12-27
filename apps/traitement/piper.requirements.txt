@@ -1,0 +1,8 @@
+# Voix neuronale, versions figées. À installer sans compilation (--only-binary :all:).
+piper-tts==1.9.2
+onnxruntime==1.32.0
+numpy==2.5.5
+flatbuffers==26.12.11
+packaging==26.4
+pathvalidate==3.3.1
+protobuf==7.37.1
