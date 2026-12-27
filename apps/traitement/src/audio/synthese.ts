@@ -16,6 +16,7 @@ import {
   MESSAGES,
   PannePassagere,
 } from '../traitement/erreurs.js';
+import { optionsPiper, PIPER } from './piper.js';
 
 export interface ReglagesSynthese {
   /** Le programme, puis ses éventuels premiers arguments (tests). */
@@ -29,6 +30,18 @@ export const REGLAGES_PAR_DEFAUT: ReglagesSynthese = {
   commande: ['espeak-ng'],
   delaiMs: 60_000,
 };
+/** Piper demande environ 1 s pour 100 caractères, et plus sur une machine chargée. */
+const REGLAGES_PIPER: ReglagesSynthese = {
+  commande: [PIPER],
+  delaiMs: 180_000,
+};
+
+export const reglagesDe = (
+  config: ConfigService<Configuration, true>,
+): ReglagesSynthese =>
+  config.get('MOTEUR_AUDIO', { infer: true }) === 'piper'
+    ? REGLAGES_PIPER
+    : REGLAGES_PAR_DEFAUT;
 
 const DELAI_VERSION_MS = 5000;
 const SORTIE_MAX = 500;
@@ -52,20 +65,33 @@ class DelaiDepasse extends Error {}
 /** Arrêté de l'extérieur : mémoire épuisée (SIGKILL) ou arrêt demandé (SIGTERM). */
 class ProgrammeInterrompu extends Error {}
 
-/** Synthèse vocale par espeak-ng, un programme à part, lancé pour chaque demande. */
+/** Synthèse vocale par piper ou espeak-ng, un programme à part, lancé pour chaque demande. */
 @Injectable()
 export class Synthese implements OnApplicationBootstrap {
   private readonly journal = new Logger(Synthese.name);
-  private readonly voix: string;
+  /** Options du programme choisi, pour écrire le WAV dans ce fichier. */
+  private readonly options: (fichier: string) => string[];
 
   constructor(
     config: ConfigService<Configuration, true>,
     @Inject(REGLAGES_SYNTHESE) private readonly reglages: ReglagesSynthese,
   ) {
-    this.voix = config.get('VOIX_AUDIO', { infer: true });
+    if (config.get('MOTEUR_AUDIO', { infer: true }) === 'piper') {
+      this.options = optionsPiper;
+      return;
+    }
+    const diction = [
+      '-v',
+      config.get('VOIX_AUDIO', { infer: true }),
+      '-s',
+      String(config.get('VITESSE_AUDIO', { infer: true })),
+      '-g',
+      String(config.get('PAUSE_MOTS_AUDIO', { infer: true })),
+    ];
+    this.options = (fichier) => [...diction, '--stdin', '-w', fichier];
   }
 
-  /** Dit au démarrage si espeak-ng est là. Sans lui, le service marche pour les résumés. */
+  /** Dit au démarrage si le programme est là. Sans lui, le service marche pour les résumés. */
   async onApplicationBootstrap(): Promise<void> {
     try {
       const version = await this.lancer(['--version'], '', DELAI_VERSION_MS);
@@ -88,7 +114,7 @@ export class Synthese implements OnApplicationBootstrap {
       dossier = await mkdtemp(join(tmpdir(), 'mozart-audio-'));
       const fichier = join(dossier, 'chapitre.wav');
       await this.lancer(
-        ['-v', this.voix, '--stdin', '-w', fichier],
+        this.options(fichier),
         // La fin de ligne protège la dernière lettre : avec --stdin, le code d'origine
         // d'espeak-ng 1.52 efface le dernier octet. Debian, donc notre image, le corrige.
         `${texte.replace(CONTROLES, ' ')}\n`,
@@ -124,6 +150,8 @@ export class Synthese implements OnApplicationBootstrap {
     return new Promise((reussir, echouer) => {
       const enfant = spawn(programme, [...debut, ...args], {
         shell: false,
+        // Piper s'appuie sur ONNX Runtime, qui sinon envoie des mesures d'usage à Microsoft.
+        env: { ...process.env, ORT_DISABLE_TELEMETRY: '1' },
         windowsHide: true,
       });
       let sortie = '';

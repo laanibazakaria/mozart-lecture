@@ -8,7 +8,10 @@ const LOCALE = {
   CONTENU_URL: 'http://localhost:3103',
   DELAI_TRAITEMENT_MS: 2000,
   AUDIO_MAX_CARACTERES: 1500,
+  MOTEUR_AUDIO: 'espeak-ng',
   VOIX_AUDIO: 'fr',
+  VITESSE_AUDIO: 140,
+  PAUSE_MOTS_AUDIO: 3,
   TENTATIVES_MAX: 3,
 };
 
@@ -39,13 +42,17 @@ describe('lireConfiguration', () => {
         CONTENU_URL: 'http://contenu:3103',
         DELAI_TRAITEMENT_MS: '2000',
         AUDIO_MAX_CARACTERES: '1500',
+        MOTEUR_AUDIO: 'piper',
         VOIX_AUDIO: 'fr',
+        VITESSE_AUDIO: '140',
+        PAUSE_MOTS_AUDIO: '3',
         TENTATIVES_MAX: '3',
       }),
     ).toEqual({
       ...LOCALE,
       KAFKA_BROKERS: ['kafka:9092'],
       CONTENU_URL: 'http://contenu:3103',
+      MOTEUR_AUDIO: 'piper',
     });
   });
 
@@ -71,6 +78,10 @@ describe('lireConfiguration', () => {
     ['AUDIO_MAX_CARACTERES', '5000', 5000],
     ['TENTATIVES_MAX', '1', 1],
     ['TENTATIVES_MAX', '5', 5],
+    ['VITESSE_AUDIO', '100', 100],
+    ['VITESSE_AUDIO', '300', 300],
+    ['PAUSE_MOTS_AUDIO', '0', 0],
+    ['PAUSE_MOTS_AUDIO', '5', 5],
     ['VOIX_AUDIO', 'en-us', 'en-us'],
     ['VOIX_AUDIO', 'fr+f3', 'fr+f3'],
     ['VOIX_AUDIO', 'mb-fr1', 'mb-fr1'],
@@ -102,6 +113,11 @@ describe('lireConfiguration', () => {
     ['AUDIO_MAX_CARACTERES', '1.5', 'entier de 1 à 5000 attendu'],
     ['TENTATIVES_MAX', '0', 'entier de 1 à 5 attendu'],
     ['TENTATIVES_MAX', '6', 'entier de 1 à 5 attendu'],
+    ['VITESSE_AUDIO', '99', 'entier de 100 à 300 attendu'],
+    ['VITESSE_AUDIO', '301', 'entier de 100 à 300 attendu'],
+    ['PAUSE_MOTS_AUDIO', '-1', 'entier de 0 à 5 attendu'],
+    ['PAUSE_MOTS_AUDIO', '6', 'entier de 0 à 5 attendu'],
+    ['MOTEUR_AUDIO', 'autre', 'espeak-ng ou piper attendu'],
     ['VOIX_AUDIO', '--help', VOIX],
     ['VOIX_AUDIO', '-f/etc/passwd', VOIX],
     ['VOIX_AUDIO', '../fr', VOIX],
